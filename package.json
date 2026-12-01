@@ -11,15 +11,20 @@
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
-    "next": "^15.5.4",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "react-snowfall": "^2.4.0"
+    "motion": "^14.14.0",
+    "next": "^16.4.6",
+    "radix-ui": "^1.8.1",
+    "react": "^19.3.1",
+    "react-compare-slider": "^4.0.0",
+    "react-dom": "^19.3.1",
+    "react-fast-marquee": "^1.6.5",
+    "react-snowfall": "^2.4.0",
+    "yet-another-react-lightbox": "^3.33.1"
   },
   "devDependencies": {
-    "@opennextjs/cloudflare": "^1.9.0",
+    "@opennextjs/cloudflare": "^1.20.19",
     "@tailwindcss/postcss": "^4.1.0",
     "tailwindcss": "^4.1.0",
-    "wrangler": "^4.0.0"
+    "wrangler": "^4.170.0"
   }
 }
