@@ -5,6 +5,9 @@ import Footer from '@/components/Footer';
 import Attribution from '@/components/Attribution';
 import ActionBar from '@/components/ActionBar';
 import OfferPopup from '@/components/OfferPopup';
+import SeasonStrip from '@/components/SeasonStrip';
+import { getCatalog } from '@/lib/catalog';
+import { seasonOn } from '@/lib/season';
 import './globals.css';
 
 const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-archivo', display: 'swap' });
@@ -68,7 +71,11 @@ export const metadata = {
   },
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  // The seasonal offer shows the live plan discount, so the strip and popup always match the booking price.
+  const S = await getCatalog();
+  const disc = (S.plan && S.plan.firstVisitDiscountPct) || 10;
+  const season = seasonOn();
   return (
     <html lang="en" className={archivo.variable}>
       <head>
@@ -78,12 +85,13 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body>
+        <SeasonStrip disc={disc} on={season} />
         <Nav />
         <main>{children}</main>
         <Footer />
         <ActionBar />
         <Attribution />
-        <OfferPopup />
+        <OfferPopup disc={disc} season={season} />
         {/* Load the library off the Ads ID: the GA4 id's loader (gtag/js?id=G-WG9M9W3RL8) 404s, which
             broke the whole tag. The GA4 destination config still serves, so both are configured below. */}
         <Script src="https://www.googletagmanager.com/gtag/js?id=AW-17448688864" strategy="afterInteractive" />

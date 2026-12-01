@@ -10,6 +10,7 @@ import { useSearchParams } from 'next/navigation';
 import { BB } from '@/lib/site';
 import { getAttribution, trackBooking } from '@/lib/track';
 import { getClaim } from '@/lib/offer';
+import { seasonOn } from '@/lib/season';
 import Wheel from '@/components/Wheel';
 import { IconCalendarBlank, IconCheck, IconCheckCircle, IconInfo, IconPlus } from '@/components/Icons';
 
@@ -33,6 +34,7 @@ const prettyDate = (iso) => {
   const [y, m, d] = iso.split('-').map(Number);
   return `${WD[new Date(y, m - 1, d, 12).getDay()]}, ${MON[m - 1]} ${d}`;
 };
+const FRIEND = 'A friend or neighbor';
 const HEARD = ['Google', 'Instagram', 'Facebook', 'Nextdoor', 'A friend or neighbor', 'Saw the truck', 'Other'];
 
 function Step({ n, title, done, children, id }) {
@@ -72,13 +74,14 @@ export default function BookingClient({ catalog: S }) {
   const [noWater, setNoWater] = useState(false); // we use the client's spigot; water has to be planned ahead
   const [away, setAway] = useState(false); // not home: access and payment get planned ahead
   const [heard, setHeard] = useState(null);
+  const [friend, setFriend] = useState(''); // who sent them, so the referral reaches the dashboard
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState(null);
   const [offer, setOffer] = useState(null); // welcome offer claimed via the email popup
   useEffect(() => {
-    const sync = () => setOffer(getClaim());
+    const sync = () => setOffer(seasonOn() ? null : getClaim()); // the welcome code is paused while a seasonal offer runs: they never stack
     sync();
     window.addEventListener('bb:offer-claimed', sync);
     return () => window.removeEventListener('bb:offer-claimed', sync);
@@ -174,7 +177,7 @@ export default function BookingClient({ catalog: S }) {
       durationMin: totals.minutes,
       price: totals.price || 0,
       agreedTerms: true,
-      attribution: { ...(getAttribution() || {}), heard },
+      attribution: { ...(getAttribution() || {}), heard: heard === FRIEND && friend.trim() ? `${heard}: ${friend.trim().slice(0, 80)}` : heard },
       offerCode: offer && totals.discount > 0 ? offer.code : null,
     };
 
@@ -385,6 +388,12 @@ export default function BookingClient({ catalog: S }) {
                     </button>
                   ))}
                 </div>
+                {heard === FRIEND && (
+                  <div className="swap mt-3 max-w-sm">
+                    <label className="label" htmlFor="f-friend">Who sent you? <span className="font-normal" style={{ color: 'var(--slate-soft)' }}>(so we can thank them)</span></label>
+                    <input id="f-friend" className="field" autoComplete="off" placeholder="Their name" value={friend} onChange={(e) => setFriend(e.target.value)} />
+                  </div>
+                )}
 
                 <label className="mt-6 flex items-start gap-3 cursor-pointer">
                   <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[color:var(--brand)]" />

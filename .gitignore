@@ -24,3 +24,8 @@ next-env.d.ts
 *.jpeg
 /check-*.jpg
 /*.png
+
+# local Claude Code + graphify (never committed)
+.claude/
+graphify-out/
+.playwright-mcp/

@@ -31,6 +31,7 @@ export {
   ArrowUp as IconArrowUp,
   ArrowsHorizontal as IconArrowsHorizontal,
   Gift as IconGift,
+  Snowflake as IconSnow,
   EnvelopeSimple as IconEnvelope,
   CaretLeft as IconCaretLeft,
 } from '@phosphor-icons/react/dist/ssr';

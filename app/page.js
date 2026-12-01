@@ -1,3 +1,5 @@
+import Snowfall from '@/components/Snowfall';
+import { SEASON, seasonOn } from '@/lib/season';
 import Link from 'next/link';
 import { BB } from '@/lib/site';
 import { getCatalog } from '@/lib/catalog';
@@ -71,6 +73,7 @@ function Stars({ size = 16 }) {
 export default async function HomePage() {
   const S = await getCatalog();
   const disc = (S.plan && S.plan.firstVisitDiscountPct) || 10;
+  const season = seasonOn();
   const from = (S.detail.pricing.sedan || {}).price;
 
   return (
@@ -78,8 +81,9 @@ export default async function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_LD) }} />
 
       {/* HERO */}
-      <section>
-        <div className="container grid gap-10 lg:grid-cols-[1.12fr_1fr] lg:gap-14 items-center pt-8 pb-12 sm:pt-12 lg:pt-14 lg:pb-14">
+      <section className="relative overflow-hidden">
+        {season && SEASON.winter === 'snow' && <Snowfall layer="page" />}
+        <div className="container relative z-[1] grid gap-10 lg:grid-cols-[1.12fr_1fr] lg:gap-14 items-center pt-8 pb-12 sm:pt-12 lg:pt-14 lg:pb-14">
           <div>
             <a href={BB.reviews} target="_blank" rel="noopener noreferrer" className="load inline-flex items-center gap-2 text-sm font-medium text-ink-2 hover:text-ink">
               <Stars /> 5.0 on Google
@@ -89,17 +93,23 @@ export default async function HomePage() {
               We come to your driveway, garage or condo lot. One complete detail, inside and out, priced by vehicle size.
             </p>
             <SizeStart catalog={S} className="load [--i:3] mt-8 max-w-lg" />
+            {season && (
+              <p className="load [--i:4] mt-4 text-sm text-ink">
+                <Link href="/packages#plans" className="link font-medium">Starting a plan for the new year?</Link> Your first detail is {disc}% off through {SEASON.endsLabel}.
+              </p>
+            )}
             <p className="load [--i:4] mt-4 text-sm text-ink-2">
               Questions first? <a href={BB.smsHref} className="link num">Text {BB.phone}</a>
             </p>
           </div>
           <div className="load-media [--i:2] relative">
             <BeforeAfter src="/images/aston-db11.jpg" beforeSrc="/images/aston-db11-before.jpg" alt="Light-blue Aston Martin DB11 Volante after a Buffer Bros detail" />
+            {season && SEASON.winter === 'snow' && <Snowfall layer="photo" />}
           </div>
         </div>
 
         {/* spec row */}
-        <div className="container">
+        <div className="container relative z-[1]">
           <dl className="load [--i:5] grid grid-cols-2 md:grid-cols-4 mb-4 sm:mb-6">
             {[
               [`${S.currency}${from}`, 'Starting price'],

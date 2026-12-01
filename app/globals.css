@@ -273,3 +273,11 @@
 
 
 }
+
+/* ---------- seasonal layer (lib/season.js; all of it turns off after SEASON.ends) ---------- */
+@layer components {
+  .season-strip { display: block; background: var(--ink); color: #fff; text-align: center; line-height: 1.35; }
+  .season-strip:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+  .season-arrow { transition: transform 200ms var(--ease-out); }
+  .season-strip:hover .season-arrow { transform: translateX(3px); }
+}
