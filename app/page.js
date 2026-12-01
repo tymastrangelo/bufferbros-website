@@ -74,6 +74,7 @@ export default async function HomePage() {
   const S = await getCatalog();
   const disc = (S.plan && S.plan.firstVisitDiscountPct) || 10;
   const season = seasonOn();
+  const G = S.google || { rating: '4.9', count: 17 };
   const from = (S.detail.pricing.sedan || {}).price;
 
   return (
@@ -86,7 +87,7 @@ export default async function HomePage() {
         <div className="container relative z-[1] grid gap-10 lg:grid-cols-[1.12fr_1fr] lg:gap-14 items-center pt-8 pb-12 sm:pt-12 lg:pt-14 lg:pb-14">
           <div>
             <a href={BB.reviews} target="_blank" rel="noopener noreferrer" className="load inline-flex items-center gap-2 text-sm font-medium text-ink-2 hover:text-ink">
-              <Stars /> 5.0 on Google
+              <Stars /> {G.rating} on Google
             </a>
             <h1 className="load [--i:1] display mt-4">Mobile car detailing in Naples and Marco Island</h1>
             <p className="load [--i:2] lede mt-6 max-w-lg">
@@ -115,7 +116,7 @@ export default async function HomePage() {
               [`${S.currency}${from}`, 'Starting price'],
               ['2–3 hrs', 'On site, start to finish'],
               ['7 days', 'Open every day of the week'],
-              ['5.0', 'Rating on Google'],
+              [G.rating, `From ${G.count} Google reviews`],
             ].map(([v, k]) => (
               <div key={k} className="border-t border-[color:var(--line)] py-6 sm:py-8 pr-4 even:border-l even:pl-5 md:even:pl-8 md:border-l md:pl-8 md:first:border-l-0 md:first:pl-0">
                 <dt className="text-3xl sm:text-4xl font-bold wide text-ink num">{v}</dt>
@@ -189,7 +190,7 @@ export default async function HomePage() {
           <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
             <div>
               <h2 className="h2">Reviews</h2>
-              <p className="mt-3 inline-flex items-center gap-2 text-ink-2"><Stars size={18} /> 5.0 on Google</p>
+              <p className="mt-3 inline-flex items-center gap-2 text-ink-2"><Stars size={18} /> {G.rating} on Google · {G.count} reviews</p>
             </div>
             <a href={BB.reviews} target="_blank" rel="noopener noreferrer" className="btn btn-outline">Read all reviews on Google</a>
           </div>
