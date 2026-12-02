@@ -143,7 +143,7 @@ export default function PackagesClient({ catalog: S, slides, inside, close }) {
         <div>
           <h2 id="pk-plans" className="h2">Maintenance plans</h2>
           <p className="measure mt-5">
-            The same detail every week, every two weeks or every month. Each visit after the first costs less than a one-time detail, and we set that rate with you at the first visit. Pause or change it any time.
+            The same detail every week, every two weeks or every month. Each visit after the first costs less than a one-time detail, and we set that rate with you at the first visit. If your schedule changes, we work it out with you.
           </p>
           {S.offer?.plansNote
             ? <OfferNote offer={S.offer} />

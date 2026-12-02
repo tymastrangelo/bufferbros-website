@@ -20,3 +20,10 @@
 .shot-add:focus-within { outline: 2px solid var(--bronze); outline-offset: 2px; }
 .where { margin: 3rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--ink); max-width: 30rem; }
 .where li { padding: 0.9rem 0; border-bottom: 1px solid var(--line); font-family: var(--serif); font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); line-height: 1.15; color: var(--ink); }
+
+/* Three photos of different shapes at one height: each figure's flex-grow is its width at a shared height. */
+.boat-shots { padding-top: 0; }
+.boat-row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+.boat-row figure { margin: 0; min-width: 0; }
+.boat-row + .boat-row { margin-top: 2rem; }
+@media (max-width: 719px) { .boat-row .wide { flex-basis: 100% !important; } }

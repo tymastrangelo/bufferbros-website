@@ -95,9 +95,8 @@ Prices in the serif (`.seg-price`) or tabular sans (`.num`). Headings 2 to 5 wor
   dumpsters, clutter (`notes` in the manifest says which photos have them). The GMC photos are Gabe's
   truck: never use them.
 - Mix everyday cars with the luxury ones everywhere; never lead with only exotics.
-- **Old images:** `public/images/truck-large.jpg` and `public/images/aston-db11-before.jpg` are AI-made
-  and nothing uses them any more; the other `public/images/` photos and `public/videos/` are not
-  referenced either (only the logos and icons are). Always prefer `public/work/`.
+- **Images:** `public/images/` holds only the logos and icons (`black-logo.png`, `favicon.png`,
+  `apple-touch-icon.png`); every photo lives in `public/work/`.
 
 ## Motion
 
@@ -113,8 +112,7 @@ Prices in the serif (`.seg-price`) or tabular sans (`.num`). Headings 2 to 5 wor
   components handle it; test it).
 - **Scripts off:** every entrance must show its content. Anything that starts hidden in JS needs a
   `<noscript><style>` override (see the top of `app/page.js`).
-- Transform, opacity and clip-path only. `<Reveal>` (CSS) still works for simple entrances on older
-  pages.
+- Transform, opacity and clip-path only. `.page-enter` and `.rise` (CSS) cover simple entrances.
 
 ## Components
 
@@ -154,7 +152,7 @@ import Reviews from '@/components/ui/Reviews';       // live Google reviews (get
 ```
 ```jsx
 import Compare from '@/components/ui/Compare';       // inside a .section-gulf; photos load 300px before it scrolls into view
-<Compare pairs={[{ id: 'lexus-interior-04', label: 'Lexus RX, rear seats',
+<Compare pairs={[{ id: 'ram-interior-04', label: 'RAM 1500, driver door panel',
   before: photo('lexus-interior-before-04'), after: photo('lexus-interior-after-04') }]}>
   <h2 className="h2">Same car, a few hours apart.</h2>
 </Compare>
@@ -227,10 +225,9 @@ Shared helpers (use them, don't re-write them per page):
 
 Every page now follows this guide except `/terms` and `/privacy` (plain `.prose-legal` text: its
 headings use the `.h3` size and its body the 17px body size) and `/connect` (a chromeless gulf page).
-`globals.css` still carries some October classes that no page uses any more (`.btn-dark`,
-`.section-ink`, `.section-light`, `.section-sand`, `.section-photo`, `.kicker`, `.eyebrow`, `.choice`,
-`.card-hover`, `.load-media`, `.settle`, `.zoom`); do not use them in new work, and delete them when
-the owner agrees.
+The unused October classes (`.btn-dark`, `.section-ink`, `.section-light`, `.section-sand`,
+`.section-photo`, `.kicker`, `.eyebrow`, `.choice`, `.card-hover`, `.load-media`, `.settle`, `.zoom`,
+`.load`, `.swap`, `.reveal`) were deleted from `globals.css` in Dec 2026; do not bring them back.
 
 ## How to verify
 

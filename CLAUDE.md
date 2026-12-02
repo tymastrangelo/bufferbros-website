@@ -49,7 +49,7 @@ Supabase database this site reads and writes. Full deploy guide: DEPLOY.md.
 | Ad attribution | `components/Attribution.jsx` + `lib/track.js` (utm/gclid/fbclid, first + last touch) |
 | Boats | `app/boats/page.js` + `components/BoatInquiry.jsx` → `app/api/boat-inquiry` |
 | Other pages | `app/about`, `app/portfolio`, `app/connect` (Instagram link page, chromeless, still navy), `app/terms`, `app/privacy`, `app/thank-you` |
-| Shared | `lib/site.js` (`BB`: phone, links, area, hours), `lib/catalog.js` (live catalog + fallback), `components/Icons.jsx` (Phosphor only), `Nav`, `Footer`, `ActionBar` (phone Book/Text bar), `InViewVideo`, `Reveal`, `Wheel` (loader); design system building blocks in `components/ui/` and `lib/photos.js` (see `docs/design-system.md`) |
+| Shared | `lib/site.js` (`BB`: phone, links, area, hours), `lib/catalog.js` (live catalog + fallback), `components/Icons.jsx` (Phosphor only), `Nav`, `Footer`, `ActionBar` (phone Book/Text bar), `Wheel` (loader); design system building blocks in `components/ui/` and `lib/photos.js` (see `docs/design-system.md`) |
 
 Env var names (values live in Cloudflare and `.env.local`, never print them): `SUPABASE_URL`,
 `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `FROM_EMAIL`, `OWNER_EMAIL`,
@@ -91,22 +91,14 @@ live pages still use; new work follows this section instead.
 
 ## Design of the October pages (being replaced; globals.css keeps their classes on the new tokens)
 
-- **White page.** Alternate sections are neutral gray `.section-sand` drawn as rounded trays inset
-  from the page edge. The closing CTA is `.section-photo` (real job photo under a dark neutral
-  scrim, set `--photo` inline). Tokens live in `app/globals.css`; Archivo throughout, the wide
-  axis (`.wide`) only for prices and spec numbers.
+- **Palette and type.** Salt page, sea-glass (`section-mist`) and deep-water (`section-gulf`) bands; tokens
+  live in `app/globals.css`, the full guide is `docs/design-system.md`.
 - **Rejected, don't bring back:** navy hero, blue-tinted backgrounds, bright blue bands, top promo
   banner, stickers, corny copy ("This is a regular Tuesday"), template/AI-looking layouts.
-- **Real photos only.** Job stills (`public/images/job-*.jpg`) come from our own videos
-  (`ffmpeg -ss <t> -i public/videos/<clip>.mp4 -frames:v 1`). The only AI images are
-  `aston-db11-before.jpg` (slider "before", disclosed in its caption) and `truck-large.jpg`
-  (placeholder for the Large SUV / Truck tab, swap when a real truck photo exists).
-- **Motion** (CSS + `components/Reveal.jsx`, no animation library): `.load` / `.load-media`
-  sequence the first screen of each page via `--i`; `<Reveal i={n}>` materializes content once on
-  scroll (React-state driven so streaming hydration never mismatches; don't go back to a global
-  DOM observer); `.step` rules draw in order; `.zoom` photo hover; `.swap` keyed on a changing
-  value; `.settle` for hero photos. No loops or pulses, ease-out, no bounce; reduced motion shows
-  everything instantly.
+- **Real photos only.** Site photos are our own job stills in `public/work/` (see `lib/photos.js`);
+  `public/images/` holds only the logo and icons.
+- **Motion** (CSS + `motion`, see `docs/design-system.md`): `.page-enter` / `.rise` (via `--i`) for
+  simple entrances; no loops or pulses, ease-out, no bounce; reduced motion shows everything instantly.
 - Homepage slider: starts dirty and wipes left to right to clean.
 
 ## Seasonal offer layer (Dec 2026)

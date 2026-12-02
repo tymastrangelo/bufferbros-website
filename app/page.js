@@ -55,12 +55,11 @@ const HERO = [
 ];
 
 // The scroll statement under the hero. One plain string; swap the line here.
-const STATEMENT = 'We’re local to Marco Island and Naples. We pull up with everything we need, and a few hours later your car looks like the day you bought it.';
+const STATEMENT = 'We’re local to Marco Island and Naples. We pull up with our own gear and power, and a few hours later your car looks like the day you bought it.';
 
 const PAIRS = [
-  { id: 'lexus-interior-04', label: 'Lexus RX, rear seats' },
-  { id: 'ram-interior-03', label: 'RAM 1500, driver floor' },
-  { id: 'lexus-interior-02', label: 'Lexus RX, driver footwell' },
+  { id: 'ram-interior-04', label: 'RAM 1500, driver door panel' },
+  { id: 'ram-interior-02', label: 'RAM 1500, rear door panel' },
 ];
 
 // Everyday cars and the rarer ones mixed on purpose: we detail whatever you drive. (The BMW

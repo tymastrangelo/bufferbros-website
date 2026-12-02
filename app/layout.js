@@ -15,8 +15,9 @@ import './globals.css';
 const serif = Ibarra_Real_Nova({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-ibarra', display: 'swap' });
 const sans = Hanken_Grotesk({ subsets: ['latin'], variable: '--font-hanken', display: 'swap' });
 
-/* LocalBusiness structured data — feeds Google's local results and knowledge panel. */
-const JSON_LD = {
+/* LocalBusiness structured data — feeds Google's local results and knowledge panel.
+   Opening hours come from the Google listing (S.hours.spec) and are left out when unknown. */
+const jsonLd = (hours) => ({
   '@context': 'https://schema.org',
   '@type': 'AutoWash',
   '@id': 'https://bufferbros.org/#business',
@@ -53,7 +54,8 @@ const JSON_LD = {
     target: { '@type': 'EntryPoint', urlTemplate: 'https://bufferbros.org/booking', actionPlatform: 'https://schema.org/DesktopWebPlatform' },
     result: { '@type': 'Reservation', name: 'Mobile detailing appointment' },
   },
-};
+  ...(hours ? { openingHoursSpecification: hours.spec } : {}),
+});
 
 // Every page renders per request so the live offer (strip, popup) is current on all of them: there is
 // no incremental cache on Cloudflare (open-next.config.ts), so a prerendered page would keep the offer
@@ -77,20 +79,20 @@ export const metadata = {
 
 export default async function RootLayout({ children }) {
   // The live offer from the dashboard (Marketing → Offers), already filled with the plan discount the booking page charges.
-  const { offer } = await getCatalog();
+  const { offer, hours } = await getCatalog();
   return (
     <html lang="en" className={`${serif.variable} ${sans.variable}`}>
       <head>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(hours)) }}
         />
       </head>
       <body>
         <SeasonStrip offer={offer} />
         <Nav />
         <main><MotionRoot>{children}</MotionRoot></main>
-        <Footer />
+        <Footer hours={hours?.summary} />
         <ActionBar />
         <Attribution />
         <OfferPopup offer={offer} photo={photo('defender-exterior-03', '22rem')} />

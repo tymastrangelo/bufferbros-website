@@ -64,19 +64,6 @@
   --shadow-lift: 0 34px 50px -34px rgb(15 37 43 / 0.5), 0 14px 30px -22px rgb(15 37 43 / 0.3);
   --radius: 2px;     /* cards, fields, choices, chips */
   --radius-btn: 4px; /* buttons */
-
-  /* October aliases (older pages read these inline); all point at the new palette */
-  --slate: var(--ink-2);
-  --slate-soft: var(--ink-2);
-  --surface: var(--white);
-  --surface-2: var(--mist);
-  --brand: var(--ink);
-  --brand-dark: var(--ink);
-  --brand-soft: var(--mist);
-  --ease-out: var(--ease);
-  --shadow-sm: 0 1px 2px rgb(15 37 43 / 0.06);
-  --shadow-md: 0 14px 30px -18px rgb(15 37 43 / 0.3);
-  --shadow-lg: var(--shadow-lift);
 }
 
 @layer base {
@@ -141,13 +128,13 @@
   .btn:hover { background: var(--mist); }
   .btn:active { transform: scale(0.97); }
   .btn:disabled { opacity: 0.55; pointer-events: none; }
-  .btn-primary, .btn-dark { background: var(--ink); border-color: var(--ink); color: var(--salt); }
-  .btn-primary:hover, .btn-dark:hover { background: #1f3d44; border-color: #1f3d44; }
+  .btn-primary { background: var(--ink); border-color: var(--ink); color: var(--salt); }
+  .btn-primary:hover { background: #1f3d44; border-color: #1f3d44; }
   .btn-light { background: var(--salt); border-color: var(--salt); color: var(--ink); }
   .btn-light:hover { background: var(--white); border-color: var(--white); }
   /* on a dark band the primary button turns salt so it never sinks into the background */
-  :is(.section-gulf, .section-ink, .section-photo, .bg-ink, .bg-gulf) :is(.btn-primary, .btn-dark) { background: var(--salt); border-color: var(--salt); color: var(--ink); }
-  :is(.section-gulf, .section-ink, .section-photo, .bg-ink, .bg-gulf) :is(.btn-primary, .btn-dark):hover { background: var(--white); border-color: var(--white); }
+  :is(.section-gulf, .bg-gulf) .btn-primary { background: var(--salt); border-color: var(--salt); color: var(--ink); }
+  :is(.section-gulf, .bg-gulf) .btn-primary:hover { background: var(--white); border-color: var(--white); }
   .btn-outline { background: transparent; }
   .btn-glass { background: rgb(247 251 251 / 0.08); border-color: rgb(247 251 251 / 0.4); color: var(--on-gulf); }
   .btn-glass:hover { background: rgb(247 251 251 / 0.16); }
@@ -163,7 +150,7 @@
     transition: background-size 400ms var(--ease), color 180ms var(--ease);
   }
   .link:hover { background-size: 100% 1px, 100% 1px; }
-  :is(.section-gulf, .section-photo) .link { color: var(--on-gulf); background-image: linear-gradient(currentColor, currentColor), linear-gradient(var(--bronze-lt), var(--bronze-lt)); }
+  .section-gulf .link { color: var(--on-gulf); background-image: linear-gradient(currentColor, currentColor), linear-gradient(var(--bronze-lt), var(--bronze-lt)); }
 
   .stars { display: inline-flex; gap: 2px; color: var(--star); }
   .stars .off { color: var(--line); }
@@ -180,20 +167,6 @@
   textarea.field { min-height: 6rem; resize: vertical; }
   .form-error { color: var(--error); font-weight: 600; font-size: 0.9375rem; line-height: 1.4; }
 
-  /* Option card (size, plan, add-on). Real input inside for a11y + autofill. */
-  .choice {
-    position: relative; display: block; cursor: pointer; text-align: left;
-    padding: 0.95rem 1rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--white);
-    transition: border-color 150ms var(--ease), background-color 150ms var(--ease), box-shadow 150ms var(--ease), transform 160ms var(--ease);
-  }
-  .choice:hover { border-color: var(--line-strong); }
-  .choice:active { transform: scale(0.985); }
-  .choice input { position: absolute; opacity: 0; pointer-events: none; }
-  .choice.is-selected, .choice[aria-checked="true"], .choice[aria-pressed="true"] {
-    border-color: var(--ink); background: var(--mist); box-shadow: inset 0 0 0 1px var(--ink);
-  }
-  .choice:has(input:focus-visible) { outline: 2px solid var(--bronze); outline-offset: 2px; }
-
   /* time / date pill */
   .slot {
     min-height: 2.9rem; padding: 0.5rem 0.75rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--white);
@@ -202,14 +175,8 @@
   }
   .slot:hover { border-color: var(--ink); }
   .slot:active { transform: scale(0.96); }
-  .slot.is-selected { background: var(--ink); border-color: var(--ink); color: var(--salt); }
 
   .card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); }
-  .card-hover { transition: border-color 200ms var(--ease), transform 200ms var(--ease); }
-  .card-hover:hover { border-color: var(--line-strong); transform: translateY(-2px); }
-
-  .no-scrollbar { scrollbar-width: none; }
-  .no-scrollbar::-webkit-scrollbar { display: none; }
 
   /* ---------- photos ---------- */
   /* A frame of the photo's own shape (set aspect-ratio inline; <Photo> does it), square corners,
@@ -495,47 +462,17 @@
   /* ---------- legacy: October classes the older pages still use ----------
      Kept on the new tokens so those pages read in the new palette until they are rebuilt.
      New work uses the classes above instead. */
-  .section-light { background: transparent; }
-  .section-sand { background: var(--mist); }
-  .section-ink { background: var(--gulf); color: var(--on-gulf-2); }
-  .section-ink :is(h1, h2, h3) { color: var(--on-gulf); }
-  /* a full-bleed job photo under a deep-water scrim; set --photo inline */
-  .section-photo { position: relative; isolation: isolate; overflow: hidden; color: var(--on-gulf-2); }
-  .section-photo::before {
-    content: ''; position: absolute; inset: 0; z-index: -1;
-    background: linear-gradient(90deg, rgb(11 52 58 / 0.92), rgb(11 52 58 / 0.6)), var(--photo) center / cover;
-  }
-  .section-photo :is(h1, h2, h3) { color: var(--on-gulf); }
-  .section-photo.armed::before { transform: scale(1.08); }
-  .section-photo.in::before { animation: band 1800ms var(--ease) backwards; }
-  .section-photo.reveal.armed { opacity: 1; }
-  .section-photo.reveal.in { animation: none; }
-  @keyframes band { from { transform: scale(1.08); } }
-  .kicker, .eyebrow { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; color: var(--bronze); }
   .wide { font-stretch: normal; letter-spacing: -0.01em; }
   .prose-legal h2 { font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem); line-height: 1.2; margin-top: 2.25rem; margin-bottom: 0.6rem; } /* = .h3 */
   .prose-legal p, .prose-legal li { font-size: 1.0625rem; line-height: 1.7; margin-bottom: 0.75rem; } /* body, 17px */
   .prose-legal ul { list-style: disc; padding-left: 1.25rem; }
   .prose-legal a { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--bronze); text-underline-offset: 0.25em; }
 
-  /* CSS motion used by <Reveal> and the older pages: things materialize once as they arrive
-     (opacity + a small rise), ease-out, no bounce. <Reveal> only hides content after its own
-     hydration and never under reduced motion, so no-JS visitors always see everything. */
+  /* CSS motion for page entrances: a small rise, ease-out, no bounce. */
   .page-enter { animation: page-enter 360ms var(--ease); }
   @keyframes page-enter { from { opacity: 0; transform: translateY(6px); } }
   .rise { animation: rise 420ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
   @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
-  .load { animation: materialize 800ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * 90ms + 60ms); }
-  .load-media { animation: settle 1000ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * 90ms + 60ms); }
-  @keyframes materialize { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } }
-  @keyframes settle { from { opacity: 0; transform: translateY(18px) scale(0.985); } }
-  .settle { animation: band 1800ms var(--ease) backwards; }
-  .reveal.armed { opacity: 0; }
-  .reveal.in { animation: materialize 700ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * var(--stagger, 70ms)); }
-  .zoom img, .zoom video { transition: transform 800ms var(--ease); }
-  @media (hover: hover) { .zoom:hover img, .zoom:hover video { transform: scale(1.04); } }
-  .swap { animation: swap 360ms var(--ease) backwards; }
-  @keyframes swap { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } }
 
   /* ---------- reduced motion: every effect at its finished, readable state ---------- */
   @media (prefers-reduced-motion: reduce) {

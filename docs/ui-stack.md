@@ -11,7 +11,7 @@ import { motion, MotionConfig } from 'motion/react';
 <motion.div initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }}
   viewport={{ once: true, margin: '-80px' }} transition={{ duration: 0.5, ease: 'easeOut' }}>
 ```
-Gotcha: `reducedMotion="user"` disables transform animations for users who ask; keep it. Import from `motion/react`, not `framer-motion`. Existing `components/Reveal.jsx` is CSS-only and can coexist.
+Gotcha: `reducedMotion="user"` disables transform animations for users who ask; keep it. Import from `motion/react`, not `framer-motion`.
 
 ## Before/after: `react-compare-slider`
 ```jsx

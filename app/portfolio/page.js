@@ -11,7 +11,7 @@ export const metadata = {
   title: 'Our Work | Mobile Detailing in Marco Island & Naples',
   description: 'Client cars Buffer Bros has detailed in Marco Island and Naples, FL: exteriors, interiors, foam washes and before and after interiors.',
   alternates: { canonical: '/portfolio' },
-  openGraph: { ...OG, title: 'Our Work | Buffer Bros Mobile Detailing', description: 'Client cars we have detailed in Marco Island and Naples: exteriors, interiors, foam washes and before and after photos.', url: '/portfolio' },
+  openGraph: { ...OG, title: 'Our Work | Buffer Bros Mobile Detailing', description: 'Client cars and boats we have detailed in Marco Island and Naples: exteriors, interiors, foam washes and before and after photos.', url: '/portfolio' },
 };
 
 // Client cars only (the GMC photos are a crew member's truck). Everyday cars and luxury ones
@@ -25,17 +25,13 @@ const GALLERY = [
   'traverse-exterior-01', 'defender-exterior-03', 'aston-exterior-02-hero', 'mini-exterior-01',
   'bentley-interior-02', 'mercedes-exterior-01', 'audi-foam-01', 'bmw-interior-01',
   'defender-exterior-01', 'mercedes-interior-01', 'aston-exterior-03', 'defender-foam-01',
-  'bentley-interior-01', 'mercedes-exterior-03',
+  'bentley-interior-01', 'mercedes-exterior-03', 'boat-side-01', 'boat-cockpit-01',
 ];
 
-// All seven true before/after interior pairs, Lexus and RAM alternating.
+// True before/after pairs. Only pairs whose two photos line up under the slider go here.
 const PAIRS = [
-  { id: 'lexus-interior-04', label: 'Lexus RX, rear seats' },
-  { id: 'ram-interior-03', label: 'RAM 1500, driver floor' },
-  { id: 'lexus-interior-02', label: 'Lexus RX, driver footwell' },
-  { id: 'lexus-interior-01', label: 'Lexus RX, rear door panel' },
+  { id: 'ram-interior-04', label: 'RAM 1500, driver door panel' },
   { id: 'ram-interior-02', label: 'RAM 1500, rear door panel' },
-  { id: 'lexus-interior-03', label: 'Lexus RX, center console' },
 ];
 
 const tile = (name) => {
@@ -63,7 +59,7 @@ export default function PortfolioPage() {
             <div>
               <TextEffect as="h1" id="pf-title" className="display" delay={0.1}>Our work</TextEffect>
               <TextEffect as="p" className="lede mt-5" delay={0.5} stagger={0.03}>
-                Client cars we have detailed in Marco Island and Naples, photographed on the job.
+                Client cars and boats we have detailed in Marco Island and Naples, photographed on the job.
               </TextEffect>
             </div>
             <a href={BB.instagram} target="_blank" rel="noopener noreferrer" className="link">More on Instagram</a>

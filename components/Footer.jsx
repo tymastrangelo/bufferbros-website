@@ -7,7 +7,7 @@ import { IconFacebook, IconInstagram, IconStar } from '@/components/Icons';
 
 const LINK = 'inline-block py-1 hover:text-ink transition-colors';
 
-export default function Footer() {
+export default function Footer({ hours }) {
   const pathname = usePathname();
   if (pathname === '/connect') return null;
 
@@ -23,7 +23,7 @@ export default function Footer() {
             <p className="text-ink font-semibold mt-5 num">
               <a href={BB.phoneHref} className="link">{BB.phone}</a>
             </p>
-            <p className="text-[0.9375rem]">Call or text, {BB.hours.toLowerCase()}</p>
+            <p className="text-[0.9375rem]">{hours ? `Call or text. ${hours}` : `Call or text, ${BB.hours.toLowerCase()}`}</p>
           </div>
           <div>
             <h2 className="label mb-3">Services</h2>

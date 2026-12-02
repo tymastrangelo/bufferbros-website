@@ -2,6 +2,7 @@ import { getCatalog } from '@/lib/catalog';
 import BoatInquiry from '@/components/BoatInquiry';
 import Section from '@/components/ui/Section';
 import TextEffect from '@/components/ui/TextEffect';
+import Photo from '@/components/ui/Photo';
 import { BB } from '@/lib/site';
 import { IconCheck } from '@/components/Icons';
 import './boats.css';
@@ -16,10 +17,8 @@ export const metadata = {
   openGraph: { ...OG, title: 'Boat Detailing | Buffer Bros', description: 'Boat detailing at your dock, lift or trailer in Marco Island and Naples. Every boat is quoted by hull size and condition.', url: '/boats' },
 };
 
-/* No boat photos yet (the first boat detail is the week of Dec 2026). The page stands on type and
-   the rate guide. To add real photos: put them in public/work/ + manifest.json (see
-   docs/design-system.md, Photos), then drop <Photo name="<boat-photo>" sizes="(min-width: 960px) 36rem, 330px"
-   scroll className="sticky" /> in the SLOT below, caption "Boat model, the work". Never a car. */
+/* Boat photos live in public/work as boat-*.jpg (manifest.json). Never a car on this page.
+   boat-foam-01 is only 941px wide: keep it in the small row. */
 export default async function BoatsPage() {
   const S = await getCatalog();
   return (
@@ -37,7 +36,10 @@ export default async function BoatsPage() {
           <ul className="where" aria-label="Where we detail">
             {['At the dock', 'On the lift', 'On the trailer'].map((t) => <li key={t}>{t}</li>)}
           </ul>
-          {/* SLOT: real boat photo goes here (see the note at the top of this file). */}
+          <figure className="mt-12">
+            <Photo name="boat-side-01" sizes="(min-width: 960px) 36rem, 330px" scroll priority />
+            <figcaption>NauticStar deck boat, finished</figcaption>
+          </figure>
         </div>
         <div>
           <h2 className="h3">Starting rates per foot</h2>
@@ -58,11 +60,38 @@ export default async function BoatsPage() {
         </div>
       </Section>
 
+      <section className="section boat-shots" aria-label="Photos from a boat detail">
+        <div className="container boat-row">
+          <figure style={{ flex: '563 1 0' }}>
+            <Photo name="boat-foam-01" sizes="(min-width: 960px) 13rem, 140px" />
+            <figcaption>Foamed</figcaption>
+          </figure>
+          <figure style={{ flex: '750 1 0' }}>
+            <Photo name="boat-bow-01" sizes="(min-width: 960px) 17rem, 185px" />
+            <figcaption>Rinsed</figcaption>
+          </figure>
+          <figure className="wide" style={{ flex: '1333 1 0' }}>
+            <Photo name="boat-bow-02" sizes="(min-width: 960px) 30rem, 330px" />
+            <figcaption>Finished</figcaption>
+          </figure>
+        </div>
+        <div className="container boat-row">
+          <figure className="wide" style={{ flex: '1333 1 0' }}>
+            <Photo name="boat-cockpit-01" sizes="(min-width: 960px) 38rem, 330px" />
+            <figcaption>Cockpit, finished</figcaption>
+          </figure>
+          <figure className="wide" style={{ flex: '750 1 0' }}>
+            <Photo name="boat-outboard-02" sizes="(min-width: 960px) 22rem, 330px" />
+            <figcaption>Outboard, finished</figcaption>
+          </figure>
+        </div>
+      </section>
+
       <Section tone="mist" id="quote" labelledby="quote-title" className="scroll-mt-20" inner="split items-start">
         <div className="sticky">
           <h2 id="quote-title" className="h2">Request a quote.</h2>
           <ul className="facts">
-            {['Photos of oxidation or trouble spots help us quote closest', 'Pay after the detail. Card, Zelle, Venmo or cash'].map((t) => (
+            {['We reply within the day', 'Photos of oxidation or trouble spots help us quote closest', 'Pay after the detail. Card, Zelle, Venmo or cash'].map((t) => (
               <li key={t}><IconCheck size={16} weight="bold" aria-hidden />{t}</li>
             ))}
           </ul>

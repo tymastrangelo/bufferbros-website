@@ -11,21 +11,37 @@ export default function TermsPage() {
     <section className="section">
       <div className="container">
         <h1 className="display">Terms &amp; Conditions</h1>
-        <p className="small mt-4 mb-10 text-ink-2">Last updated: October 20, 2026</p>
+        <p className="small mt-4 mb-10 text-ink-2">Last updated: December 2, 2026</p>
 
         <div className="prose-legal max-w-prose">
-          <p>These Terms and Conditions (&ldquo;Terms&rdquo;) apply to all detailing services provided by Buffer Bros Mobile Detailing (&ldquo;Buffer Bros,&rdquo; &ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;). By booking an appointment, paying for, or receiving our services, you (&ldquo;the Customer&rdquo;) agree to these Terms. Please read them carefully.</p>
+          <p>These Terms and Conditions (&ldquo;Terms&rdquo;) apply to all detailing services provided by Buffer Bros Mobile Detailing LLC, a Florida limited liability company doing business as Buffer Bros (&ldquo;Buffer Bros,&rdquo; &ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;). By booking an appointment, paying for, or receiving our services, you (&ldquo;the Customer&rdquo;) agree to these Terms. Please read them carefully.</p>
 
           <h2>1. Services and pricing</h2>
           <ul>
-            <li>Prices listed on our website and booking page are estimates based on a vehicle in average condition for its size class.</li>
-            <li>Final pricing is determined at the time of service. Buffer Bros reserves the right to adjust the price if a vehicle requires more time, labor, or product than its listed package and size class normally call for. This includes, without limitation, vehicles that are excessively dirty or soiled, have heavy pet hair, mold, biological matter, excessive sand or mud, smoke odor, or stains and conditions beyond normal use.</li>
+            <li>Our detail is priced by vehicle size, and add-ons have their own listed prices. Prices listed on our website and booking page are estimates based on a vehicle in average condition for its size class.</li>
+            <li>Final pricing is determined at the time of service. Buffer Bros reserves the right to adjust the price if a vehicle requires more time, labor, or product than the detail and its size class normally call for. This includes, without limitation, vehicles that are excessively dirty or soiled, have heavy pet hair, mold, biological matter, excessive sand or mud, smoke odor, or stains and conditions beyond normal use.</li>
             <li>If an adjustment is needed, we will tell you the revised price before we begin or continue the work, and you may approve the new price or decline the service.</li>
             <li>Vehicles larger than, or in worse condition than, a listed size class may be quoted at a higher rate at our sole discretion.</li>
-            <li>Maintenance plan per-visit rates are set individually with each customer at their first visit and confirmed in writing. Plan rates assume the agreed visit cadence is kept; a lapsed schedule may require a fresh Standard Detail at the regular rate to restart.</li>
+            <li>Boat detailing is quoted individually after you send us an inquiry. Boat rates shown on our website are a guide, not a quote.</li>
           </ul>
 
-          <h2>2. Pre and post service inspection</h2>
+          <h2>2. Maintenance plans</h2>
+          <ul>
+            <li>Maintenance plans are available weekly, every two weeks, or monthly.</li>
+            <li>The first detail on a plan is a full detail at a discount. The discount in effect when you book is shown on our website and booking page.</li>
+            <li>Maintenance plan per-visit rates are set individually with each customer at their first visit and confirmed in writing. Plan rates assume the agreed visit cadence is kept; a lapsed schedule may require a fresh full detail at the regular rate to restart.</li>
+            <li>Changes to a plan&apos;s schedule, such as moving or skipping a visit, are arranged by agreement with us. If you need a change, or want to end your plan, contact us as early as you can.</li>
+          </ul>
+
+          <h2>3. Offers and credits</h2>
+          <ul>
+            <li>Seasonal offers appear on our website from time to time, each with its own end date.</li>
+            <li>New customers who join our email list can receive a 5% welcome code. It applies to one-time details only and does not combine with other offers or with the first-detail discount on a maintenance plan.</li>
+            <li>When an existing customer refers a new customer, both may receive a credit toward a detail. We apply referral credits after the referred customer&apos;s first detail is completed.</li>
+            <li>The amounts and conditions of offers and credits are set by Buffer Bros and can change.</li>
+          </ul>
+
+          <h2>4. Pre and post service inspection</h2>
           <ul>
             <li>We perform a walkaround inspection of your vehicle before we begin and again after we finish. We may photograph or video the vehicle as part of this inspection.</li>
             <li>These inspections document the condition of the vehicle and protect both you and us. By booking, you consent to this documentation.</li>
@@ -33,7 +49,7 @@ export default function TermsPage() {
             <li>Any pre-existing damage, wear, defects, or conditions noted during the pre-service inspection are not the responsibility of Buffer Bros.</li>
           </ul>
 
-          <h2>3. Limitation of liability</h2>
+          <h2>5. Limitation of liability</h2>
           <ul>
             <li>Buffer Bros takes great care with every vehicle. However, to the fullest extent permitted by law, Buffer Bros is not liable for any damage to a vehicle that results from pre-existing conditions, defects, wear, prior repairs, aftermarket modifications, loose or failing parts, fragile or deteriorated trim, clear coat failure, oxidation, rust, water intrusion through existing leaks, or any condition not caused by our negligence.</li>
             <li>We are not responsible for personal items left in or on the vehicle. Please remove valuables before your appointment.</li>
@@ -42,46 +58,47 @@ export default function TermsPage() {
             <li>Nothing in these Terms limits liability that cannot be limited under applicable law.</li>
           </ul>
 
-          <h2>4. Vehicle access, location, and water/power</h2>
+          <h2>6. Vehicle access, location, and water/power</h2>
           <ul>
-            <li>As a mobile service, we need safe, legal, and reasonable access to your vehicle and enough space to work around it. If you will not be home, tell us when you book so we can plan access ahead of time.</li>
+            <li>As a mobile service, we need safe, legal, and reasonable access to your vehicle and enough space to work around it. If you will not be home, tell us when you book so we can arrange access and payment with you ahead of time.</li>
             <li>A working outdoor water spigot at the service location is required, and you agree to let us use it. We use an electrical outlet when one is available; if there is none, we bring our own power. We do not bring water. If there is no spigot we can use, contact us before booking, as we may be unable to perform the service.</li>
             <li>You are responsible for ensuring the work location complies with any HOA, building, or municipal rules.</li>
           </ul>
 
-          <h2>5. Scheduling, cancellations, and arrival windows</h2>
+          <h2>7. Scheduling, cancellations, and arrival windows</h2>
           <ul>
             <li>Appointment times may be given as a window. Weather, traffic, and the condition of vehicles earlier in the day can affect timing, and we appreciate your flexibility.</li>
             <li>We reserve the right to reschedule due to severe weather or conditions that make safe, quality work impossible.</li>
             <li>Please give us as much notice as possible if you need to cancel or reschedule so we can offer the slot to someone else.</li>
           </ul>
 
-          <h2>6. Results and satisfaction</h2>
+          <h2>8. Results and satisfaction</h2>
           <ul>
             <li>Detailing is restorative, not a guarantee of a flawless result. Some stains, odors, scratches, water spots, and oxidation may be permanent and cannot be fully removed.</li>
             <li>If you are not satisfied with our work, please tell us within 24 hours of the appointment so we have a fair chance to address it.</li>
           </ul>
 
-          <h2>7. Payment</h2>
+          <h2>9. Payment</h2>
           <ul>
-            <li>Payment is due upon completion of the service unless arranged otherwise in advance.</li>
+            <li>Nothing is charged when you book.</li>
+            <li>Payment is due once the detail is complete and you have looked the vehicle over, unless we arrange otherwise with you in advance. If you will not be home, we arrange payment with you ahead of time.</li>
+            <li>We accept card, Zelle, Venmo or cash.</li>
             <li>Returned payments or chargebacks may be subject to additional fees.</li>
           </ul>
 
-          <h2>8. Photos and marketing</h2>
+          <h2>10. Photos and marketing</h2>
           <ul>
-            <li>We may use before and after photos or video of your vehicle for marketing and social media. We will not publish identifying details such as license plates or your personal information. Let us know in writing if you prefer we do not feature your vehicle.</li>
+            <li>We may use before and after photos or video of your vehicle on our website and social media. We will not publish identifying details such as license plates or your personal information.</li>
+            <li>If you would rather we not use photos of your vehicle, tell us before or at the appointment and we will not use them. This does not change the inspection photos described in section 4, which we keep for our records.</li>
           </ul>
 
-          <h2>9. Changes to these Terms</h2>
+          <h2>11. Changes to these Terms</h2>
           <ul>
             <li>We may update these Terms from time to time. The version in effect at the time of your appointment applies to that appointment.</li>
           </ul>
 
-          <h2>10. Contact</h2>
-          <p>Questions about these Terms? Call or text us at <a href={BB.phoneHref}>{BB.phone}</a>.</p>
-
-          <p className="mt-10 small text-ink-2"><em>This page is provided for general informational purposes and is not legal advice. We recommend having these Terms reviewed by a licensed attorney in Florida before relying on them.</em></p>
+          <h2>12. Contact</h2>
+          <p>Buffer Bros Mobile Detailing LLC is registered in Florida (document number L25000357967) and serves Marco Island and Naples, Florida. Questions about these Terms? Call or text us at <a href={BB.phoneHref}>{BB.phone}</a>, or visit <a href="https://bufferbros.org">bufferbros.org</a>.</p>
         </div>
       </div>
     </section>
