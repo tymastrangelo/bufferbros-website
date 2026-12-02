@@ -4,7 +4,7 @@ import Reveal from '@/components/Reveal';
 
 export const metadata = {
   title: 'About Us | Local Mobile Detailers in Marco Island & Naples',
-  description: 'Buffer Bros is a local mobile detailing team serving Marco Island and Naples, FL. The same two people who book your appointment do the work. Fully equipped and insured.',
+  description: 'Buffer Bros is a local mobile detailing team serving Marco Island and Naples, FL. The same two people who book your appointment do the work. Fully equipped.',
   alternates: { canonical: '/about' },
   openGraph: { title: 'About | Buffer Bros Mobile Detailing', description: 'Two locals who love clean cars, serving Marco Island and Naples.', url: '/about' },
 };
@@ -19,7 +19,7 @@ const PHOTOS = [
 const FACTS = [
   ['Started', '2023'],
   ['Where', 'Marco Island and Naples'],
-  ['Insurance', 'Fully insured'],
+  ['Business', 'Registered Florida LLC'],
 ];
 
 const PROMISES = [

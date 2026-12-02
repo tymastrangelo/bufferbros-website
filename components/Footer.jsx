@@ -43,7 +43,7 @@ export default function Footer() {
           </div>
         </div>
         <div className="border-t border-[color:var(--line)] mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
-          <p>&copy; {new Date().getFullYear()} Buffer Bros Detailing. Fully insured.</p>
+          <p>&copy; {new Date().getFullYear()} Buffer Bros Mobile Detailing LLC.</p>
           <div className="flex gap-2">
             <a href={BB.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="h-10 w-10 grid place-items-center rounded-full bg-[color:var(--surface-2)] hover:bg-[color:var(--line)] text-ink"><IconInstagram size={20} /></a>
             <a href={BB.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="h-10 w-10 grid place-items-center rounded-full bg-[color:var(--surface-2)] hover:bg-[color:var(--line)] text-ink"><IconFacebook size={20} /></a>
