@@ -8,13 +8,12 @@ export const metadata = {
 
 export default function TermsPage() {
   return (
-    <section className="section section-light">
-      <div className="container max-w-3xl">
-        <span className="eyebrow">Legal</span>
-        <h1 className="text-4xl font-extrabold mt-3 mb-2">Terms &amp; Conditions</h1>
-        <p className="text-sm mb-10" style={{ color: 'var(--slate-soft)' }}>Last updated: October 20, 2026</p>
+    <section className="section">
+      <div className="container">
+        <h1 className="display">Terms &amp; Conditions</h1>
+        <p className="small mt-4 mb-10 text-ink-2">Last updated: October 20, 2026</p>
 
-        <div className="prose-legal">
+        <div className="prose-legal max-w-prose">
           <p>These Terms and Conditions (&ldquo;Terms&rdquo;) apply to all detailing services provided by Buffer Bros Mobile Detailing (&ldquo;Buffer Bros,&rdquo; &ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;). By booking an appointment, paying for, or receiving our services, you (&ldquo;the Customer&rdquo;) agree to these Terms. Please read them carefully.</p>
 
           <h2>1. Services and pricing</h2>
@@ -46,7 +45,7 @@ export default function TermsPage() {
           <h2>4. Vehicle access, location, and water/power</h2>
           <ul>
             <li>As a mobile service, we need safe, legal, and reasonable access to your vehicle and enough space to work around it. If you will not be home, tell us when you book so we can plan access ahead of time.</li>
-            <li>We use an outdoor water spigot and electrical outlet at the service location when one is available, and you agree to let us use them. If there is no outlet, we can bring our own power. If there is no water we can use, tell us when you book so we can bring water. Without that notice we may need to reschedule.</li>
+            <li>A working outdoor water spigot at the service location is required, and you agree to let us use it. We use an electrical outlet when one is available; if there is none, we bring our own power. We do not bring water. If there is no spigot we can use, contact us before booking, as we may be unable to perform the service.</li>
             <li>You are responsible for ensuring the work location complies with any HOA, building, or municipal rules.</li>
           </ul>
 
@@ -80,9 +79,9 @@ export default function TermsPage() {
           </ul>
 
           <h2>10. Contact</h2>
-          <p>Questions about these Terms? Call or text us at <a href={BB.phoneHref} className="text-brand font-semibold">{BB.phone}</a>.</p>
+          <p>Questions about these Terms? Call or text us at <a href={BB.phoneHref}>{BB.phone}</a>.</p>
 
-          <p className="mt-10 text-sm" style={{ color: 'var(--slate-soft)' }}><em>This page is provided for general informational purposes and is not legal advice. We recommend having these Terms reviewed by a licensed attorney in Florida before relying on them.</em></p>
+          <p className="mt-10 small text-ink-2"><em>This page is provided for general informational purposes and is not legal advice. We recommend having these Terms reviewed by a licensed attorney in Florida before relying on them.</em></p>
         </div>
       </div>
     </section>

@@ -9,21 +9,21 @@ export default function Wheel({ size = 28, className = '' }) {
         @media (prefers-reduced-motion: reduce) { .wheel-spin { animation: none; } }
       `}</style>
       {/* tire */}
-      <circle cx="24" cy="24" r="20.5" fill="none" stroke="#1d2634" strokeWidth="6.5" />
+      <circle cx="24" cy="24" r="20.5" fill="none" stroke="#0f252b" strokeWidth="6.5" />
       {/* tread glint */}
-      <circle cx="24" cy="24" r="20.5" fill="none" stroke="#3b4c63" strokeWidth="1.4"
+      <circle cx="24" cy="24" r="20.5" fill="none" stroke="#2e4a51" strokeWidth="1.4"
         strokeDasharray="10 119" strokeLinecap="round" />
       {/* rim + spokes — this part rotates */}
       <g className="wheel-spin" style={{ transformOrigin: '24px 24px' }}>
-        <circle cx="24" cy="24" r="14.5" fill="none" stroke="#c9d3df" strokeWidth="2.4" />
+        <circle cx="24" cy="24" r="14.5" fill="none" stroke="#b9cfd0" strokeWidth="2.4" />
         {spokes.map((deg) => (
           <g key={deg} transform={`rotate(${deg} 24 24)`}>
-            <path d="M22.9 24 L21.6 10.6 M25.1 24 L26.4 10.6" stroke="#c9d3df" strokeWidth="2.2" strokeLinecap="round" />
+            <path d="M22.9 24 L21.6 10.6 M25.1 24 L26.4 10.6" stroke="#b9cfd0" strokeWidth="2.2" strokeLinecap="round" />
           </g>
         ))}
-        <circle cx="24" cy="24" r="4.6" fill="#c9d3df" />
-        <circle cx="24" cy="24" r="2.2" fill="#2563eb" />
-        <circle cx="24" cy="11.4" r="1.5" fill="#8b93a1" />
+        <circle cx="24" cy="24" r="4.6" fill="#b9cfd0" />
+        <circle cx="24" cy="24" r="2.2" fill="#805b31" />
+        <circle cx="24" cy="11.4" r="1.5" fill="#43565b" />
       </g>
     </svg>
   );

@@ -1,9 +1,10 @@
 'use client';
 
-/* December snowfall (react-snowfall, canvas). Two layers: `page` drifts soft gray-blue flakes
-   across the whole hero behind the copy (white would vanish on the white page), `photo` puts
-   white flakes over the hero car. Pointer events are off so the before/after slider still drags.
-   Skipped entirely for reduced motion. The one deliberate loop on the site (see lib/season.js). */
+/* Winter snowfall (react-snowfall, canvas), on while the live offer's Snow switch is on
+   (dashboard, Marketing → Offers). Two layers: `page` drifts soft gray-blue flakes across the
+   whole hero behind the copy (white would vanish on the white page), `photo` puts white flakes
+   over the hero car. Pointer events are off so the before/after slider still drags. Skipped
+   entirely for reduced motion. The one deliberate loop on the site. */
 import { useEffect, useState } from 'react';
 import Snow from 'react-snowfall';
 

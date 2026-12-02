@@ -14,15 +14,15 @@ export async function POST(request) {
   const { name, phone, email = '', boats = [], notes = '', photos = [], attribution } = body || {};
 
   if (!name || !phone) return bad('Please include your name and phone number');
-  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return bad('Invalid email address');
-  if (!Array.isArray(photos) || photos.length > MAX_PHOTOS) return bad(`Up to ${MAX_PHOTOS} photos`);
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return bad('Check your email address. It should look like name@example.com.');
+  if (!Array.isArray(photos) || photos.length > MAX_PHOTOS) return bad(`Attach up to ${MAX_PHOTOS} photos.`);
   if (!Array.isArray(boats) || boats.length > 8) return bad('Invalid boat list');
 
   let total = 0;
   const attachments = [];
   for (const p of photos) {
     if (!p || typeof p.data !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(p.data)) return bad('Invalid photo data');
-    if (p.data.length > MAX_PHOTO_B64) return bad('One of the photos is too large');
+    if (p.data.length > MAX_PHOTO_B64) return bad('One of the photos is too large. Try a smaller one.');
     total += p.data.length;
     if (total > MAX_TOTAL_B64) return bad('Photos are too large altogether. Try fewer photos.');
     const safeName = String(p.name || 'photo.jpg').replace(/[^\w.-]/g, '_').slice(0, 80);

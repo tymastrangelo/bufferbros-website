@@ -1,6 +1,5 @@
 import { ok, bad, sendEmail, escapeHtml } from '@/lib/server/util';
-import { getCatalog } from '@/lib/catalog';
-import { SEASON, seasonOn } from '@/lib/season';
+import { getLiveOffer } from '@/lib/catalog';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,9 +13,10 @@ export async function POST(request) {
   const email = String(body?.email || '').trim().slice(0, 200);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return bad('Enter a valid email address.');
 
-  // While a seasonal offer runs the popup signs people up for that instead (no code, no stacking).
-  const season = body?.offer === 'season' && seasonOn();
-  const code = season ? `SEASON-${SEASON.ends}` : CODE;
+  // While a live offer's popup runs, the popup signs people up for that instead (no code to enter,
+  // no stacking). Read fresh: the dashboard may have changed the offer since the page loaded.
+  const offer = body?.offer === 'season' ? await getLiveOffer({ fresh: true }) : null;
+  const code = offer ? `OFFER-${String(offer.id).slice(0, 8)}` : CODE;
 
   const attribution = body?.attribution && typeof body.attribution === 'object'
     ? JSON.parse(JSON.stringify(body.attribution).slice(0, 4000) || 'null')
@@ -40,18 +40,17 @@ export async function POST(request) {
     return bad('That did not go through. Try again, or text us for the code.', 500);
   }
 
-  if (season) {
-    const S = await getCatalog();
-    const disc = (S.plan && S.plan.firstVisitDiscountPct) || 10;
+  if (offer) {
+    // Every offer word comes from the dashboard (Marketing → Offers): headline, popup text, button, end date.
+    const text = offer.popup?.body || offer.stripText;
     await sendEmail({
       to: email,
-      subject: `${disc}% off your first detail when you start a plan by ${SEASON.endsLabel}`,
+      subject: offer.headline,
       html: `
-        <p>${SEASON.headline}.</p>
-        <p>Start a maintenance plan (weekly, every two weeks or monthly) by ${SEASON.endsLabel} and your first detail is ${disc}% off.
-        Plan visits start in January, and each one costs less than a one-time detail.</p>
-        <p>There is no code. Pick a plan when you <a href="https://bufferbros.org/booking?freq=monthly">book on bufferbros.org</a> and the ${disc}% comes off by itself.
-        Rather talk it through? Text or call (239) 293-8511.</p>
+        <p>${escapeHtml(offer.stripLead)}</p>
+        ${text ? `<p>${escapeHtml(text)}</p>` : ''}
+        <p><a href="https://bufferbros.org${escapeHtml(offer.href)}">${escapeHtml(offer.popup?.button || 'bufferbros.org')}</a></p>
+        <p>No code to enter. The offer runs through ${offer.ends}. Rather talk it through? Text or call (239) 293-8511.</p>
         <p>Buffer Bros Mobile Detailing<br>Marco Island and Naples, FL</p>
         <p style="color:#888;font-size:12px">You are getting this because ${escapeHtml(email)} signed up on bufferbros.org. Reply "unsubscribe" to stop.</p>`,
     });

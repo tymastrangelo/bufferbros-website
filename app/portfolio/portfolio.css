@@ -1,0 +1,9 @@
+/* /portfolio only. Everything else comes from globals.css and components/ui. */
+.pf-head { padding-bottom: 0; }
+.pf-head .rv-head { align-items: end; }
+/* the gallery runs straight on from the heading */
+.pf-gallery { padding-top: 0; }
+.pf-gallery .gal { margin-top: 3rem; }
+/* the before/after slider rises out of the gulf band above its own top edge on wide screens;
+   the extra room keeps it clear of the last captions */
+@media (min-width: 960px) { .pf-gallery { padding-bottom: calc(var(--sec) + 6rem); } }

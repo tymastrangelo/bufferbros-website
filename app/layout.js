@@ -1,4 +1,4 @@
-import { Archivo } from 'next/font/google';
+import { Hanken_Grotesk, Ibarra_Real_Nova } from 'next/font/google';
 import Script from 'next/script';
 import Nav from '@/components/Nav';
 import Footer from '@/components/Footer';
@@ -6,11 +6,14 @@ import Attribution from '@/components/Attribution';
 import ActionBar from '@/components/ActionBar';
 import OfferPopup from '@/components/OfferPopup';
 import SeasonStrip from '@/components/SeasonStrip';
+import MotionRoot from '@/components/ui/MotionRoot';
 import { getCatalog } from '@/lib/catalog';
-import { seasonOn } from '@/lib/season';
+import { photo } from '@/lib/photos';
 import './globals.css';
 
-const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-archivo', display: 'swap' });
+// Ibarra Real Nova for headings, Hanken Grotesk for everything else (globals.css --serif / --sans).
+const serif = Ibarra_Real_Nova({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-ibarra', display: 'swap' });
+const sans = Hanken_Grotesk({ subsets: ['latin'], variable: '--font-hanken', display: 'swap' });
 
 /* LocalBusiness structured data — feeds Google's local results and knowledge panel. */
 const JSON_LD = {
@@ -18,10 +21,11 @@ const JSON_LD = {
   '@type': 'AutoWash',
   '@id': 'https://bufferbros.org/#business',
   name: 'Buffer Bros Mobile Detailing',
+  legalName: 'Buffer Bros Mobile Detailing LLC',
   url: 'https://bufferbros.org',
   logo: 'https://bufferbros.org/images/black-logo.png',
-  image: 'https://bufferbros.org/images/aston-db11.jpg',
-  description: 'Mobile car, truck and boat detailing serving Marco Island and Naples, FL. One complete detail with a showroom finish, priced up front. We come to your driveway, garage or dock.',
+  image: 'https://bufferbros.org/work/defender-exterior-01.jpg',
+  description: 'Mobile car, truck and boat detailing in Marco Island and Naples, FL. We come to your driveway, garage or dock. One complete detail, priced by vehicle size.',
   telephone: '+1-239-293-8511',
   priceRange: '$$',
   areaServed: [
@@ -29,12 +33,6 @@ const JSON_LD = {
     { '@type': 'City', name: 'Naples', sameAs: 'https://en.wikipedia.org/wiki/Naples,_Florida' },
   ],
   address: { '@type': 'PostalAddress', addressRegion: 'FL', addressCountry: 'US' },
-  openingHoursSpecification: [{
-    '@type': 'OpeningHoursSpecification',
-    dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
-    opens: '08:00',
-    closes: '18:00',
-  }],
   sameAs: [
     'https://www.instagram.com/bufferbros.fl',
     'https://www.facebook.com/profile.php?id=61560055724078',
@@ -44,7 +42,7 @@ const JSON_LD = {
     '@type': 'OfferCatalog',
     name: 'Detailing services',
     itemListElement: [
-      { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'The Standard Detail', description: 'Complete interior and exterior mobile detail with a showroom finish.' } },
+      { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'The Detail', description: 'Complete interior and exterior mobile detail, priced by vehicle size.' } },
       { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Maintenance detailing plans', description: 'Weekly, bi-weekly or monthly recurring details at a lower per-visit rate.' } },
       { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Ceramic coating', description: 'Ceramic paint protection applied at your home.' } },
       { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Boat detailing', description: 'Mobile boat detailing at your dock, lift or trailer, quoted individually.' } },
@@ -57,27 +55,31 @@ const JSON_LD = {
   },
 };
 
+// Every page renders per request so the live offer (strip, popup) is current on all of them: there is
+// no incremental cache on Cloudflare (open-next.config.ts), so a prerendered page would keep the offer
+// it was built with until the next deploy.
+export const dynamic = 'force-dynamic';
+
 export const metadata = {
   metadataBase: new URL('https://bufferbros.org'),
   title: {
     default: 'Buffer Bros | Mobile Car Detailing in Marco Island & Naples',
     template: '%s | Buffer Bros Mobile Detailing',
   },
-  description: 'Buffer Bros brings car detailing to your driveway in Marco Island and Naples, FL. One complete detail, priced up front. Book online in about a minute.',
+  description: 'Mobile car detailing in Marco Island and Naples, FL. We come to your driveway, garage or condo lot. One complete detail, priced by vehicle size. Pay after the detail.',
   icons: { icon: '/images/favicon.png', apple: '/images/apple-touch-icon.png' },
   openGraph: {
     siteName: 'Buffer Bros Mobile Detailing',
-    images: ['/images/aston-db11.jpg'],
+    images: [{ url: '/work/defender-exterior-01.jpg', width: 2000, height: 1500, alt: 'Land Rover Defender after a detail in a driveway' }],
   },
+  twitter: { card: 'summary_large_image' },
 };
 
 export default async function RootLayout({ children }) {
-  // The seasonal offer shows the live plan discount, so the strip and popup always match the booking price.
-  const S = await getCatalog();
-  const disc = (S.plan && S.plan.firstVisitDiscountPct) || 10;
-  const season = seasonOn();
+  // The live offer from the dashboard (Marketing → Offers), already filled with the plan discount the booking page charges.
+  const { offer } = await getCatalog();
   return (
-    <html lang="en" className={archivo.variable}>
+    <html lang="en" className={`${serif.variable} ${sans.variable}`}>
       <head>
         <script
           type="application/ld+json"
@@ -85,13 +87,13 @@ export default async function RootLayout({ children }) {
         />
       </head>
       <body>
-        <SeasonStrip disc={disc} on={season} />
+        <SeasonStrip offer={offer} />
         <Nav />
-        <main>{children}</main>
+        <main><MotionRoot>{children}</MotionRoot></main>
         <Footer />
         <ActionBar />
         <Attribution />
-        <OfferPopup disc={disc} season={season} />
+        <OfferPopup offer={offer} photo={photo('defender-exterior-03', '22rem')} />
         {/* Load the library off the Ads ID: the GA4 id's loader (gtag/js?id=G-WG9M9W3RL8) 404s, which
             broke the whole tag. The GA4 destination config still serves, so both are configured below. */}
         <Script src="https://www.googletagmanager.com/gtag/js?id=AW-17448688864" strategy="afterInteractive" />

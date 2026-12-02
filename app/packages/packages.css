@@ -1,0 +1,91 @@
+/* /packages (The Detail): page-only pieces, on the design system's tokens (docs/design-system.md).
+   Shared pieces (.section, .split, .photo, .includes, .offer-note, .close-*) live in app/globals.css.
+   Every class here starts with pk- (this file stays loaded after navigating away). */
+@layer components {
+  /* opening. Phones: title, lede, photo, sizes. From 1024: title across; lede and sizes on the left,
+     the photo on the right, its top level with the lede. */
+  .pk-open-grid {
+    display: grid; row-gap: 1.5rem;
+    grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "lede" "figure" "pick";
+  }
+  .pk-open-grid > * { min-width: 0; }
+  .pk-title { grid-area: title; }
+  .pk-lede { grid-area: lede; }
+  .pk-figure { grid-area: figure; margin: 0; }
+  .pk-pick { grid-area: pick; }
+  .pk-figure figcaption, .pk-fig figcaption { margin-top: 0.625rem; }
+  .pk-fig { margin: 0; }
+  /* the three size photos stack in one frame and crossfade */
+  .pk-stage img { position: absolute; inset: 0; opacity: 0; transition: opacity 700ms var(--ease); }
+  .pk-stage img.is-on { opacity: 1; }
+  @media (min-width: 1024px) {
+    .pk-open-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-rows: auto auto 1fr;
+      grid-template-areas: "title title" "lede figure" "pick figure";
+      column-gap: clamp(3rem, 5vw, 5rem); row-gap: 0; align-items: start;
+    }
+    .pk-title { margin-bottom: 2.25rem; }
+    .pk-pick { margin-top: 2rem; }
+  }
+
+  /* sizes: one connected panel of toggle rows; the picked row turns ink (as the homepage picker) */
+  .pk-sizes { display: grid; background: var(--white); border: 1px solid var(--line); }
+  .pk-size {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0.25rem 1rem;
+    min-height: 4.5rem; padding: 0.875rem 1.25rem; text-align: left; cursor: pointer;
+    background: var(--white); color: var(--ink);
+    transition: background-color 200ms var(--ease), color 200ms var(--ease);
+  }
+  .pk-size + .pk-size { border-top: 1px solid var(--line); }
+  .pk-size:hover { background: var(--mist); }
+  .pk-size:focus-visible { outline-offset: -4px; }
+  .pk-size-name { font-weight: 600; line-height: 1.3; }
+  .pk-size-price { font-family: var(--serif); font-size: 1.75rem; font-weight: 500; line-height: 1; }
+  .pk-size-note, .pk-size-time { font-size: 0.875rem; line-height: 1.35; color: var(--ink-2); transition: color 200ms var(--ease); }
+  .pk-size-time { text-align: right; white-space: nowrap; }
+  .pk-size[aria-pressed="true"] { background: var(--ink); color: var(--salt); }
+  .pk-size[aria-pressed="true"] :is(.pk-size-note, .pk-size-time) { color: var(--on-gulf-2); }
+  .pk-size[aria-pressed="true"]:focus-visible { outline-color: var(--bronze-lt); }
+  .pk-sizes-compact .pk-size { min-height: 3.5rem; align-items: center; padding-block: 0.625rem; }
+  .pk-sizes-compact .pk-size-price { font-size: 1.5rem; }
+
+  .pk-book { display: grid; gap: 0.875rem; margin-top: 1.25rem; }
+  .pk-book .small { max-width: 22rem; }
+  @media (min-width: 640px) { .pk-book { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 1.5rem; } }
+
+  /* extras: a price list, two columns from 960 */
+  .pk-extras { list-style: none; margin: 2.5rem 0 0; padding: 0; display: grid; border-top: 1px solid var(--line-strong); }
+  @media (min-width: 960px) { .pk-extras { grid-template-columns: 1fr 1fr; column-gap: clamp(3rem, 6vw, 6rem); } }
+  .pk-extra { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 0.25rem 2rem; padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
+  .pk-extra h3 { font: 600 1.0625rem/1.4 var(--sans); letter-spacing: 0; color: var(--ink); }
+  .pk-x-note { margin-top: 0.25rem; font-size: 0.9375rem; line-height: 1.5; color: var(--ink-2); }
+  .pk-x-price { margin: 0; font-weight: 600; color: var(--ink); line-height: 1.4; }
+  .pk-x-sizes { display: grid; grid-template-columns: auto auto; gap: 0.125rem 1.25rem; margin: 0; line-height: 1.4; }
+  .pk-x-sizes div { display: contents; }
+  .pk-x-sizes dt { font-size: 0.9375rem; color: var(--ink-2); }
+  .pk-x-sizes dd { margin: 0; text-align: right; font-weight: 600; color: var(--ink); }
+
+  /* plans: the first-detail prices (same toggle rows) and the three schedules, one panel */
+  .pk-plan { background: var(--white); border: 1px solid var(--line); }
+  .pk-plan .pk-sizes { border-inline: 0; }
+  .pk-plan-label { padding: 0.875rem 1.25rem 0.625rem; font: 600 0.9375rem/1.3 var(--sans); letter-spacing: 0; color: var(--ink); }
+  .pk-plan .pk-sizes + .pk-plan-label { padding-top: 1.25rem; }
+  .pk-cadence { list-style: none; margin: 0; padding: 0; }
+  .pk-cad {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 1rem;
+    min-height: 3.5rem; padding: 0.5rem 1.25rem; border-top: 1px solid var(--line); color: var(--ink);
+    transition: background-color 200ms var(--ease);
+  }
+  .pk-cad:hover { background: var(--mist); }
+  .pk-cad:focus-visible { outline-offset: -4px; }
+  .pk-cad-name { font-weight: 600; }
+  .pk-cad-note { font-size: 0.9375rem; color: var(--ink-2); }
+  .pk-cad svg { color: var(--bronze); transition: transform 200ms var(--ease); }
+  .pk-cad:hover svg { transform: translateX(3px); }
+
+  /* reduced motion: the entrance shows finished and still (Motion only drops the transforms) */
+  @media (prefers-reduced-motion: reduce) {
+    .pk-figure { clip-path: none !important; }
+    .pk-title > span, .pk-lede, .pk-pick { opacity: 1 !important; transform: none !important; filter: none !important; }
+  }
+}

@@ -1,91 +1,115 @@
 import Link from 'next/link';
 import { BB } from '@/lib/site';
-import Reveal from '@/components/Reveal';
+import { getCatalog } from '@/lib/catalog';
+import { getReviews } from '@/lib/reviews';
+import Photo from '@/components/ui/Photo';
+import TextEffect from '@/components/ui/TextEffect';
+import './about.css';
+import { OG } from '@/lib/meta';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'About Us | Local Mobile Detailers in Marco Island & Naples',
-  description: 'Buffer Bros is a local mobile detailing team serving Marco Island and Naples, FL. The same two people who book your appointment do the work. Fully equipped.',
+  description: 'Buffer Bros is a mobile detailing business in Marco Island and Naples, FL, started in 2023 by Tyler and Gabe. We work seven days a week.',
   alternates: { canonical: '/about' },
-  openGraph: { title: 'About | Buffer Bros Mobile Detailing', description: 'Two locals who love clean cars, serving Marco Island and Naples.', url: '/about' },
+  openGraph: { ...OG, title: 'About | Buffer Bros Mobile Detailing', description: 'Started in 2023 by Tyler and Gabe. Mobile car detailing at your driveway, garage or condo lot in Marco Island and Naples.', url: '/about' },
 };
 
-// Stills from our own job videos. No stock, no AI.
-const PHOTOS = [
-  { src: '/images/job-4runner-wash.jpg', alt: 'Pressure washing a white Toyota 4Runner in a driveway', cls: 'col-span-2' },
-  { src: '/images/job-rangerover-rinse.jpg', alt: 'Rinsing a foamed Range Rover on a paver driveway in Naples', cls: '' },
-  { src: '/images/job-toyota-trunk.jpg', alt: 'Cleaning the cargo area of a new Toyota', cls: '' },
-];
-
+// Every line is a fact Tyler confirmed (start year, area, seven days, size pricing, the walk-through,
+// the LLC) or a practice the old page already stated. Never write "insured".
 const FACTS = [
-  ['Started', '2023'],
-  ['Where', 'Marco Island and Naples'],
-  ['Business', 'Registered Florida LLC'],
+  ['Where', 'Marco Island and Naples. We come to your driveway, garage or condo lot.'],
+  ['Hours', 'Open seven days a week.'],
+  ['Price', 'One complete detail, priced by the size of the vehicle.'],
+  ['Walk-through', 'We walk the car with you before we start and again when we finish. Not home? We plan it ahead with you.'],
+  ['If something is off', 'Tell us and we make it right.'],
+  ['Business', 'Buffer Bros Mobile Detailing LLC, a registered Florida LLC.'],
 ];
 
-const PROMISES = [
-  ['We walk the car with you', 'Before we start and again when we finish. Not home? We plan it with you ahead of time.'],
-  ['We make it right', 'If something is not right, tell us and we fix it. That is the point of hiring locals.'],
-  ['We answer our own phone', 'Text or call and you get Tyler or Gabe, not a call center or a franchise.'],
+// Verbatim passages from real Google reviews. A quote only shows while it still appears word for
+// word in that author's live review.
+const QUOTES = [
+  ['Jim Heglund', 'Tyler and Gabe did a fantastic job on my old Jeep. It looked like new when they were done.'],
+  ['Steve Marchi', 'Unreal attention to detail from Gabe! We tasked him with an extremely dirty truck, filled with a years worth of dog hair, sand, and crumbs from a 2 year old.'],
 ];
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const [S, reviews] = await Promise.all([getCatalog(), getReviews()]);
+  const quotes = QUOTES.filter(([who, text]) => reviews.some((r) => r.author === who && r.body.includes(text)));
+
   return (
     <>
-      <section className="section section-light">
-        <div className="container max-w-5xl">
-          <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:items-end">
-            <div className="load">
-              <p className="kicker">About us</p>
-              <h1 className="display mt-2">Two locals who love clean cars.</h1>
+      <noscript>
+        <style>{`.ab-head h1>span,.ab-head .lede>span{opacity:1!important;transform:none!important;filter:none!important}`}</style>
+      </noscript>
+
+      <section className="section ab-head" aria-labelledby="ab-title">
+        <div className="container split items-start">
+          <div>
+            <TextEffect as="h1" id="ab-title" className="display" delay={0.1}>Started in 2023</TextEffect>
+            <TextEffect as="p" className="lede mt-5" delay={0.5} stagger={0.03}>
+              Tyler and Gabe started Buffer Bros. We have grown into a crew, and we still come to you: your driveway, garage or condo lot in Marco Island and Naples.
+            </TextEffect>
+          </div>
+          <figure className="ab-photo">
+            <Photo name="mercedes-exterior-01" priority sizes="(min-width: 960px) 36rem, 330px" />
+            <figcaption>Mercedes-Benz S-Class</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section className="section pt-0" aria-labelledby="ab-how">
+        <div className="container split items-start">
+          {/* CREW PHOTO SLOT. When the owners have a photo of the crew, put it in public/work/ (a 2000px
+              original plus a 1000px copy in public/work/sm/), add its entry to public/work/manifest.json
+              (file, car: 'Buffer Bros crew', kind: 'crew', width, height, alt describing the people), and
+              replace the Photo below with:
+              <Photo name="crew-01" scroll className="sticky" sizes="(min-width: 960px) 36rem, 330px" />
+              and its figcaption with the names, left to right. */}
+          <figure className="sticky">
+            <Photo name="defender-exterior-03" scroll sizes="(min-width: 960px) 36rem, 330px" />
+            <figcaption>Land Rover Defender</figcaption>
+          </figure>
+          <div>
+            <h2 id="ab-how" className="h2">How we work</h2>
+            <dl className="ab-facts mt-10">
+              {FACTS.map(([k, v]) => (
+                <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section className="section section-mist" aria-labelledby="ab-reviews">
+        <div className="container">
+          <div className="rv-head">
+            <h2 id="ab-reviews" className="h2">{S.google.rating} on Google</h2>
+            <a href={BB.reviews} target="_blank" rel="noopener noreferrer" className="link">Read all reviews on Google</a>
+          </div>
+          {quotes.length > 0 && (
+            <div className="ab-quotes">
+              {quotes.map(([who, text]) => (
+                <figure key={who} className="quote">
+                  <blockquote>&ldquo;{text}&rdquo;</blockquote>
+                  <figcaption>{who}, Google review</figcaption>
+                </figure>
+              ))}
             </div>
-            <p className="load [--i:1] lede">
-              Buffer Bros started in 2023 with two friends, a few buckets and a habit of never leaving a car half done. Today it is a fully equipped mobile setup, and the same two people who book your appointment are the ones who show up to do it.
-            </p>
-          </div>
-
-          <div className="mt-10 grid grid-cols-2 md:grid-cols-4 gap-3">
-            {PHOTOS.map((p, i) => (
-              <img key={p.src} src={p.src} alt={p.alt} style={{ '--i': i + 2 }} className={`load-media ${p.cls} h-44 sm:h-56 md:h-72 w-full object-cover rounded-2xl`} />
-            ))}
-          </div>
-
-          <dl className="mt-10 grid sm:grid-cols-3 gap-y-5">
-            {FACTS.map(([k, v], i) => (
-              <Reveal key={k} i={i} className="border-t border-[color:var(--line)] pt-4 sm:pr-6">
-                <dt className="text-sm text-ink-2">{k}</dt>
-                <dd className="mt-1 font-semibold text-ink">{v}</dd>
-              </Reveal>
-            ))}
-          </dl>
+          )}
         </div>
       </section>
 
-      <section className="section section-sand">
-        <div className="container max-w-5xl">
-          <h2 className="h2">How we work</h2>
-          <p className="lede mt-4 max-w-2xl">
-            Good detailing is not rushing through a checklist. It is the small things done well: the door jambs, the seams, the spots most people skip.
-          </p>
-          <dl className="mt-10 grid gap-8 md:grid-cols-3">
-            {PROMISES.map(([t, b], i) => (
-              <Reveal key={t} i={i} className="border-l-2 border-brand pl-5">
-                <dt className="font-semibold text-ink">{t}</dt>
-                <dd className="mt-1 text-ink-2">{b}</dd>
-              </Reveal>
-            ))}
-          </dl>
+      <section className="section section-gulf" aria-labelledby="ab-close">
+        <div className="container rv-head">
+          <h2 id="ab-close" className="h2">Pick a time.</h2>
+          <div className="close-actions" style={{ marginTop: 0 }}>
+            <Link href="/booking" className="btn btn-light">See open times</Link>
+            <a href={BB.phoneHref} className="link num">Call {BB.phone}</a>
+          </div>
         </div>
       </section>
-
-      <Reveal as="section" className="section section-photo" style={{ '--photo': 'url(/images/posters/broll.jpg)' }}>
-        <Reveal className="container max-w-5xl flex flex-col md:flex-row md:items-center md:justify-between gap-8">
-          <h2 className="h2 max-w-lg">Let us take care of your car.</h2>
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Link href="/booking" className="btn btn-primary">See open times</Link>
-            <a href={BB.smsHref} className="btn btn-glass num">Text {BB.phone}</a>
-          </div>
-        </Reveal>
-      </Reveal>
     </>
   );
 }

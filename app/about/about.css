@@ -1,0 +1,18 @@
+/* /about only. Everything else comes from globals.css and components/ui. */
+/* the opening photo rises in after the title and text (CSS, so it shows with scripts off) */
+@keyframes ab-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.ab-photo { animation: ab-rise 900ms var(--ease) 700ms backwards; }
+@media (prefers-reduced-motion: reduce) { .ab-photo { animation: none; } }
+
+/* facts: a term and its line, one hairline per row */
+.ab-facts { padding: 0; }
+.ab-facts > div { display: grid; gap: 0.25rem 2rem; padding-block: 1.25rem; border-top: 1px solid var(--line); }
+.ab-facts > div:last-child { border-bottom: 1px solid var(--line); }
+.ab-facts dt { font-weight: 600; color: var(--ink); }
+.ab-facts dd { margin: 0; color: var(--ink-2); }
+@media (min-width: 640px) { .ab-facts > div { grid-template-columns: 11rem minmax(0, 1fr); } }
+
+/* two reviews side by side from 960px */
+.ab-quotes { display: grid; gap: 2.5rem; margin-top: 3rem; }
+.ab-quotes .quote { margin: 0; }
+@media (min-width: 960px) { .ab-quotes { grid-template-columns: 1fr 1fr; gap: clamp(2.5rem, 5vw, 5rem); } }

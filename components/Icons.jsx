@@ -25,6 +25,7 @@ export {
   CalendarCheck as IconCalendar,
   CalendarBlank as IconCalendarBlank,
   Info as IconInfo,
+  WarningCircle as IconWarning,
   Sparkle as IconSparkle,
   Car as IconCar,
   Repeat as IconRepeat,

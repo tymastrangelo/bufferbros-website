@@ -2,17 +2,19 @@
 
 /* Booking in three steps: 1 · your car (size, how often, extras) → 2 · a real open
    time → 3 · your details. Arriving from the homepage quote (?size&freq&date&start)
-   skips straight to the details. A sticky price bar (phone) / summary card (desktop)
-   keeps the total and the Confirm button in reach the whole time. */
+   skips straight to the details. A sticky summary (desktop) / fixed price bar (phone)
+   keeps the total and the Confirm button in reach the whole time.
+   Look: app/booking/booking.css (bk-* classes on the design system tokens). */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { BB } from '@/lib/site';
+import { addonName, addonNote, sentence, sizeName } from '@/lib/format';
 import { getAttribution, trackBooking } from '@/lib/track';
-import { getClaim } from '@/lib/offer';
-import { seasonOn } from '@/lib/season';
+import { getClaim, welcomeOn } from '@/lib/offer';
 import Wheel from '@/components/Wheel';
-import { IconCalendarBlank, IconCheck, IconCheckCircle, IconInfo, IconPlus } from '@/components/Icons';
+import BookingHead from '@/components/booking/Head';
+import { IconCalendarBlank, IconCheck, IconCheckCircle, IconPlus, IconWarning } from '@/components/Icons';
 
 const fmtDur = (min) => {
   const h = Math.floor(min / 60), m = min % 60;
@@ -27,7 +29,8 @@ const fmtTime = (min) => {
   h = h % 12 || 12;
   return `${h}:${String(m).padStart(2, '0')} ${ap}`;
 };
-const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// The business's day, not the visitor's: the 14-day grid and /api/availability both count from New York.
+const todayNY = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()); // YYYY-MM-DD
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const prettyDate = (iso) => {
@@ -37,21 +40,83 @@ const prettyDate = (iso) => {
 const FRIEND = 'A friend or neighbor';
 const HEARD = ['Google', 'Instagram', 'Facebook', 'Nextdoor', 'A friend or neighbor', 'Saw the truck', 'Other'];
 
-function Step({ n, title, done, children, id }) {
+// Display names as people say them (same as the homepage picker). The payload still sends size.label.
+const SKELETON = Array.from({ length: 10 }, (_, i) => i);
+
+// Error copy. `kind` says what each error is about, so it clears once that is fixed (see the effect below).
+const MSG = {
+  size: 'Choose your vehicle size.',
+  time: 'Pick a day and an open time.',
+  details: 'Add your name, mobile number, email and address.',
+  terms: 'Agree to the terms to book.',
+  taken: 'That time was just taken. Pick another.',
+  failed: `The booking didn’t go through. Call or text ${BB.phone}.`,
+  offline: `The booking didn’t go through. Try again, or text ${BB.phone}.`, // no answer, or not JSON
+};
+// The API's own validation errors (the page checks the same things first, so these are rare), in the page's words.
+const SERVER = {
+  'Missing contact details': ['details', MSG.details],
+  'Missing package or vehicle size': ['size', MSG.size],
+  'Invalid date': ['time', MSG.time],
+  'Invalid time': ['time', MSG.time],
+  'You must agree to the terms and conditions': ['terms', MSG.terms],
+  'Invalid email address': ['email', 'Check your email address. It should look like name@example.com.'],
+};
+const STEP_OF = { size: 'step-car', time: 'step-time', details: 'step-you', terms: 'step-you', email: 'step-you' };
+
+// Desktop browsers open the calendar only from their own small icon; open it from anywhere on the
+// control. Phones keep their native picker (a tap on the field opens it).
+const openPicker = (el, always = false) => {
+  if (!always && !window.matchMedia('(pointer: fine)').matches) return;
+  try { el.showPicker?.(); } catch { /* not allowed here (e.g. a cross-origin frame): the field still works */ }
+};
+// Scroll a step into view unless its top is already on screen.
+const bringIntoView = (id) => requestAnimationFrame(() => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const top = el.getBoundingClientRect().top;
+  if (top > 64 && top < window.innerHeight * 0.5) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+function Step({ n, title, done, active, meta, children, id }) {
   return (
-    <section id={id} className="card p-5 sm:p-7 scroll-mt-24">
-      <div className="flex items-center gap-3 mb-5">
-        <span className={`h-8 w-8 shrink-0 rounded-full grid place-items-center text-sm font-bold transition-colors ${done ? 'bg-brand text-white' : 'bg-[color:var(--surface-2)] text-ink'}`}>
-          {done ? <IconCheck size={16} weight="bold" /> : n}
+    <section id={id} className="bk-step" data-active={active} aria-labelledby={`${id}-title`}>
+      <div className="bk-step-head">
+        <span className="bk-num" data-done={done} aria-hidden>
+          {done ? <IconCheck size={15} weight="bold" /> : n}
         </span>
-        <h2 className="text-xl">{title}</h2>
+        <h2 id={`${id}-title`} className="h3"><span className="sr-only">Step {n}: </span>{title}</h2>
+        {meta && <p className="bk-meta num">{meta}</p>}
       </div>
       {children}
     </section>
   );
 }
 
-export default function BookingClient({ catalog: S }) {
+function Check({ id, checked, onChange, name, note, price }) {
+  return (
+    <label className="bk-check">
+      <input id={id} type="checkbox" checked={checked} onChange={onChange} />
+      <span className="bk-box" aria-hidden><IconCheck size={14} weight="bold" /></span>
+      <span className="bk-check-name">{name}</span>
+      {price && <span className="bk-check-price">{price}</span>}
+      {note && <span className="bk-check-note">{note}</span>}
+    </label>
+  );
+}
+
+function ErrorLine({ error }) {
+  if (!error) return null;
+  return (
+    <p role="alert" className="bk-error bk-in">
+      <IconWarning size={18} weight="bold" aria-hidden />
+      <span>{error}</span>
+    </p>
+  );
+}
+
+export default function BookingClient({ catalog: S, photo }) {
   const params = useSearchParams();
   const cur = S.currency;
   const disc = (S.plan && S.plan.firstVisitDiscountPct) || 10;
@@ -69,24 +134,25 @@ export default function BookingClient({ catalog: S }) {
   const [date, setDate] = useState(() => (/^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') ? params.get('date') : null));
   const prefillStart = useRef(params.get('start') != null ? Number(params.get('start')) : null);
   const [startMin, setStartMin] = useState(null);
-  const [slots, setSlots] = useState(null);
+  const [slotState, setSlotState] = useState({ key: null, value: null }); // open times + the day/duration they were loaded for
+  const [slotsReload, setSlotsReload] = useState(0); // bumped to reload the same day (a time was just taken)
   const [contact, setContact] = useState({ name: '', phone: '', email: '', address: '', notes: '' });
-  const [noWater, setNoWater] = useState(false); // we use the client's spigot; water has to be planned ahead
   const [away, setAway] = useState(false); // not home: access and payment get planned ahead
   const [heard, setHeard] = useState(null);
   const [friend, setFriend] = useState(''); // who sent them, so the referral reaches the dashboard
   const [agreed, setAgreed] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null); // { kind, msg, date, startMin, email }
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState(null);
   const [offer, setOffer] = useState(null); // welcome offer claimed via the email popup
   useEffect(() => {
-    const sync = () => setOffer(seasonOn() ? null : getClaim()); // the welcome code is paused while a seasonal offer runs: they never stack
+    const sync = () => setOffer(welcomeOn(S.offer) ? getClaim() : null); // a live offer that pauses the welcome code: they never stack
     sync();
     window.addEventListener('bb:offer-claimed', sync);
     return () => window.removeEventListener('bb:offer-claimed', sync);
-  }, []);
+  }, [S.offer]);
   const slotLoad = useRef(0);
+  const pointerAt = useRef(0); // last pointer press on a size: only a tap or click moves the page on
 
   const addonQuote = useCallback((a) => (a.pricing && a.pricing[sizeId]) || a, [sizeId]);
   const isPlan = freq !== 'onetime';
@@ -105,57 +171,75 @@ export default function BookingClient({ catalog: S }) {
         minutes += q.minutes || 0;
       }
     }
-    const discount = offer ? Math.round((price * offer.pct) / 100) : 0;
+    // welcome offer: one-time details only; a plan's first-visit discount never stacks with it (owner, Dec 2026)
+    const discount = offer && !isPlan ? Math.round((price * offer.pct) / 100) : 0;
     return { price: price - discount, minutes, discount };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [S, sizeId, isPlan, addons, addonQuote, offer]);
 
-  /* open times for the chosen day */
+  /* open times for the chosen day. Times loaded for another day or duration never show: until the
+     new ones arrive the list reads as loading (no one-frame flash of the old day). */
+  const slotKey = sizeId && date ? `${sizeId}|${date}|${totals.minutes}|${slotsReload}` : null;
+  const slots = slotState.key === slotKey ? slotState.value : slotKey ? 'loading' : null;
   useEffect(() => {
     setStartMin(null);
-    if (!sizeId || !date) return setSlots(null);
+    if (!slotKey) return setSlotState({ key: null, value: null });
     const my = ++slotLoad.current;
-    setSlots('loading');
+    setSlotState({ key: slotKey, value: 'loading' });
     fetch(`/api/availability?date=${date}&duration=${totals.minutes}`)
       .then((r) => r.json())
       .then((d) => {
         if (my !== slotLoad.current) return;
         if (!d.ok) throw new Error(d.error);
-        setSlots(d.slots);
+        setSlotState({ key: slotKey, value: d.slots });
         // honor the time picked on the homepage, if it's still open
         if (prefillStart.current != null && d.slots.some((s) => s.min === prefillStart.current)) setStartMin(prefillStart.current);
         prefillStart.current = null;
       })
-      .catch(() => my === slotLoad.current && setSlots('error'));
-  }, [sizeId, date, totals.minutes]);
+      .catch(() => my === slotLoad.current && setSlotState({ key: slotKey, value: 'error' }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slotKey]);
 
   const dateChips = useMemo(() => {
-    const base = new Date();
-    base.setHours(12, 0, 0, 0);
+    const [y, m, d] = todayNY().split('-').map(Number);
     return Array.from({ length: 14 }, (_, i) => {
-      const d = new Date(base);
-      d.setDate(base.getDate() + i);
-      return { iso: isoLocal(d), top: i === 0 ? 'Today' : i === 1 ? 'Tmrw' : WD[d.getDay()], day: d.getDate(), mon: MON[d.getMonth()] };
+      const t = new Date(Date.UTC(y, m - 1, d + i, 12)); // calendar maths in UTC: no DST or local-clock drift
+      return { iso: t.toISOString().slice(0, 10), top: i === 0 ? 'Today' : WD[t.getUTCDay()], day: t.getUTCDate(), mon: MON[t.getUTCMonth()] };
     });
   }, []);
 
   const scrollTo = (id) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   const detailsFilled = ['name', 'phone', 'email', 'address'].every((k) => contact[k].trim());
   const ready = sizeId && date && startMin != null && detailsFilled && agreed;
-  const priceText = sizeId ? (totals.price > 0 ? `${cur}${totals.price}` : 'Quoted on site') : 'Pick a size';
+  const fromPrice = Math.min(...S.sizes.map((s) => (S.detail.pricing[s.id] || {}).price || 0)); // display only, before a size is picked
+  const priceText = sizeId ? (totals.price > 0 ? `${cur}${totals.price}` : 'Quoted on site') : `From ${cur}${isPlan ? firstVisitPrice(fromPrice) : fromPrice}`;
 
-  function fail(msg, at) {
-    setError(msg);
+  // An error clears as soon as what it is about is fixed; a server error once the day or time changes.
+  useEffect(() => {
+    setError((er) => {
+      if (!er) return er;
+      const fixed = er.kind === 'size' ? !!sizeId
+        : er.kind === 'time' ? !!date && startMin != null
+        : er.kind === 'details' ? detailsFilled
+        : er.kind === 'terms' ? agreed
+        : er.kind === 'email' ? contact.email.trim() !== er.email
+        : date !== er.date || startMin !== er.startMin;
+      return fixed ? null : er;
+    });
+  }, [sizeId, date, startMin, detailsFilled, agreed, contact.email]);
+
+  function fail(kind, msg, at, start = startMin) {
+    setError({ kind, msg, date, startMin: start, email: contact.email.trim() });
     if (at) scrollTo(at);
   }
 
   async function submit(e) {
     e?.preventDefault();
-    setError('');
-    if (!sizeId) return fail('Choose your vehicle size.', 'step-car');
-    if (!date || startMin == null) return fail('Pick a date and time.', 'step-time');
-    if (!detailsFilled) return fail('Add your name, phone, email and address.', 'step-you');
-    if (!agreed) return fail('Please agree to the terms to confirm.', 'step-you');
+    setError(null);
+    if (!sizeId) return fail('size', MSG.size, 'step-car');
+    if (!date || startMin == null) return fail('time', MSG.time, 'step-time');
+    if (!detailsFilled) return fail('details', MSG.details, 'step-you');
+    if (!agreed) return fail('terms', MSG.terms, 'step-you');
 
     const packageName = S.detail.name + (isPlan ? ` (${planName} plan)` : '');
     const payload = {
@@ -163,7 +247,7 @@ export default function BookingClient({ catalog: S }) {
       email: contact.email.trim(),
       phone: contact.phone.trim(),
       address: contact.address.trim(),
-      notes: [noWater && 'No water spigot on site: bring water.', away && 'Customer will not be home: plan access and payment ahead.', contact.notes.trim()].filter(Boolean).join('\n'),
+      notes: [away && 'Customer will not be home: plan access and payment ahead.', contact.notes.trim()].filter(Boolean).join('\n'),
       packageId: S.detail.id,
       packageName,
       sizeId: size.id,
@@ -183,14 +267,21 @@ export default function BookingClient({ catalog: S }) {
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/book', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'Something went wrong');
-      trackBooking({ value: totals.price || 0, id: data.id });
-      setConfirmed({ when: data.when, packageName });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } catch (err) {
-      fail(err.message || `We could not complete the booking. Please call ${BB.phone}.`);
+      const res = await fetch('/api/book', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }).catch(() => null);
+      const data = res && (await res.json().catch(() => null));
+      if (data && data.ok) {
+        trackBooking({ value: totals.price || 0, id: data.id });
+        setConfirmed({ when: data.when, packageName });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (res && res.status === 409) {
+        setSlotsReload((n) => n + 1); // the slot effect clears the taken time and reloads the day
+        fail('server', MSG.taken, 'step-time', null);
+      } else if (data && SERVER[data.error]) {
+        const [kind, msg] = SERVER[data.error];
+        fail(kind, msg, STEP_OF[kind]);
+      } else {
+        fail('server', data ? MSG.failed : MSG.offline);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -198,155 +289,165 @@ export default function BookingClient({ catalog: S }) {
 
   if (confirmed) {
     return (
-      <section className="section section-sand min-h-[70svh]">
-        <div className="container max-w-lg">
-          <div className="card p-8 sm:p-10 text-center rise">
-            <IconCheckCircle size={56} weight="fill" className="mx-auto text-[color:var(--color-ok)]" />
-            <h1 className="text-3xl mt-4">You are booked</h1>
-            <p className="mt-3 text-ink">
-              {confirmed.packageName} for your {size.label.toLowerCase()}, {confirmed.when}.
-            </p>
-            <p className="mt-4 text-sm" style={{ color: 'var(--slate-soft)' }}>
-              A confirmation is on its way to {contact.email}. The time is an arrival window, and you pay after the detail.
-              Need to change something? Text {BB.phone}.
-            </p>
-            <div className="mt-7 flex flex-col sm:flex-row justify-center gap-3">
+      <section className="section bk-done" aria-labelledby="bk-done-title">
+        <div className="container split items-start">
+          <div className="bk-in">
+            <IconCheckCircle size={44} weight="fill" className="bk-done-icon" aria-hidden />
+            <h1 id="bk-done-title" className="display mt-5">You&rsquo;re booked</h1>
+            <p className="lede mt-4 num">{confirmed.when}</p>
+            <dl className="bk-dl">
+              {[
+                ['Detail', confirmed.packageName],
+                ['Vehicle', sizeName(size)],
+                ['Where', contact.address.trim()],
+                ['Confirmation to', contact.email.trim()],
+              ].map(([k, v]) => (
+                <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+              ))}
+            </dl>
+            <p className="mt-6 measure">The time is an arrival window. You pay after the detail: card, Zelle, Venmo or cash.</p>
+            <p className="mt-2 measure num">To change anything, text {BB.phone}.</p>
+            <div className="bk-done-actions">
               <a href={BB.smsHref} className="btn btn-outline">Text us</a>
-              <Link href="/" className="btn btn-dark">Back to home</Link>
+              <Link href="/" className="link">Back to home</Link>
             </div>
           </div>
+          {photo}
         </div>
       </section>
     );
   }
 
-  return (
-    <>
-      <section className="section section-sand pt-10 sm:pt-14">
-        <div className="container max-w-6xl">
-          <div className="max-w-2xl mb-8">
-            <h1 className="text-4xl sm:text-5xl">Book your detail</h1>
-            <p className="lede mt-3">Three quick steps. Nothing is charged until the work is done.</p>
-          </div>
+  const when = date && startMin != null ? `${prettyDate(date)} at ${fmtTime(startMin)}` : null;
+  const laterDate = date && !dateChips.some((c) => c.iso === date);
+  const timesIdle = !sizeId || !date || slots === null || slots === 'loading';
+  const confirmLabel = submitting ? <><Wheel size={18} /> Booking…</> : 'Confirm booking';
 
-          <form onSubmit={submit} className="grid grid-cols-1 lg:grid-cols-[1fr_22rem] gap-6 lg:gap-8 items-start pb-28 lg:pb-0">
-            <div className="min-w-0 space-y-5">
+  return (
+    <div className="bk-app">
+      <section className="section bk">
+        <div className="container">
+          <BookingHead />
+
+          <form onSubmit={submit} className="bk-grid">
+            <div className="bk-steps min-w-0">
               {/* 1 · CAR */}
-              <Step n="1" id="step-car" title="Your car" done={!!sizeId}>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5" role="radiogroup" aria-label="Vehicle size">
+              <Step n="1" id="step-car" title="Your car" done={!!sizeId} active={!sizeId}>
+                <div className="bk-sizes" role="radiogroup" aria-label="Vehicle size">
                   {S.sizes.map((s) => {
                     const p = (S.detail.pricing[s.id] || {}).price;
                     return (
-                      <label key={s.id} className={`choice ${s.id === sizeId ? 'is-selected' : ''}`}>
-                        <input type="radio" name="size" checked={s.id === sizeId} onChange={() => { setSizeId(s.id); if (!date) scrollTo('step-time'); }} />
-                        <span className="flex items-baseline justify-between gap-2">
-                          <span className="font-semibold text-ink text-[0.95rem]">{s.label}</span>
-                          <span className="font-bold text-ink num">{cur}{isPlan ? firstVisitPrice(p) : p}</span>
-                        </span>
-                        <span className="block text-xs mt-1" style={{ color: 'var(--slate-soft)' }}>{s.note}</span>
+                      <label key={s.id} className="bk-size" onPointerDown={() => { pointerAt.current = Date.now(); }}>
+                        <input type="radio" name="size" checked={s.id === sizeId}
+                               onChange={() => { setSizeId(s.id); if (!date && Date.now() - pointerAt.current < 1500) bringIntoView('step-time'); }} />
+                        <span className="bk-size-name">{sizeName(s)}</span>
+                        <span className="bk-size-note">{s.note}</span>
+                        <span className="bk-size-price">{cur}{isPlan ? firstVisitPrice(p) : p}</span>
                       </label>
                     );
                   })}
                 </div>
 
-                <p className="label mt-6">How often</p>
-                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="How often">
-                  {FREQS.map((f) => (
-                    <label key={f.id} className={`choice py-2.5 px-4 ${f.id === freq ? 'is-selected' : ''}`}>
-                      <input type="radio" name="freq" checked={f.id === freq} onChange={() => setFreq(f.id)} />
-                      <span className="text-sm font-semibold text-ink">{f.name}</span>
-                      {f.note && <span className="ml-1.5 text-xs" style={{ color: 'var(--slate-soft)' }}>{f.note}</span>}
-                    </label>
-                  ))}
+                <div className="bk-group">
+                  <p className="label" id="freq-label">How often</p>
+                  <div className="bk-seg" role="radiogroup" aria-labelledby="freq-label">
+                    {FREQS.map((f) => (
+                      <label key={f.id} className="bk-opt">
+                        <input type="radio" name="freq" checked={f.id === freq} onChange={() => setFreq(f.id)} />
+                        {sentence(f.name)}
+                      </label>
+                    ))}
+                  </div>
+                  {isPlan && (
+                    <p className="bk-plan bk-in">
+                      Your first visit is a full detail at {disc}% off. Each visit after costs less than a one-time detail, and we set the rate with you that day.
+                    </p>
+                  )}
                 </div>
-                {isPlan && (
-                  <p className="mt-3 text-sm flex gap-2 rounded-xl p-3 rise" style={{ background: 'var(--brand-soft)', color: 'var(--brand-dark)' }}>
-                    <IconInfo size={18} className="shrink-0 mt-0.5" />
-                    Your first visit is a full detail at {disc}% off. Every visit after costs less than a one-time detail, and we set the exact rate with you that day.
-                  </p>
-                )}
 
-                <div className="mt-6">
+                <div className="bk-group">
                   {!showAddons && addons.length === 0 ? (
-                    <button type="button" className="link inline-flex items-center gap-1.5 text-sm" onClick={() => setShowAddons(true)}>
-                      <IconPlus size={16} weight="bold" /> Add extras (pet hair, headlights, clay bar…)
+                    <button type="button" className="link bk-more" onClick={() => setShowAddons(true)}>
+                      <IconPlus size={16} weight="bold" aria-hidden /> Add extras
                     </button>
                   ) : (
-                    <>
-                      <p className="label">Extras <span className="font-normal" style={{ color: 'var(--slate-soft)' }}>(optional)</span></p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rise">
+                    <div className="bk-in">
+                      <p className="label" id="extras-label">Extras</p>
+                      <div className="bk-list" role="group" aria-labelledby="extras-label">
                         {S.addons.map((a) => {
                           const on = addons.includes(a.id);
                           const p = addonQuote(a).price;
                           return (
-                            <label key={a.id} className={`choice ${on ? 'is-selected' : ''}`}>
-                              <input type="checkbox" checked={on} onChange={() => setAddons(on ? addons.filter((x) => x !== a.id) : [...addons, a.id])} />
-                              <span className="flex items-baseline justify-between gap-2">
-                                <span className="font-semibold text-ink text-sm">{a.name}</span>
-                                <span className="text-sm font-bold text-ink num shrink-0">{p > 0 ? `+${cur}${p}` : ''}</span>
-                              </span>
-                              {a.note && <span className="block text-xs mt-0.5" style={{ color: 'var(--slate-soft)' }}>{a.note}</span>}
-                            </label>
+                            <Check key={a.id} checked={on} onChange={() => setAddons(on ? addons.filter((x) => x !== a.id) : [...addons, a.id])}
+                                   name={addonName(a.name)} note={addonNote(a.note)} price={p > 0 ? `+${cur}${p}` : ''} />
                           );
                         })}
                       </div>
-                    </>
+                    </div>
                   )}
                 </div>
               </Step>
 
               {/* 2 · TIME */}
-              <Step n="2" id="step-time" title="Pick a time" done={startMin != null}>
-                {!sizeId ? (
-                  <p className="text-sm" style={{ color: 'var(--slate-soft)' }}>Choose your car above and open times show up here.</p>
-                ) : (
-                  <>
-                    <div className="flex gap-2 overflow-x-auto no-scrollbar snap-x -mx-1 px-1 pb-1">
-                      {dateChips.map((c) => (
-                        <button key={c.iso} type="button" onClick={() => setDate(c.iso)}
-                                className={`slot snap-start shrink-0 w-[4.25rem] flex flex-col items-center gap-0.5 py-2 ${date === c.iso ? 'is-selected' : ''}`}>
-                          <span className="text-[0.7rem] font-medium opacity-80">{c.top}</span>
-                          <span className="text-lg leading-none">{c.day}</span>
-                          <span className="text-[0.7rem] font-medium opacity-70">{c.mon}</span>
+              <Step n="2" id="step-time" title="Day and time" done={startMin != null} active={!!sizeId && startMin == null}
+                    meta={sizeId && totals.minutes ? `About ${fmtDur(totals.minutes)}` : null}>
+                <div className="bk-days" role="group" aria-label="Day">
+                  {dateChips.map((c) => (
+                    <button key={c.iso} type="button" className="bk-day" disabled={!sizeId} aria-pressed={date === c.iso}
+                            aria-label={`${c.top === 'Today' ? 'Today, ' : ''}${prettyDate(c.iso)}`} onClick={() => setDate(c.iso)}>
+                      <span className="bk-day-top">{c.top}</span>
+                      <span className="bk-day-num">{c.day}</span>
+                      <span className="bk-day-mon">{c.mon}</span>
+                    </button>
+                  ))}
+                </div>
+                <label className="bk-later" data-on={laterDate || undefined} aria-disabled={!sizeId || undefined}>
+                  <IconCalendarBlank size={18} aria-hidden />
+                  {laterDate ? prettyDate(date) : 'Pick a later date'}
+                  <input type="date" min={dateChips[0].iso} aria-label="Pick a later date" disabled={!sizeId}
+                         onClick={(e) => openPicker(e.currentTarget)}
+                         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(e.currentTarget, true); } }}
+                         onChange={(e) => e.target.value && setDate(e.target.value)} />
+                </label>
+
+                <div className="bk-times-head">
+                  <p className="label" id="times-label">Open times</p>
+                  {slots === 'loading' && <Wheel size={20} />}
+                </div>
+                <div className="bk-times-body" aria-live="polite">
+                  {timesIdle && (
+                    <div className="bk-times" aria-hidden>
+                      {SKELETON.map((i) => <span key={i} className="bk-ph" data-loading={slots === 'loading'} />)}
+                    </div>
+                  )}
+                  {slots === 'error' && (
+                    <p className="bk-note bk-in">
+                      Open times didn&rsquo;t load. <a href={BB.smsHref} className="link num">Text {BB.phone}</a> and we&rsquo;ll book you.
+                    </p>
+                  )}
+                  {Array.isArray(slots) && slots.length === 0 && (
+                    <p className="bk-note bk-in">
+                      That day is full. <a href={BB.smsHref} className="link num">Text {BB.phone}</a>
+                    </p>
+                  )}
+                  {Array.isArray(slots) && slots.length > 0 && (
+                    <div className="bk-times bk-in" role="group" aria-labelledby="times-label">
+                      {slots.map((s) => (
+                        <button key={s.min} type="button" className="bk-time" aria-pressed={startMin === s.min}
+                                onClick={() => { setStartMin(s.min); scrollTo('step-you'); }}>
+                          {s.label}
                         </button>
                       ))}
                     </div>
-                    <label className="relative mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand cursor-pointer">
-                      <IconCalendarBlank size={16} />
-                      {date && !dateChips.some((c) => c.iso === date) ? prettyDate(date) : 'Pick a later date'}
-                      <input type="date" min={isoLocal(new Date())} aria-label="Pick a later date" className="absolute inset-0 opacity-0 cursor-pointer"
-                             onChange={(e) => e.target.value && setDate(e.target.value)} />
-                    </label>
-
-                    <div className="mt-5 min-h-[3rem]" aria-live="polite">
-                      {!date && <p className="text-sm" style={{ color: 'var(--slate-soft)' }}>Choose a day to see open times. This visit takes about {fmtDur(totals.minutes)}.</p>}
-                      {slots === 'loading' && <p className="flex items-center gap-2.5 text-sm" style={{ color: 'var(--slate-soft)' }}><Wheel size={22} /> Checking the schedule…</p>}
-                      {slots === 'error' && (
-                        <p className="text-sm text-red-700">Open times would not load. Text <a href={BB.smsHref} className="font-semibold underline">{BB.phone}</a> and we will book you.</p>
-                      )}
-                      {Array.isArray(slots) && slots.length === 0 && (
-                        <p className="text-sm" style={{ color: 'var(--slate-soft)' }}>That day is full. Try the next one, or text <a href={BB.smsHref} className="link">{BB.phone}</a>.</p>
-                      )}
-                      {Array.isArray(slots) && slots.length > 0 && (
-                        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 rise">
-                          {slots.map((s) => (
-                            <button key={s.min} type="button" onClick={() => { setStartMin(s.min); scrollTo('step-you'); }}
-                                    className={`slot ${startMin === s.min ? 'is-selected' : ''}`}>
-                              {s.label}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </>
-                )}
+                  )}
+                </div>
               </Step>
 
               {/* 3 · YOU */}
-              <Step n="3" id="step-you" title="Your details" done={detailsFilled && agreed}>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Step n="3" id="step-you" title="Your details" done={detailsFilled && agreed} active={!!sizeId && startMin != null && !(detailsFilled && agreed)}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-5">
                   <div>
-                    <label className="label" htmlFor="f-name">Full name</label>
+                    <label className="label" htmlFor="f-name">Name</label>
                     <input id="f-name" className="field" autoComplete="name" value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} />
                   </div>
                   <div>
@@ -354,104 +455,99 @@ export default function BookingClient({ catalog: S }) {
                     <input id="f-phone" type="tel" inputMode="tel" className="field" autoComplete="tel" value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="label" htmlFor="f-email">Email <span className="font-normal" style={{ color: 'var(--slate-soft)' }}>for your confirmation</span></label>
+                    <label className="label" htmlFor="f-email">Email <span className="bk-hint">for the confirmation</span></label>
                     <input id="f-email" type="email" inputMode="email" className="field" autoComplete="email" value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
                   </div>
                   <div className="sm:col-span-2">
                     <label className="label" htmlFor="f-address">Where is the car?</label>
-                    <input id="f-address" className="field" autoComplete="street-address" placeholder="Street address, city" value={contact.address} onChange={(e) => setContact({ ...contact, address: e.target.value })} />
-                    <label className="mt-3 flex items-start gap-3 cursor-pointer">
-                      <input type="checkbox" checked={noWater} onChange={(e) => setNoWater(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[color:var(--brand)]" />
-                      <span className="text-sm" style={{ color: 'var(--slate)' }}>
-                        No outdoor water spigot we can use here. We will bring water. <span style={{ color: 'var(--slate-soft)' }}>We use your spigot and an outlet when you have them, and can bring our own power.</span>
-                      </span>
-                    </label>
-                    <label className="mt-3 flex items-start gap-3 cursor-pointer">
-                      <input type="checkbox" checked={away} onChange={(e) => setAway(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[color:var(--brand)]" />
-                      <span className="text-sm" style={{ color: 'var(--slate)' }}>
-                        I will not be home. <span style={{ color: 'var(--slate-soft)' }}>No problem. We will text you to plan access and payment ahead of time.</span>
-                      </span>
-                    </label>
+                    <input id="f-address" className="field" autoComplete="street-address" placeholder="Street address, city" aria-describedby="f-address-water" value={contact.address} onChange={(e) => setContact({ ...contact, address: e.target.value })} />
+                    {/* Owner, Dec 2026: water is required and never brought; power can be */}
+                    <p id="f-address-water" className="bk-fact">
+                      We need an outdoor spigot at the address. We bring our own power if there is no outlet.
+                      <span className="block mt-1">No spigot? <a href={BB.smsHref} className="link num">Text {BB.phone}</a> before booking.</span>
+                    </p>
+                  </div>
+                  <div className="sm:col-span-2 bk-list">
+                    <Check id="f-away" checked={away} onChange={(e) => setAway(e.target.checked)}
+                           name="I won’t be home" note="We’ll plan access and payment with you ahead of time." />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="label" htmlFor="f-notes">Anything we should know? <span className="font-normal" style={{ color: 'var(--slate-soft)' }}>(optional)</span></label>
+                    <label className="label" htmlFor="f-notes">Anything we should know? <span className="bk-hint">Optional</span></label>
                     <textarea id="f-notes" className="field" rows={2} placeholder="Make and model, gate code, where to park" value={contact.notes} onChange={(e) => setContact({ ...contact, notes: e.target.value })} />
                   </div>
                 </div>
 
-                <p className="label mt-6">How did you hear about us? <span className="font-normal" style={{ color: 'var(--slate-soft)' }}>(optional)</span></p>
-                <div className="flex flex-wrap gap-2">
-                  {HEARD.map((h) => (
-                    <button key={h} type="button" onClick={() => setHeard(heard === h ? null : h)} aria-pressed={heard === h}
-                            className={`choice py-2 px-3.5 text-sm font-medium text-ink ${heard === h ? 'is-selected' : ''}`}>
-                      {h}
-                    </button>
-                  ))}
-                </div>
-                {heard === FRIEND && (
-                  <div className="swap mt-3 max-w-sm">
-                    <label className="label" htmlFor="f-friend">Who sent you? <span className="font-normal" style={{ color: 'var(--slate-soft)' }}>(so we can thank them)</span></label>
-                    <input id="f-friend" className="field" autoComplete="off" placeholder="Their name" value={friend} onChange={(e) => setFriend(e.target.value)} />
+                <div className="bk-group">
+                  <p className="label" id="heard-label">How did you hear about us? <span className="bk-hint">Optional</span></p>
+                  <div className="bk-chips" role="group" aria-labelledby="heard-label">
+                    {HEARD.map((h) => (
+                      <button key={h} type="button" className="bk-chip" onClick={() => setHeard(heard === h ? null : h)} aria-pressed={heard === h}>
+                        {h}
+                      </button>
+                    ))}
                   </div>
-                )}
+                  {heard === FRIEND && (
+                    <div className="bk-in mt-4 max-w-sm">
+                      <label className="label" htmlFor="f-friend">Who sent you? <span className="bk-hint">So we can thank them</span></label>
+                      <input id="f-friend" className="field" autoComplete="off" placeholder="Their name" value={friend} onChange={(e) => setFriend(e.target.value)} />
+                    </div>
+                  )}
+                </div>
 
-                <label className="mt-6 flex items-start gap-3 cursor-pointer">
-                  <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[color:var(--brand)]" />
-                  <span className="text-sm" style={{ color: 'var(--slate)' }}>
-                    I agree to the <Link href="/terms" target="_blank" className="link">terms</Link>. We inspect the car before and after, we are not liable for damage that was already there, and the price can change if the car needs more than the detail covers.
-                  </span>
-                </label>
+                <div className="bk-group bk-list">
+                  <Check id="f-terms" checked={agreed} onChange={(e) => setAgreed(e.target.checked)}
+                         name={<>I agree to the <Link href="/terms" target="_blank" className="link">terms</Link></>}
+                         note="We inspect the car before and after. We aren’t liable for damage that was already there, and the price can change if the car needs more than the detail covers." />
+                </div>
               </Step>
-
-              {error && <p role="alert" className="text-sm font-medium text-red-700 rise">{error}</p>}
             </div>
 
-            {/* SUMMARY (desktop) */}
-            <aside className="hidden lg:block lg:sticky lg:top-24">
-              <div className="card p-6">
-                <h3 className="text-lg">Your appointment</h3>
-                <dl className="mt-4 space-y-2.5 text-sm">
-                  {[
-                    ['Detail', S.detail.name],
-                    ['Vehicle', size ? size.label : 'Not picked yet'],
-                    ['How often', planName],
-                    ...(addons.length ? [['Extras', addons.map((id) => (S.addons.find((a) => a.id === id) || {}).name).join(', ')]] : []),
-                    ...(totals.minutes ? [['Takes about', fmtDur(totals.minutes)]] : []),
-                    ...(totals.discount ? [[`Welcome offer (${offer.pct}% off)`, `-${cur}${totals.discount}`]] : []),
-                    ['When', date && startMin != null ? `${prettyDate(date)} at ${fmtTime(startMin)}` : date ? prettyDate(date) : 'Not picked yet'],
-                  ].map(([k, v]) => (
-                    <div key={k} className="flex justify-between gap-4">
-                      <dt style={{ color: 'var(--slate-soft)' }}>{k}</dt>
-                      <dd className="font-semibold text-ink text-right">{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <div className="border-t border-line mt-5 pt-4 flex items-baseline justify-between">
-                  <span className="font-semibold text-ink">{isPlan ? 'First visit' : 'Total'}</span>
-                  <span className="text-3xl font-bold text-ink num">{priceText}</span>
-                </div>
-                <p className="text-xs mt-1" style={{ color: 'var(--slate-soft)' }}>Pay after the detail. Confirmed on site.</p>
-                <button type="submit" disabled={submitting} className={`btn btn-block mt-5 ${ready ? 'btn-primary' : 'btn-dark'}`}>
-                  {submitting ? <><Wheel size={18} /> Booking…</> : 'Confirm booking'}
-                </button>
+            {/* SUMMARY: sticky beside the form on desktop; under it on phones, where the bar holds the button */}
+            <aside className="bk-summary" aria-labelledby="bk-sum-title">
+              <h2 id="bk-sum-title" className="h3">Your appointment</h2>
+              <dl className="bk-dl">
+                {[
+                  ['Detail', S.detail.name],
+                  ['Vehicle', size ? sizeName(size) : null],
+                  ['How often', sentence(planName)],
+                  ...(addons.length ? [['Extras', addons.map((id) => addonName((S.addons.find((a) => a.id === id) || {}).name)).join(', ')]] : []),
+                  ...(totals.minutes ? [['Takes about', fmtDur(totals.minutes)]] : []),
+                  ...(totals.discount ? [[`Welcome offer (${offer.pct}% off)`, `-${cur}${totals.discount}`]] : []),
+                  ['When', when || (date ? prettyDate(date) : null)],
+                ].map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd data-empty={!v || undefined}>{v || 'Not chosen'}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="bk-total-row">
+                <span>{isPlan ? 'First visit' : 'Total'}</span>
+                <span className="bk-total">{priceText}</span>
               </div>
+              <p className="bk-pay">Pay after the detail. Card, Zelle, Venmo or cash.</p>
+              <ErrorLine error={error?.msg} />
+              <button type="submit" disabled={submitting} className={`btn btn-block bk-confirm ${ready ? 'btn-primary' : 'bk-wait'}`}>
+                {confirmLabel}
+              </button>
             </aside>
           </form>
         </div>
       </section>
 
       {/* PRICE BAR (phone) */}
-      <div className="lg:hidden action-bar flex items-center justify-between gap-3">
-        <div className="leading-tight min-w-0">
-          <p className="text-xs truncate" style={{ color: 'var(--slate-soft)' }}>
-            {date && startMin != null ? `${prettyDate(date)} at ${fmtTime(startMin)}` : isPlan ? 'First visit' : 'Total'}
-          </p>
-          <p className="text-xl font-bold text-ink num truncate">{priceText}</p>
+      <div className="lg:hidden action-bar bk-bar">
+        <ErrorLine error={error?.msg} />
+        <div className="bk-bar-row">
+          <div className="leading-tight min-w-0">
+            <p className="bk-bar-when truncate">{when || (isPlan ? 'First visit' : 'Total')}</p>
+            <p className="bk-total truncate">{priceText}</p>
+          </div>
+          <button type="button" disabled={submitting} onClick={submit} className={`btn shrink-0 ${ready ? 'btn-primary' : 'bk-wait'}`}>
+            {confirmLabel}
+          </button>
         </div>
-        <button type="button" disabled={submitting} onClick={submit} className={`btn shrink-0 px-6 ${ready ? 'btn-primary' : 'btn-dark'}`}>
-          {submitting ? <><Wheel size={18} /> Booking…</> : 'Confirm'}
-        </button>
       </div>
-    </>
+    </div>
   );
 }

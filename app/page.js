@@ -1,54 +1,79 @@
-import Snowfall from '@/components/Snowfall';
-import { SEASON, seasonOn } from '@/lib/season';
 import Link from 'next/link';
 import { BB } from '@/lib/site';
 import { getCatalog } from '@/lib/catalog';
-import BeforeAfter from '@/components/BeforeAfter';
-import PricingTimes from '@/components/PricingTimes';
-import SizeStart from '@/components/SizeStart';
-import InViewVideo from '@/components/InViewVideo';
-import Reveal from '@/components/Reveal';
-import { IconAnchor, IconPlus, IconStar } from '@/components/Icons';
+import { getReviews } from '@/lib/reviews';
+import { addonName } from '@/lib/format';
+import { carName, photo } from '@/lib/photos';
+import Hero from '@/components/home/Hero';
+import OfferNote from '@/components/OfferNote';
+import Photo from '@/components/ui/Photo';
+import TextReveal from '@/components/ui/TextReveal';
+import Drift from '@/components/ui/Drift';
+import Compare from '@/components/ui/Compare';
+import NumberTicker from '@/components/ui/NumberTicker';
+import Reviews from '@/components/ui/Reviews';
+import Gallery from '@/components/ui/Gallery';
+import Faq from '@/components/ui/Faq';
+import { IconAnchor, IconCheck } from '@/components/Icons';
+import { OG } from '@/lib/meta';
 
+/* Homepage (Dec 2026 overhaul, approved by Tyler). Live data: prices + rating (getCatalog),
+   reviews (getReviews), open times (/api/openings, fetched by the hero). Photos: public/work
+   (manifest.json, lib/photos.js). The design system and its rules: docs/design-system.md. */
+
+// Rendered per request (open-next.config.ts has no incremental cache, so an ISR page would keep
+// its build-time prices on Cloudflare).
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'Mobile Car Detailing in Naples & Marco Island, FL | Buffer Bros',
-  description: 'Mobile car detailing in Naples and Marco Island, FL. We come to your driveway, garage or condo lot. One complete detail, priced by vehicle size. See open times and book online.',
+  description: 'Mobile car detailing in Naples and Marco Island, FL. We come to your driveway, garage or condo lot. One complete detail, priced by vehicle size.',
   alternates: { canonical: '/' },
   openGraph: {
+    ...OG,
     title: 'Mobile Car Detailing in Naples & Marco Island, FL | Buffer Bros',
-    description: 'We come to your driveway, garage or condo lot. See open times and book online.',
+    description: 'We come to your driveway, garage or condo lot in Naples and Marco Island. One complete detail, priced by vehicle size, paid after.',
     url: '/',
   },
 };
 
-const REVIEWS = [
-  { quote: 'Tyler and Gabe did a great job detailing my 2003 Jag. Looks new again. They were prompt and professional. I highly recommend Buffer Bros and will use them again.', name: 'Scott M.' },
-  { quote: 'I booked quickly and Gabe arrived right on time, was polite, and made my 10 year old vehicle look new again. I was very pleased and will keep them in mind for future refreshers.', name: 'Phran G.' },
-  { quote: 'Tyler and Gabe did a fantastic job on my old Jeep. It looked like new when they were done. They are honest and dependable and really pay attention to detail. Highly recommend.', name: 'Jim H.' },
+// ponytail: phones are told 330px so a 3x screen takes the 1000px copy (2.8x at 358px wide, still
+// sharp) instead of the 2000px original; that keeps phone image weight before scrolling under 1 MB.
+const PHOTO_SIZES = '(min-width: 960px) 36rem, 330px';
+
+// Whole-car shots, luxury and everyday mixed so the rotation never reads as an exotics reel. The
+// Aston opens (owner's pick); its file is a crop-only hero cut that loses most of the hose at the
+// left edge (manifest notes). Shown whole in a 4:3 frame; `origin` anchors the slow 1.05 drift on
+// the side where the car sits closest to the edge, so the drift never trims the car. `grade`
+// replaces the site grade for one photo: the Aston was shot in harder sun, so it gets less
+// contrast to sit with the other three.
+const HERO = [
+  { name: 'aston-exterior-02-hero', origin: '0% 40%', grade: 'brightness(1.05) contrast(0.92) saturate(1.02)' },
+  { name: 'defender-exterior-01', origin: '0% 50%' },
+  { name: 'traverse-exterior-01', origin: '30% 50%' },
+  { name: 'mercedes-exterior-02', origin: '50% 50%' },
 ];
 
-const STEPS = [
-  ['Book online', 'Pick your vehicle size and a real open time. It takes about a minute, and nothing is charged.'],
-  ['We come to you', 'We show up with all our gear and get to work in your driveway, garage or lot, hooked up to your outdoor spigot and outlet.'],
-  ['Pay when it is done', 'Look the car over when we finish, then pay by card, Zelle, Venmo or cash.'],
+// The scroll statement under the hero. One plain string; swap the line here.
+const STATEMENT = 'We’re local to Marco Island and Naples. We pull up with everything we need, and a few hours later your car looks like the day you bought it.';
+
+const PAIRS = [
+  { id: 'lexus-interior-04', label: 'Lexus RX, rear seats' },
+  { id: 'ram-interior-03', label: 'RAM 1500, driver floor' },
+  { id: 'lexus-interior-02', label: 'Lexus RX, driver footwell' },
 ];
 
-const PHOTOS = [
-  { src: '/images/audi-q8-foam.jpg', alt: 'Audi Q8 in a foam bath during a mobile wash' },
-  { src: '/images/mercedes-s-interior.jpg', alt: 'Mercedes-Benz S-Class cream leather interior after detailing' },
-  { src: '/images/job-rangerover-rinse.jpg', alt: 'Rinsing a foamed Range Rover on a paver driveway in Naples' },
-  { src: '/images/aston-db11-interior.jpg', alt: 'Aston Martin DB11 interior after detailing' },
+// Everyday cars and the rarer ones mixed on purpose: we detail whatever you drive. (The BMW
+// exterior is out: a green dumpster sits behind it.)
+const GALLERY = [
+  'traverse-exterior-01', 'bentley-interior-01', 'ram-interior-after-02', 'mini-exterior-01',
+  'defender-foam-02', 'bmw-interior-01', 'lexus-interior-after-03', 'mercedes-interior-01',
+  'defender-exterior-03', 'aston-exterior-03', 'bentley-interior-02',
 ];
 
-// ponytail: neighborhoods beyond "Marco Island and Naples" are listed for local search;
-// confirm the list with Tyler.
-const AREAS = ['Marco Island', 'Naples', 'Old Naples', 'Park Shore', 'Pelican Bay', 'Vanderbilt Beach', 'Port Royal', "Fiddler's Creek"];
-
-// Policy answers come from the existing site copy and terms. Confirm changes with Tyler.
+// Payment facts confirmed by Tyler, Dec 2026.
 const FAQ = [
-  ['Do you need my water or power?', 'We use your outdoor water spigot and an outlet when you have them. No outlet nearby? We can bring our own power. No water we can use, like in some condo garages? Let us know when you book and we will bring water.'],
+  ['Do you need my water or power?', 'We need an outdoor water spigot at the address. We use an outlet when you have one and bring our own power when you do not. No spigot, like in some condo garages? Text us before booking.'],
   ['How long does a detail take?', 'About two to three hours, depending on the size of the vehicle and any extras. The booking page shows the exact time for your car before you pick a slot.'],
   ['When do I pay?', 'After the detail, once you have looked the car over. Card, Zelle, Venmo or cash. Nothing is charged when you book.'],
   ['Do I need to be home?', 'No. If you are home, we walk the car with you at the start and the end. If you will not be, tell us when you book and we will plan it ahead: where the car is, how we get to it and how you want to pay.'],
@@ -62,228 +87,190 @@ const FAQ_LD = {
   mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
 };
 
-function Stars({ size = 16 }) {
-  return (
-    <span className="inline-flex text-[color:var(--color-sun)]" aria-label="5 out of 5 stars">
-      {[0, 1, 2, 3, 4].map((i) => <IconStar key={i} size={size} weight="fill" />)}
-    </span>
-  );
-}
+const addonPrice = (a) => (a.pricing ? Math.min(...Object.values(a.pricing).map((p) => p.price)) : a.price);
+const tile = (name) => {
+  const { srcSet, width, height, alt } = photo(name);
+  return { src: `/work/${name}.jpg`, sm: `/work/sm/${name}.jpg`, srcSet, width, height, alt, car: carName(name) };
+};
 
 export default async function HomePage() {
-  const S = await getCatalog();
-  const disc = (S.plan && S.plan.firstVisitDiscountPct) || 10;
-  const season = seasonOn();
-  const G = S.google || { rating: '4.9', count: 17 };
-  const from = (S.detail.pricing.sedan || {}).price;
+  const [S, reviews] = await Promise.all([getCatalog(), getReviews()]);
+  const cur = S.currency;
+  const G = S.google;
+  const sizes = S.sizes.map((s) => ({ ...s, ...(S.detail.pricing[s.id] || {}) }));
+  const mint = reviews.find((r) => /mint on the console/i.test(r.body));
+
+  const slides = HERO.map(({ name, origin, grade }) => ({ ...tile(name), origin, grade }));
+  const pairs = PAIRS.map((p) => ({
+    ...p,
+    before: photo(p.id.replace('interior-', 'interior-before-') + '-aligned'),
+    after: photo(p.id.replace('interior-', 'interior-after-') + '-aligned'),
+  }));
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_LD) }} />
+      {/* Scripts off: show every entrance in its finished state. */}
+      <noscript>
+        <style>{`.hero-frame,.hero-title>span,.hero-aside>*,.picker-wrap,.hero-index,.gal-item,.photo,.photo img,[data-parallax],.hero-shadow{opacity:1!important;transform:none!important;clip-path:none!important}.hero-title>span{filter:none!important}.reveal-word{opacity:1!important}`}</style>
+      </noscript>
 
-      {/* HERO */}
-      <section className="relative overflow-hidden">
-        {season && SEASON.winter === 'snow' && <Snowfall layer="page" />}
-        <div className="container relative z-[1] grid gap-10 lg:grid-cols-[1.12fr_1fr] lg:gap-14 items-center pt-8 pb-12 sm:pt-12 lg:pt-14 lg:pb-14">
+      <Hero sizes={sizes} currency={cur} rating={G.rating} slides={slides} snow={!!S.offer?.snow} />
+
+      {/* STATEMENT */}
+      <section className="statement" aria-label="What a visit is">
+        <div className="container">
+          <TextReveal className="statement-text">{STATEMENT}</TextReveal>
+        </div>
+      </section>
+
+      {/* THE DETAIL */}
+      <section className="section" aria-labelledby="home-detail">
+        <div className="container split">
+          <Photo name="audi-foam-01" sizes={PHOTO_SIZES} scroll className="sticky" />
           <div>
-            <a href={BB.reviews} target="_blank" rel="noopener noreferrer" className="load inline-flex items-center gap-2 text-sm font-medium text-ink-2 hover:text-ink">
-              <Stars /> {G.rating} on Google
-            </a>
-            <h1 className="load [--i:1] display mt-4">Mobile car detailing in Naples and Marco Island</h1>
-            <p className="load [--i:2] lede mt-6 max-w-lg">
-              We come to your driveway, garage or condo lot. One complete detail, inside and out, priced by vehicle size.
-            </p>
-            <SizeStart catalog={S} className="load [--i:3] mt-8 max-w-lg" />
-            {season && (
-              <p className="load [--i:4] mt-4 text-sm text-ink">
-                <Link href="/packages#plans" className="link font-medium">Starting a plan for the new year?</Link> Your first detail is {disc}% off through {SEASON.endsLabel}.
-              </p>
+            <h2 id="home-detail" className="h2">One detail. Done right.</h2>
+            <p className="lede mt-5">Every car gets the same work. The price changes with the size of the vehicle and nothing else.</p>
+            <ul className="includes">
+              {S.detail.includes.map((t) => (
+                <li key={t}><IconCheck size={16} weight="bold" aria-hidden />{t}</li>
+              ))}
+            </ul>
+            <div className="extras">
+              <h3 className="label">Extras</h3>
+              <dl>
+                {S.addons.map((a) => (
+                  <div key={a.id}>
+                    <dt>{addonName(a.name)}</dt>
+                    <dd>{a.pricing ? 'from ' : ''}{cur}{addonPrice(a)}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="small mt-3">Heavy pet hair or smoke may be quoted higher.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* BEFORE / AFTER */}
+      <section className="section section-gulf" aria-labelledby="home-ba">
+        <div className="container">
+          <Compare pairs={pairs}>
+            <h2 id="home-ba" className="h2">Same car, a few hours apart.</h2>
+          </Compare>
+        </div>
+      </section>
+
+      {/* HOW A VISIT GOES */}
+      <section className="section" aria-labelledby="home-visit">
+        <div className="container split">
+          {/* the finished shot is laid over the mid-wash one, offset, and drifts a little faster */}
+          <div className="diptych">
+            <figure>
+              <Photo name="defender-foam-03" sizes="(min-width: 960px) 20rem, 60vw" scroll />
+              <figcaption>Land Rover Defender, mid‑wash</figcaption>
+            </figure>
+            <Drift as="figure" by={28}>
+              <Photo name="defender-exterior-04" sizes="(min-width: 960px) 17rem, 50vw" scroll className="lift mat" />
+              <figcaption>Land Rover Defender, finished</figcaption>
+            </Drift>
+          </div>
+          <div>
+            <h2 id="home-visit" className="h2">How a visit goes</h2>
+            <ol className="steps">
+              <li>
+                <h3>We set up where the car is.</h3>
+                <p>Driveway, garage or condo lot. We use your outdoor spigot and an outlet. No outlet, we bring power.</p>
+              </li>
+              <li>
+                <h3>Two to three hours.</h3>
+                <p>You don&rsquo;t need to be home. Tell us where the car will be.</p>
+              </li>
+              <li>
+                <h3>You look it over, then pay.</h3>
+                <p>Card, Zelle, Venmo or cash.</p>
+              </li>
+            </ol>
+            {mint && (
+              <figure className="quote">
+                <blockquote>&ldquo;Come right to the house on time. Even left the mint on the console.&rdquo;</blockquote>
+                <figcaption>{mint.author}, Google review</figcaption>
+              </figure>
             )}
-            <p className="load [--i:4] mt-4 text-sm text-ink-2">
-              Questions first? <a href={BB.smsHref} className="link num">Text {BB.phone}</a>
-            </p>
-          </div>
-          <div className="load-media [--i:2] relative">
-            <BeforeAfter src="/images/aston-db11.jpg" beforeSrc="/images/aston-db11-before.jpg" alt="Light-blue Aston Martin DB11 Volante after a Buffer Bros detail" />
-            {season && SEASON.winter === 'snow' && <Snowfall layer="photo" />}
-          </div>
-        </div>
-
-        {/* spec row */}
-        <div className="container relative z-[1]">
-          <dl className="load [--i:5] grid grid-cols-2 md:grid-cols-4 mb-4 sm:mb-6">
-            {[
-              [`${S.currency}${from}`, 'Starting price'],
-              ['2–3 hrs', 'On site, start to finish'],
-              ['7 days', 'Open every day of the week'],
-              [G.rating, `From ${G.count} Google reviews`],
-            ].map(([v, k]) => (
-              <div key={k} className="border-t border-[color:var(--line)] py-6 sm:py-8 pr-4 even:border-l even:pl-5 md:even:pl-8 md:border-l md:pl-8 md:first:border-l-0 md:first:pl-0">
-                <dt className="text-3xl sm:text-4xl font-bold wide text-ink num">{v}</dt>
-                <dd className="mt-1 text-sm text-ink-2">{k}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-
-      {/* PRICING */}
-      <section id="pricing" className="section section-sand scroll-mt-16">
-        <div className="container">
-          <div className="max-w-2xl mb-10">
-            <h2 className="h2">Pricing</h2>
-            <p className="lede mt-3">One complete detail for every car. The price only changes with the size of the vehicle.</p>
-          </div>
-          <Reveal><PricingTimes catalog={S} /></Reveal>
-          <p className="mt-10 text-ink-2">
-            Want it kept this clean? <Link href="/packages#plans" className="link">Maintenance plans</Link> cost less per visit, and the first detail is {disc}% off.
-          </p>
-        </div>
-      </section>
-
-      {/* HOW IT WORKS: a real sequence, so it is numbered */}
-      <section className="section section-light">
-        <div className="container">
-          <h2 className="h2">How it works</h2>
-          <ol className="mt-10 grid gap-8 md:grid-cols-3 md:gap-10">
-            {STEPS.map(([t, b], i) => (
-              <Reveal as="li" key={t} className="step" i={i}>
-                <span className="text-sm font-semibold text-brand num">Step {i + 1}</span>
-                <h3 className="mt-2 text-xl">{t}</h3>
-                <p className="mt-2 text-ink-2">{b}</p>
-              </Reveal>
-            ))}
-          </ol>
-          <Reveal className="mt-12 max-w-2xl" i={3}><SizeStart catalog={S} label="Start with your vehicle" /></Reveal>
-        </div>
-      </section>
-
-      {/* OUR WORK */}
-      <section className="section section-sand">
-        <div className="container">
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-            <h2 className="h2">Our work</h2>
-            <a href={BB.instagram} target="_blank" rel="noopener noreferrer" className="link">More on Instagram</a>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 md:auto-rows-[13.5rem]">
-            <Reveal className="zoom col-span-2 md:row-span-2 relative overflow-hidden rounded-[20px] bg-ink aspect-video md:aspect-auto">
-              <InViewVideo src="/videos/broll-web.mp4" poster="/images/posters/broll.jpg" label="Detailing a white Toyota 4Runner in a Marco Island driveway" className="absolute inset-0 h-full w-full object-cover" />
-            </Reveal>
-            <Reveal i={1} className="zoom md:row-span-2 relative overflow-hidden rounded-[20px] bg-ink aspect-[9/16] md:aspect-auto">
-              <InViewVideo src="/videos/reel-range-rover.mp4" poster="/images/posters/reel-range-rover.jpg" label="Range Rover HSE interior and wheel detail" className="absolute inset-0 h-full w-full object-cover" />
-            </Reveal>
-            <Reveal i={2} className="zoom md:row-span-2 relative overflow-hidden rounded-[20px] bg-ink aspect-[9/16] md:aspect-auto">
-              <InViewVideo src="/videos/reel-toyotas.mp4" poster="/images/posters/reel-toyotas.jpg" label="Detailing two Toyotas" className="absolute inset-0 h-full w-full object-cover" />
-            </Reveal>
-            {PHOTOS.map((p, i) => (
-              <Reveal key={p.src} i={i + 3} className="zoom relative overflow-hidden rounded-[20px] bg-ink aspect-square md:aspect-auto">
-                <img src={p.src} alt={p.alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-              </Reveal>
-            ))}
           </div>
         </div>
       </section>
 
       {/* REVIEWS */}
-      <section className="section section-light">
+      <section id="reviews" className="section section-mist scroll-mt-16" aria-labelledby="home-reviews">
+        <div className="container rv-head">
+          <h2 id="home-reviews" className="h2">
+            <NumberTicker value={Number(G.rating)} from={Math.max(4.5, Number(G.rating) - 0.4)} decimalPlaces={1} /> on Google
+          </h2>
+          <a href={BB.reviews} target="_blank" rel="noopener noreferrer" className="link">Read all reviews on Google</a>
+        </div>
         <div className="container">
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
-            <div>
-              <h2 className="h2">Reviews</h2>
-              <p className="mt-3 inline-flex items-center gap-2 text-ink-2"><Stars size={18} /> {G.rating} on Google · {G.count} reviews</p>
-            </div>
-            <a href={BB.reviews} target="_blank" rel="noopener noreferrer" className="btn btn-outline">Read all reviews on Google</a>
-          </div>
-          <div className="grid gap-4 md:grid-cols-3">
-            {REVIEWS.map((r, i) => (
-              <Reveal as="figure" key={r.name} i={i} className="rounded-[20px] bg-[color:var(--surface-2)] p-7 flex flex-col">
-                <Stars />
-                <blockquote className="mt-4 text-ink leading-relaxed grow">“{r.quote}”</blockquote>
-                <figcaption className="mt-6 text-sm font-semibold text-ink">{r.name}</figcaption>
-              </Reveal>
-            ))}
-          </div>
+          <Reviews reviews={reviews} />
         </div>
       </section>
 
-      {/* SERVICE AREA */}
-      <section className="section section-sand">
-        <div className="container grid gap-10 lg:grid-cols-2 lg:gap-16 items-center">
+      {/* GALLERY */}
+      <section className="section" aria-labelledby="home-work">
+        <div className="container">
+          <div className="rv-head">
+            <h2 id="home-work" className="h2">Recent work</h2>
+            <a href={BB.instagram} target="_blank" rel="noopener noreferrer" className="link">More on Instagram</a>
+          </div>
+          <Gallery items={GALLERY.map(tile)} />
+        </div>
+      </section>
+
+      {/* PLANS + AREA */}
+      <section className="section section-mist" aria-label="Maintenance plans and service area">
+        <div className="container duo">
           <div>
-            <h2 className="h2">Where we work</h2>
-            <p className="lede mt-4 max-w-lg">We come to you anywhere in Marco Island and Naples. Not sure you are in range? Text us your address.</p>
-            <Reveal as="ul" className="mt-7 flex flex-wrap gap-2">
-              {AREAS.map((a) => (
-                <li key={a} className="rounded-full bg-white border border-[color:var(--line)] px-4 py-2 text-sm font-medium text-ink">{a}</li>
-              ))}
-            </Reveal>
+            <h2 className="h2">Keep it that way.</h2>
+            <p className="measure mt-5">Weekly, every two weeks or monthly. Each visit costs less than a one-time detail.</p>
+            {S.offer?.plansNote && <OfferNote offer={S.offer} />}
+            <p className="mt-5"><Link href="/packages#plans" className="btn btn-primary">See plans</Link></p>
           </div>
-          <Reveal i={1} className="relative overflow-hidden rounded-[20px] border border-[color:var(--line)] bg-white aspect-[4/3]">
-            <iframe
-              title="Buffer Bros service area: Marco Island and Naples, Florida"
-              src="https://www.google.com/maps?ll=26.04,-81.74&z=10&output=embed"
-              className="absolute inset-0 h-full w-full grayscale-[35%]"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
-          </Reveal>
-        </div>
-      </section>
-
-      {/* PLANS + BOATS */}
-      <section className="section section-light">
-        <div className="container grid gap-4 lg:grid-cols-2">
-          <Reveal className="rounded-[24px] bg-[color:var(--surface-2)] p-8 sm:p-10 flex flex-col min-h-[18rem]">
-            <h2 className="text-3xl">Maintenance plans</h2>
-            <p className="mt-4 max-w-md text-ink-2">Weekly, every two weeks or monthly. Each visit costs less than a one-time detail, and your first detail is {disc}% off. Pause any time.</p>
-            <div className="mt-auto pt-8">
-              <Link href="/packages#plans" className="btn btn-dark">See plans</Link>
-            </div>
-          </Reveal>
-          <Reveal i={1} className="zoom"><Link href="/boats" className="group relative overflow-hidden rounded-[24px] h-full min-h-[18rem] p-8 sm:p-10 flex flex-col justify-end text-white">
-            <img src="/images/boat-marina.jpg" alt="" aria-hidden loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-            <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" aria-hidden />
-            <span className="relative">
-              <span className="inline-flex items-center gap-2 text-sm font-medium text-white/85"><IconAnchor size={16} /> Boat detailing</span>
-              <span className="block text-3xl font-bold mt-2">At your dock, lift or trailer</span>
-              <span className="mt-4 inline-block font-semibold underline underline-offset-4 decoration-white/40 group-hover:decoration-white">Get a boat quote</span>
-            </span>
-          </Link></Reveal>
+          <div>
+            <h2 className="h2">Marco Island and Naples</h2>
+            <p className="measure mt-5">Seven days a week.</p>
+            <p className="boat-note">
+              <IconAnchor size={16} aria-hidden />
+              <span>Boats too, at the dock, on the lift or on the trailer. <Link href="/boats" className="link">Get a boat quote</Link></span>
+            </p>
+          </div>
         </div>
       </section>
 
       {/* FAQ */}
-      <section className="section section-sand">
-        <div className="container grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+      <section className="section" aria-labelledby="home-faq">
+        <div className="container split items-start">
           <div>
-            <h2 className="h2">Common questions</h2>
-            <p className="lede mt-4">Something else? Text us and Tyler or Gabe will answer.</p>
-            <a href={BB.smsHref} className="btn btn-outline mt-7 num">Text {BB.phone}</a>
+            <h2 id="home-faq" className="h2">Questions</h2>
+            <p className="mt-5"><a href={BB.smsHref} className="link num">Text {BB.phone}</a></p>
           </div>
-          <Reveal className="faq">
-            {FAQ.map(([q, a]) => (
-              <details key={q}>
-                <summary>{q}<IconPlus size={20} className="chev" /></summary>
-                <p className="text-[color:var(--slate-soft)]">{a}</p>
-              </details>
-            ))}
-          </Reveal>
+          <Faq items={FAQ} />
         </div>
       </section>
 
-      {/* BOOK */}
-      <Reveal as="section" className="section-photo" style={{ '--photo': 'url(/images/posters/broll.jpg)' }}>
-        <Reveal className="container py-16 sm:py-24 flex flex-col md:flex-row md:items-center md:justify-between gap-8">
+      {/* CLOSE */}
+      <section className="section section-gulf" aria-labelledby="home-close">
+        <div className="container split">
+          <Drift by={20} className="close-photo">
+            <Photo name="mercedes-exterior-03" sizes={PHOTO_SIZES} scroll className="lift" />
+          </Drift>
           <div>
-            <h2 className="h2">Book your detail online</h2>
-            <p className="mt-3">See real open times and pick one in about a minute.</p>
+            <h2 id="home-close" className="h2 close-title">Pick a time.</h2>
+            <div className="close-actions">
+              <Link href="/booking" className="btn btn-light">See open times</Link>
+              <a href={BB.phoneHref} className="link num">Call {BB.phone}</a>
+            </div>
           </div>
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Link href="/booking" className="btn btn-light px-8">See open times</Link>
-            <a href={BB.phoneHref} className="btn btn-glass num">Call {BB.phone}</a>
-          </div>
-        </Reveal>
-      </Reveal>
+        </div>
+      </section>
     </>
   );
 }

@@ -3,17 +3,18 @@
 /* "Get 5% off your first detail" email capture. Opens once per visitor after ~12s,
    half a page of scroll, or (desktop) when the cursor heads for the tab bar; any
    "Get the code" link opens it on demand. Never interrupts booking or the
-   link-in-bio page. Esc, the scrim, and "No thanks" all close it. */
-import { useEffect, useRef, useState } from 'react';
+   link-in-bio page. Esc, the scrim, and "No thanks" all close it.
+   While a live offer (dashboard, Marketing → Offers) has its popup on, the popup carries that
+   offer instead, once per offer; an offer that pauses the welcome code turns the 5% one off. */
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { OFFER, getClaim, markSeen, setClaim, shouldAutoOpen } from '@/lib/offer';
-import { SEASON, seasonOn } from '@/lib/season';
+import { OFFER, getClaim, markSeen, offerOn, setClaim, shouldAutoOpen, welcomeOn } from '@/lib/offer';
 import { getAttribution } from '@/lib/track';
 import { IconCheck, IconX } from '@/components/Icons';
 import Wheel from '@/components/Wheel';
 
-export default function OfferPopup({ disc = 10, season: serverSeason = false }) {
+export default function OfferPopup({ offer, photo }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('');
@@ -21,28 +22,32 @@ export default function OfferPopup({ disc = 10, season: serverSeason = false }) 
   const [error, setError] = useState('');
   const input = useRef(null);
   const quiet = pathname === '/booking' || pathname === '/connect';
-  // December: the popup carries the seasonal plan offer and the 5% welcome code is paused.
-  const [season, setSeason] = useState(serverSeason);
-  useEffect(() => setSeason(seasonOn()), []);
+  // Which popup, checked against today's date each time: the live offer's, else the welcome one, else none.
+  const mode = useCallback(() => (offerOn(offer) && offer.popup ? 'offer' : welcomeOn(offer) ? 'welcome' : null), [offer]);
+  const season = mode() === 'offer';
 
   // on-demand opening (promo bar, links)
   useEffect(() => {
     const show = () => {
-      if (!seasonOn() && getClaim()) setState('done');
+      const m = mode();
+      if (!m) return;
+      if (m === 'welcome' && getClaim()) setState('done');
       setOpen(true);
     };
     window.addEventListener('bb:offer-open', show);
     return () => window.removeEventListener('bb:offer-open', show);
-  }, []);
+  }, [mode]);
 
   // automatic opening, once
   useEffect(() => {
-    if (quiet || !shouldAutoOpen(seasonOn() ? SEASON.ends : null)) return;
+    const m = mode();
+    const seenKey = m === 'offer' ? offer.id : null;
+    if (quiet || !m || !shouldAutoOpen(seenKey)) return;
     let fired = false;
     const fire = () => {
       if (fired) return;
       fired = true;
-      markSeen(seasonOn() ? SEASON.ends : null);
+      markSeen(seenKey);
       setOpen(true);
       cleanup();
     };
@@ -60,7 +65,7 @@ export default function OfferPopup({ disc = 10, season: serverSeason = false }) 
       document.removeEventListener('mouseout', onLeave);
     }
     return cleanup;
-  }, [quiet]);
+  }, [quiet, mode, offer]);
 
   useEffect(() => {
     if (!open) return;
@@ -95,32 +100,35 @@ export default function OfferPopup({ disc = 10, season: serverSeason = false }) 
     }
   }
 
-  if (!open) return null;
+  if (!open || !mode()) return null;
   return (
     <>
       <div className="modal-scrim" onClick={() => setOpen(false)} />
-      <div role="dialog" aria-modal="true" aria-labelledby="offer-title" className="modal grid md:grid-cols-[0.9fr_1.1fr]">
-        <div className="relative hidden md:block">
-          <img src="/images/aston-db11.jpg" alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover" />
-        </div>
+      <div role="dialog" aria-modal="true" aria-labelledby="offer-title" className="modal grid md:grid-cols-[22rem_1fr]">
+        {/* a whole-car job photo in a frame of its own shape (the layout resolves it from public/work) */}
+        {photo && (
+          <div className="photo hidden md:block md:self-stretch md:w-full" style={{ aspectRatio: `${photo.width} / ${photo.height}` }}>
+            <img {...photo} alt="" aria-hidden decoding="async" />
+          </div>
+        )}
         <div className="relative p-6 sm:p-9">
-          <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="absolute right-3 top-3 h-10 w-10 grid place-items-center rounded-full text-ink-2 hover:bg-[color:var(--surface-2)]">
+          <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="absolute right-3 top-3 h-11 w-11 grid place-items-center text-ink-2 hover:text-ink hover:bg-mist transition-colors">
             <IconX size={20} />
           </button>
 
           {season ? (
             state === 'done' ? (
               <div className="rise pt-2">
-                <span className="h-12 w-12 grid place-items-center rounded-full bg-[color:var(--color-ok)] text-white"><IconCheck size={24} weight="bold" /></span>
+                <span className="h-12 w-12 grid place-items-center rounded-full bg-gulf text-on-gulf"><IconCheck size={24} weight="bold" /></span>
                 <h2 id="offer-title" className="text-3xl mt-5">Sent. Check your inbox.</h2>
-                <p className="mt-3 text-ink-2">The {disc}% comes off by itself when you pick a plan at booking. No code to enter. Book your first detail by {SEASON.endsLabel}.</p>
-                <Link href="/booking?freq=monthly" onClick={() => setOpen(false)} className="btn btn-primary btn-block mt-6">Book my first detail</Link>
+                <p className="mt-3 text-ink-2">The {offer.pct}% comes off by itself when you pick a plan at booking. No code to enter. Book your first detail by {offer.ends}.</p>
+                <Link href={offer.href} onClick={() => setOpen(false)} className="btn btn-primary btn-block mt-6">{offer.popup.button}</Link>
               </div>
             ) : (
               <form onSubmit={submit} className="pt-2">
-                <h2 id="offer-title" className="text-3xl sm:text-4xl">{SEASON.headline}</h2>
-                <p className="mt-3 text-ink-2">Start a maintenance plan by {SEASON.endsLabel} and your first detail is {disc}% off. Weekly, every two weeks or monthly, with plan visits starting in January.</p>
-                <Link href="/booking?freq=monthly" onClick={() => setOpen(false)} className="btn btn-primary btn-block mt-6">Book my first detail</Link>
+                <h2 id="offer-title" className="text-3xl sm:text-4xl">{offer.headline}</h2>
+                {offer.popup.body && <p className="mt-3 text-ink-2">{offer.popup.body}</p>}
+                <Link href={offer.href} onClick={() => setOpen(false)} className="btn btn-primary btn-block mt-6">{offer.popup.button}</Link>
                 <label htmlFor="offer-email" className="label mt-6">Not ready yet? We will email you the details.</label>
                 <div className="flex gap-2">
                   <input ref={input} id="offer-email" type="email" inputMode="email" autoComplete="email" className="field" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -128,16 +136,16 @@ export default function OfferPopup({ disc = 10, season: serverSeason = false }) 
                     {state === 'sending' ? <Wheel size={18} /> : 'Email me'}
                   </button>
                 </div>
-                {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
+                {error && <p role="alert" className="form-error mt-2">{error}</p>}
                 <button type="button" onClick={() => setOpen(false)} className="mt-3 w-full text-center text-sm text-ink-2 hover:text-ink py-2">No thanks</button>
               </form>
             )
           ) : state === 'done' ? (
             <div className="rise pt-2">
-              <span className="h-12 w-12 grid place-items-center rounded-full bg-[color:var(--color-ok)] text-white"><IconCheck size={24} weight="bold" /></span>
+              <span className="h-12 w-12 grid place-items-center rounded-full bg-gulf text-on-gulf"><IconCheck size={24} weight="bold" /></span>
               <h2 id="offer-title" className="text-3xl mt-5">You are in.</h2>
               <p className="mt-3 text-ink-2">Your {OFFER.pct}% off is saved and applies automatically when you book. We also emailed you the code.</p>
-              <p className="mt-5 inline-flex items-center gap-3 rounded-xl border-2 border-dashed border-[color:var(--line)] px-4 py-2.5">
+              <p className="mt-5 inline-flex items-center gap-3 border border-dashed border-ink-2 px-4 py-2.5">
                 <span className="text-sm text-ink-2">Code</span>
                 <span className="text-xl font-bold wide text-ink tracking-wide">{OFFER.code}</span>
               </p>
@@ -149,7 +157,7 @@ export default function OfferPopup({ disc = 10, season: serverSeason = false }) 
               <p className="mt-3 text-ink-2">Join our email list and we will send your code right now. A few emails a year, mostly seasonal openings. Unsubscribe any time.</p>
               <label htmlFor="offer-email" className="label mt-6">Email</label>
               <input ref={input} id="offer-email" type="email" inputMode="email" autoComplete="email" className="field" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-              {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
+              {error && <p role="alert" className="form-error mt-2">{error}</p>}
               <button type="submit" disabled={state === 'sending'} className="btn btn-primary btn-block mt-4">
                 {state === 'sending' ? <><Wheel size={18} /> Sending your code…</> : `Get my ${OFFER.pct}% off`}
               </button>

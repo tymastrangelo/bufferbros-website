@@ -1,7 +1,7 @@
 # Buffer Bros website (bufferbros.org)
 
 Mobile car and boat detailing in Marco Island and Naples, FL. Owners: Tyler (boss) and Gabe.
-Next.js 15 (App Router) + Tailwind v4, deployed to Cloudflare Workers via OpenNext.
+Next.js 16 (App Router) + Tailwind v4, deployed to Cloudflare Workers via OpenNext.
 Sibling repo `../bufferbros-admin` is the CRM (admin.bufferbros.org, Vercel) and owns the
 Supabase database this site reads and writes. Full deploy guide: DEPLOY.md.
 
@@ -23,6 +23,13 @@ Supabase database this site reads and writes. Full deploy guide: DEPLOY.md.
 
 - Pushing `main` auto-deploys (Cloudflare git build: `npx opennextjs-cloudflare build` then
   `deploy`). Manual fallback `npm run deploy`; never a bare `wrangler deploy`.
+- **A push is not a deploy.** This site is on Cloudflare (the admin is on Vercel). After pushing,
+  confirm the `Workers Builds` check passed
+  (`curl https://api.github.com/repos/tymastrangelo/bufferbros-website/commits/<sha>/check-runs`)
+  AND curl bufferbros.org for the changed text before telling Tyler it is live. The build failed
+  silently from late Oct to Dec 1, 2026 because OpenNext refuses Next.js majors past their support
+  date; keep Next and `@opennextjs/cloudflare` current, and reproduce failures with
+  `npx opennextjs-cloudflare build` in a scratch clone.
 - Only commit/push when Tyler says to. Commit as him (git is already configured as
   `tyler <mastrangelo.tyler@gmail.com>`), **no Claude co-author or attribution lines**, message
   in his style: short and lowercase, e.g. `overhaul pt 3: new homepage, real pics, animations`.
@@ -34,22 +41,55 @@ Supabase database this site reads and writes. Full deploy guide: DEPLOY.md.
 
 | Area | Files |
 |---|---|
-| Homepage | `app/page.js`: hero (rating, h1, `SizeStart`, `BeforeAfter`), spec row, Pricing (`PricingTimes`), How it works, Our work, Reviews, Where we work, Plans + Boats, FAQ (+ FAQ JSON-LD), book band |
+| Homepage | `app/page.js` (approved Dec 2026): hero (`components/home/Hero.jsx`: headline, rating, vehicle picker → live open times, photo rotation), statement, the detail, before/after, how a visit goes, reviews, gallery, plans + area, FAQ (+ FAQ JSON-LD), closing |
 | The Detail / pricing | `app/packages/page.js` → `components/PackagesClient.jsx` (size tabs, fixed card with photo beside info, extras, plans) |
 | Booking | `app/booking` → `components/BookingClient.jsx` (3 steps) → `app/api/book/route.js` → Supabase `book_appointment` RPC; stamps attribution, applies `WELCOME5`, emails owner via Resend |
 | Open times | `app/api/availability/route.js` (same engine as booking) |
-| Email offer | `components/OfferPopup.jsx` + `lib/offer.js` → `app/api/subscribe/route.js` → `email_signups` table, emails the code |
+| Email offer | `components/OfferPopup.jsx` + `lib/offer.js` → `app/api/subscribe/route.js` → `email_signups` table, emails the code (or the live offer) |
 | Ad attribution | `components/Attribution.jsx` + `lib/track.js` (utm/gclid/fbclid, first + last touch) |
 | Boats | `app/boats/page.js` + `components/BoatInquiry.jsx` → `app/api/boat-inquiry` |
 | Other pages | `app/about`, `app/portfolio`, `app/connect` (Instagram link page, chromeless, still navy), `app/terms`, `app/privacy`, `app/thank-you` |
-| Shared | `lib/site.js` (`BB`: phone, links, area, hours), `lib/catalog.js` (live catalog + fallback), `components/Icons.jsx` (Phosphor only), `Nav`, `Footer`, `ActionBar` (phone Book/Text bar), `InViewVideo`, `Reveal`, `Wheel` (loader) |
+| Shared | `lib/site.js` (`BB`: phone, links, area, hours), `lib/catalog.js` (live catalog + fallback), `components/Icons.jsx` (Phosphor only), `Nav`, `Footer`, `ActionBar` (phone Book/Text bar), `InViewVideo`, `Reveal`, `Wheel` (loader); design system building blocks in `components/ui/` and `lib/photos.js` (see `docs/design-system.md`) |
 
 Env var names (values live in Cloudflare and `.env.local`, never print them): `SUPABASE_URL`,
 `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `FROM_EMAIL`, `OWNER_EMAIL`,
 `NEXT_PUBLIC_GADS_BOOKING_LABEL`, `NEXT_PUBLIC_GADS_CALL_LABEL` (the two Ads labels aren't set
 yet; conversions don't fire until they are).
 
-## Design (Tyler-approved direction, Oct 2026)
+## Overhaul in progress (started Dec 2026) — read this before any design work
+
+Tyler called the October site "very bland", templated, flat copy, no people, not enough real work,
+and wants no sign of it being AI-made. The section below this one describes the OLD look that the
+live pages still use; new work follows this section instead.
+
+- **Job of the site:** book online right there. Text/call stays available but secondary.
+- **Direction:** calm coastal luxury (quiet, spacious, big real photography). That is the feel of
+  the site, not a filter on customers: "we detail whatever you drive".
+- **Nothing is sacred** except the logo, the facts and the live prices.
+- **Process:** the homepage (`app/page.js`) is approved and is the reference; the other pages now
+  follow the same language. **Read `docs/design-system.md` first**: tokens, type, photos, motion,
+  components and copy rules. Styles live in `app/globals.css`. Show him screenshots before building
+  further, and ask him before deciding anything (offers, copy claims, what goes live).
+- **Compose, don't hand-write.** `docs/ui-stack.md` lists the installed packages (motion, radix-ui,
+  react-compare-slider, yet-another-react-lightbox, react-fast-marquee) with usage. The shadcn CLI
+  produced broken output on this JS + Tailwind v4 repo; don't retry it blindly. Plain `<img>` with
+  `sizes`, not `next/image` (not set up on Cloudflare).
+- **Photos:** prepared job photos live in `public/work/` with `manifest.json` (car, kind,
+  before/after `pair`, `heroGrade`, alt). Rules from Tyler: client cars only (the silver GMC is
+  Gabe's truck, leave it out); mix everyday cars in with the sports and luxury ones everywhere,
+  never rank the exotics first; real photos only, no AI or simulated images; blur every readable
+  license plate and house number before publishing. Originals: `~/Downloads/bufferbros-cars`.
+  Still to come from Tyler: wide whole-car exteriors, boats, and photos of him and Gabe.
+- **Copy (Tyler, 2026-12-01: "dont wanna see no bs").** Never write text that tells people how to
+  use the page ("Tap one to see it larger", "Drag to compare", "takes about a minute"); if a control
+  needs a caption, fix the control. No filler, teases or sentences about the page itself: every
+  line states a fact about the service, the price, the place or the result. Study verbatim copy
+  from real, well-made sites before writing, and show Tyler the copy line by line before it ships.
+- **Real data only:** rating and count from `getCatalog().google` (never type a rating), reviews
+  from `lib/reviews.js` (`getReviews()`, the `google_reviews` table), next open times from
+  `/api/openings`. Both are kept current by the admin repo's nightly Google sync.
+
+## Design of the October pages (being replaced; globals.css keeps their classes on the new tokens)
 
 - **White page.** Alternate sections are neutral gray `.section-sand` drawn as rounded trays inset
   from the page edge. The closing CTA is `.section-photo` (real job photo under a dark neutral
@@ -71,10 +111,24 @@ yet; conversions don't fire until they are).
 
 ## Seasonal offer layer (Dec 2026)
 
-- `lib/season.js` is the one switch: `SEASON.ends` turns off the strip above the nav
-  (`SeasonStrip`), the seasonal popup (replaces `WELCOME5` while it runs, so they never stack),
-  the hero offer line and the snowfall (`components/Snowfall.jsx`, the `react-snowfall` package).
-  The percent shown is the live plan first-visit discount from the dashboard.
+- **Offers are made and edited in the admin dashboard (Marketing → Offers, table `offers`).
+  Nothing about an offer is hard-coded here.** `getCatalog()` reads SQL `live_offer()` and fills
+  it with `fillOffer()` in `lib/offer.js` (`{pct}`, `{ends}`); pages get the plain object as
+  `S.offer` (null when none runs). Every page renders per request (`dynamic` in `app/layout.js`),
+  so a dashboard change shows on the next page load.
+- What each field drives: the strip above the nav (`SeasonStrip`: headline + strip sentence on
+  computers, short line on phones, links to `link_href`; its snowflake follows `snow`), the
+  plans line on `/` and `/packages` (`plans_note`, via `components/OfferNote.jsx`), the popup
+  (`popup_on`: headline, text, button to `link_href`; shown once per offer id), the hero snowfall
+  (`snow`, `components/Snowfall.jsx`, the `react-snowfall` package), and `pauses_welcome` (the
+  `WELCOME5` popup and code are off while it runs, so they never stack).
+- While an offer runs, its `plan_discount_pct` (else the base setting) is
+  `S.plan.firstVisitDiscountPct`: the one number every page shows and /booking charges.
+  `/api/subscribe` reads the offer fresh and emails it from its own fields.
+- Every component re-checks the end date (`offerOn()`, New York time, inclusive) in the browser.
+- Trying an offer locally without touching the data: start a dev server with
+  `OFFER_OVERRIDE='none'` or `OFFER_OVERRIDE='<one live_offer() row as JSON>'` (ignored in
+  production builds). The rules have a check: `node lib/offer.check.mjs`.
 - These are deliberate, season-only exceptions Tyler approved on 2026-12-01 to the "no top promo
   banner" and "no loops" rules below. Outside a season those rules stand.
 - Tyler's rule: if a package does it, install it rather than hand-writing it.
@@ -84,10 +138,12 @@ yet; conversions don't fire until they are).
 - No em dashes in user-facing text (periods, commas, or `·` in short labels). Plain, human
   sentences; no slogan triads, no "premium". Tagline to keep: "One detail. Done right."
 - **5% off appears only in the email popup** (`WELCOME5`); no banners, stickers or booking nudges.
-- **Water and power:** we use the customer's outdoor spigot and outlet when they have them, can
-  bring our own power, and bring water only with advance notice (booking checkbox).
-- **Customers don't need to be home:** we plan access and payment ahead (booking checkbox). Both
-  checkboxes prepend a line to the booking notes, which reach the appointment and owner email.
+- **Water and power (Tyler, 2026-12-02: "we never bring our own water, only power"):** an outdoor
+  spigot at the address is REQUIRED. We use an outlet when there is one and bring our own power
+  when there is not. Never say or imply we can bring water. No spigot = text us before booking.
+- **Customers don't need to be home:** we plan access and payment ahead (booking checkbox, which
+  prepends a line to the booking notes that reach the appointment and owner email). The old
+  "no water" checkbox is gone: water is required.
 - Service area: Marco Island and Naples (the neighborhood chips on the homepage are unconfirmed
   with Tyler).
 

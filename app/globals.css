@@ -1,73 +1,100 @@
 @import "tailwindcss";
 
 /* ===========================================================
-   Buffer Bros website — design system
-   Layout follows what converts for local detailers (rating + price + book
-   above the fold, prices by size, steps, reviews, service area, FAQ); the
-   finish follows modern automotive sites: a white page, neutral gray sections
-   drawn as rounded trays inset from the edge, one dark photo band to close,
-   big plain headlines, pill buttons, spec rows. Archivo throughout; the
-   expanded width is reserved for prices and spec numbers. Motion: the before/after sweep
-   and the offer popup, nothing ambient.
-   Copy rules live in CLAUDE.md (no em dashes, no "premium").
+   Buffer Bros design system (Dec 2026). The guide is docs/design-system.md: read it before
+   building or restyling a page.
+   Palette from the job photos: salt-white Gulf light, sea-glass mist, deep water, Defender
+   bronze. Ibarra Real Nova (serif) for headings, Hanken Grotesk for reading and controls. Photos
+   sit in square frames of their own shape under one grade; motion is transform, opacity and
+   clip-path, ease-out, no bounce.
+   Order: tokens → base → layout and type → controls → photos → shared components → homepage
+   → chrome → legacy classes the October pages still use → reduced motion.
+   Everything is in @layer components so Tailwind utilities can still override it.
    =========================================================== */
 
 @theme {
-  --color-brand: #2563eb;
-  --color-brand-dark: #1d4ed8;
-  --color-brand-soft: #eef4ff;
-  --color-ink: #0e2236;
-  --color-ink-2: #3a4a5c;
-  --color-muted: #5a6878;
-  --color-line: #dce1e6;
-  --color-sand: #f4f4f5; /* neutral gray: section trays */
-  --color-sun: #ffc21a;
-  --color-ok: #15803d;
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-salt: #f7fbfb;
+  --color-mist: #e7f2ef;
+  --color-line: #d3dedd;
+  --color-ink: #0f252b;
+  --color-ink-2: #43565b;
+  --color-gulf: #0b343a;
+  --color-gulf-2: #164349;
+  --color-on-gulf: #f7fbfb;
+  --color-on-gulf-2: #b9cfd0;
+  --color-bronze: #805b31;
+  --color-bronze-lt: #d9b88b;
+  --color-star: #af7a31;
+  /* October names still used by the older pages, mapped onto the new palette */
+  --color-brand: #805b31;
+  --color-brand-dark: #0f252b;
+  --color-brand-soft: #e7f2ef;
+  --color-muted: #43565b;
+  --color-sand: #e7f2ef;
+  --color-sun: #af7a31;
+  --color-ok: #0b343a;
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: var(--font-ibarra), "Iowan Old Style", Georgia, serif;
 }
 
 :root {
-  /* legacy aliases still read by kept components (BoatInquiry, terms) */
-  --ink: #0e2236;
-  --slate: #3a4a5c;
-  --slate-soft: #5a6878; /* 5.6:1 on white, 5.1:1 on foam */
-  --line: #dce1e6;
-  --surface: #ffffff;
-  --surface-2: #f4f4f5; /* neutral, no blue cast */
-  --tray-inset: clamp(0.5rem, 1.6vw, 1.25rem);
-  --tray-radius: clamp(1.5rem, 3vw, 2.25rem);
-  --brand: #2563eb;
-  --brand-dark: #1d4ed8;
-  --brand-soft: #eef4ff;
-  --radius: 16px;
-  --shadow-sm: 0 1px 2px rgb(10 14 20 / 0.05), 0 1px 3px rgb(10 14 20 / 0.06);
-  --shadow-md: 0 14px 34px -12px rgb(10 14 20 / 0.18), 0 4px 10px -4px rgb(10 14 20 / 0.08);
-  --shadow-lg: 0 30px 70px -20px rgb(10 14 20 / 0.32);
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --salt: #f7fbfb;        /* page */
+  --white: #ffffff;       /* controls and cards on salt */
+  --mist: #e7f2ef;        /* sea-glass band */
+  --line: #d3dedd;        /* hairlines on salt, mist and white */
+  --error: #9b2c1f;       /* form errors (7.6:1 white, 7.3:1 salt, 6.6:1 mist) */
+  --line-strong: #7d9195; /* field and outline-button borders (3.3:1 on white) */
+  --ink: #0f252b;         /* text, primary button (15.2:1 on salt) */
+  --ink-2: #43565b;       /* secondary text (7.4:1 salt, 6.7:1 mist) */
+  --gulf: #0b343a;        /* deep-water band */
+  --gulf-2: #164349;      /* raised on gulf */
+  --on-gulf: #f7fbfb;
+  --on-gulf-2: #b9cfd0;   /* text on gulf (8.2:1) */
+  --bronze: #805b31;      /* accent ink, links, focus (5.9:1 salt, 5.3:1 mist) */
+  --bronze-lt: #d9b88b;   /* accent on gulf (7.1:1) */
+  --star: #af7a31;        /* rating stars, never text (3.6:1) */
+  --sky: #a5d3e6;         /* focus ring on gulf */
+  --serif: var(--font-serif);
+  --sans: var(--font-sans);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* one grade for every photo: a touch more contrast and depth in the shadows, slightly richer
+     colour. Brightness first so contrast never clips whites; hue untouched. */
+  --grade: brightness(0.97) contrast(1.07) saturate(1.1);
+  --sec: clamp(4.5rem, 3rem + 5vw, 7rem); /* the one vertical rhythm for every section */
+  --shadow-lift: 0 34px 50px -34px rgb(15 37 43 / 0.5), 0 14px 30px -22px rgb(15 37 43 / 0.3);
+  --radius: 2px;     /* cards, fields, choices, chips */
+  --radius-btn: 4px; /* buttons */
+
+  /* October aliases (older pages read these inline); all point at the new palette */
+  --slate: var(--ink-2);
+  --slate-soft: var(--ink-2);
+  --surface: var(--white);
+  --surface-2: var(--mist);
+  --brand: var(--ink);
+  --brand-dark: var(--ink);
+  --brand-soft: var(--mist);
+  --ease-out: var(--ease);
+  --shadow-sm: 0 1px 2px rgb(15 37 43 / 0.06);
+  --shadow-md: 0 14px 30px -18px rgb(15 37 43 / 0.3);
+  --shadow-lg: var(--shadow-lift);
 }
 
 @layer base {
   * { -webkit-tap-highlight-color: transparent; }
   html { scroll-behavior: smooth; }
   body {
-    font-family: var(--font-sans);
-    color: var(--slate);
-    background: var(--surface);
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-    font-size: 1rem;
-    line-height: 1.6;
+    font-family: var(--sans); font-size: 1.0625rem; line-height: 1.6;
+    color: var(--ink-2); background: var(--salt);
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
   }
+  main { overflow-x: clip; } /* drifting photos and the review row never widen the page */
   h1, h2, h3, h4 {
-    color: var(--ink);
-    font-weight: 700;
-    letter-spacing: -0.028em;
-    line-height: 1.05;
-    text-wrap: balance;
+    font-family: var(--serif); font-weight: 500; color: var(--ink);
+    letter-spacing: -0.012em; line-height: 1.08; text-wrap: balance;
   }
   p { text-wrap: pretty; }
-  ::selection { background: var(--brand); color: #fff; }
-  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+  ::selection { background: var(--ink); color: var(--salt); }
+  :focus-visible { outline: 2px solid var(--bronze); outline-offset: 3px; }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
@@ -76,208 +103,445 @@
 
 @layer components {
   /* ---------- layout ---------- */
-  .container { max-width: 74rem; margin-inline: auto; padding-inline: 1.25rem; }
+  /* `.container` is also Tailwind's container utility: width 100%, max-width steps at
+     640/768/1024/1280/1536. The header, every section and the footer use it, so their edges match. */
+  .container { margin-inline: auto; padding-inline: 1.25rem; }
   @media (min-width: 640px) { .container { padding-inline: 1.75rem; } }
-  .section { padding-block: clamp(3.5rem, 8vw, 6.5rem); }
-  .section-light { background: var(--surface); }
-  /* gray sections are trays inset from the page edge, not full-bleed bands */
-  .section-sand { background: var(--surface-2); margin-inline: var(--tray-inset); border-radius: var(--tray-radius); }
-  /* closing band: a real job photo under a neutral dark scrim. Set --photo inline. */
-  .section-photo {
-    position: relative; isolation: isolate; overflow: hidden;
-    margin: var(--tray-inset) var(--tray-inset) 0; border-radius: var(--tray-radius); color: rgb(255 255 255 / 0.85);
+  .section { padding-block: var(--sec); }
+  .section-mist { background: var(--mist); }
+  .section-gulf { background: var(--gulf); color: var(--on-gulf-2); }
+  .section-gulf :is(h1, h2, h3) { color: var(--on-gulf); }
+  .section-gulf :focus-visible { outline-color: var(--sky); }
+  .split { display: grid; gap: clamp(2.5rem, 5vw, 5rem); }
+  @media (min-width: 960px) {
+    .split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+    /* a photo beside a long column starts level with its heading and rides along under the header */
+    .split > .sticky { align-self: start; top: 6.5rem; }
   }
-  /* photo on a pseudo-element so it can settle (scale 1.08 → 1) when the band scrolls in */
-  .section-photo::before {
-    content: ''; position: absolute; inset: 0; z-index: -1;
-    background: linear-gradient(90deg, rgb(8 10 12 / 0.82), rgb(8 10 12 / 0.45)), var(--photo) center / cover;
-  }
-  .section-photo.armed::before { transform: scale(1.08); }
-  .section-photo.in::before { animation: band 1800ms var(--ease-out) backwards; }
-  .section-photo.reveal.armed { opacity: 1; }
-  .section-photo.reveal.in { animation: none; } /* the band stays put; only its photo moves */
-  @keyframes band { from { transform: scale(1.08); } }
-  .section-photo h2 { color: #fff; }
-  .section-ink { background: var(--ink); color: #c7ced8; }
-  .section-ink h1, .section-ink h2, .section-ink h3 { color: #fff; }
+  .measure { max-width: 36rem; }
 
   /* ---------- type ---------- */
-  /* scale (16px base): 20 · 26 · 34 · 46 · 62 · 84 */
-  .display { font-size: clamp(2.4rem, 4.9vw, 4.1rem); line-height: 1; letter-spacing: -0.035em; font-weight: 700; }
-  .h2 { font-size: clamp(1.9rem, 3.6vw, 2.75rem); }
-  .wide { font-stretch: 118%; letter-spacing: -0.02em; }
-  .lede { font-size: clamp(1.05rem, 1.6vw, 1.25rem); line-height: 1.55; color: var(--slate-soft); }
-  .kicker { font-size: 0.8125rem; font-weight: 600; color: var(--brand); }
-  /* kept for legacy pages (terms/privacy/boat form) — a quiet small label */
-  .eyebrow { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; font-weight: 600; color: var(--brand); }
-  .label { display: block; font-size: 0.8125rem; font-weight: 600; color: var(--ink); margin-bottom: 0.4rem; }
-  .num { font-variant-numeric: tabular-nums; }
+  .h1 { font-size: clamp(2.75rem, 0.6rem + 6vw, 6rem); }           /* homepage hero */
+  .display { font-size: clamp(2.5rem, 1.2rem + 4vw, 4.5rem); }      /* page titles */
+  .h2 { font-size: clamp(2rem, 1.45rem + 2.1vw, 3.25rem); }
+  .h3 { font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem); line-height: 1.2; }
+  .lede { font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem); line-height: 1.55; color: var(--ink-2); max-width: 34rem; }
+  .small { font-size: 0.9375rem; line-height: 1.5; }
+  .label { display: block; margin-bottom: 0.4rem; font: 600 0.9375rem/1.4 var(--sans); letter-spacing: 0; color: var(--ink); }
+  .num { font-variant-numeric: tabular-nums lining-nums; }
+  .section-gulf :is(.lede, .label, figcaption) { color: inherit; }
 
-  /* ---------- buttons ---------- */
+  /* ---------- controls ---------- */
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
-    min-height: 3rem; padding: 0 1.4rem; border-radius: 999px;
-    font-weight: 600; font-size: 0.975rem; white-space: nowrap; cursor: pointer;
-    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 160ms var(--ease-out), box-shadow 150ms ease;
+    min-height: 3rem; padding: 0 1.5rem; border-radius: var(--radius-btn); border: 1px solid var(--line-strong);
+    background: var(--white); color: var(--ink); font: 600 1rem/1 var(--sans); white-space: nowrap; cursor: pointer;
+    transition: background-color 180ms var(--ease), color 180ms var(--ease), border-color 180ms var(--ease), transform 180ms var(--ease);
   }
+  .btn:hover { background: var(--mist); }
   .btn:active { transform: scale(0.97); }
   .btn:disabled { opacity: 0.55; pointer-events: none; }
-  .btn-primary { background: var(--brand); color: #fff; box-shadow: 0 8px 20px -8px rgb(37 99 235 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.15); }
-  .btn-primary:hover { background: var(--brand-dark); }
-  .btn-dark { background: var(--ink); color: #fff; }
-  .btn-light { background: #fff; color: var(--ink); }
-  .btn-light:hover { background: #e9edf2; }
-  .btn-dark:hover { background: #1b2230; }
-  .btn-outline { border: 1px solid var(--line); background: #fff; color: var(--ink); }
-  .btn-outline:hover { border-color: #cfcabf; background: var(--surface-2); }
-  .btn-glass { background: rgb(255 255 255 / 0.14); color: #fff; border: 1px solid rgb(255 255 255 / 0.28); backdrop-filter: blur(10px); }
-  .btn-glass:hover { background: rgb(255 255 255 / 0.22); }
+  .btn-primary, .btn-dark { background: var(--ink); border-color: var(--ink); color: var(--salt); }
+  .btn-primary:hover, .btn-dark:hover { background: #1f3d44; border-color: #1f3d44; }
+  .btn-light { background: var(--salt); border-color: var(--salt); color: var(--ink); }
+  .btn-light:hover { background: var(--white); border-color: var(--white); }
+  /* on a dark band the primary button turns salt so it never sinks into the background */
+  :is(.section-gulf, .section-ink, .section-photo, .bg-ink, .bg-gulf) :is(.btn-primary, .btn-dark) { background: var(--salt); border-color: var(--salt); color: var(--ink); }
+  :is(.section-gulf, .section-ink, .section-photo, .bg-ink, .bg-gulf) :is(.btn-primary, .btn-dark):hover { background: var(--white); border-color: var(--white); }
+  .btn-outline { background: transparent; }
+  .btn-glass { background: rgb(247 251 251 / 0.08); border-color: rgb(247 251 251 / 0.4); color: var(--on-gulf); }
+  .btn-glass:hover { background: rgb(247 251 251 / 0.16); }
   .btn-block { width: 100%; }
-  .btn-sm { min-height: 2.5rem; padding: 0 1rem; font-size: 0.9rem; }
-  .link { color: var(--brand); font-weight: 600; text-underline-offset: 3px; }
-  .link:hover { text-decoration: underline; }
+  .btn-sm { min-height: 2.5rem; padding: 0 1rem; font-size: 0.9375rem; }
 
-  /* ---------- surfaces ---------- */
-  .card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
-  .card-hover { transition: box-shadow 200ms ease, transform 200ms var(--ease-out); }
-  .card-hover:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+  /* text links: a bronze hairline at rest; an ink line draws across it on hover */
+  .link {
+    color: var(--ink); font-weight: 600; text-decoration: none; cursor: pointer;
+    padding-block: 0.6rem; background-origin: content-box;
+    background-image: linear-gradient(currentColor, currentColor), linear-gradient(var(--bronze), var(--bronze));
+    background-size: 0% 1px, 100% 1px; background-position: 0 100%, 0 100%; background-repeat: no-repeat;
+    transition: background-size 400ms var(--ease), color 180ms var(--ease);
+  }
+  .link:hover { background-size: 100% 1px, 100% 1px; }
+  :is(.section-gulf, .section-photo) .link { color: var(--on-gulf); background-image: linear-gradient(currentColor, currentColor), linear-gradient(var(--bronze-lt), var(--bronze-lt)); }
 
-  /* ---------- form controls ---------- */
+  .stars { display: inline-flex; gap: 2px; color: var(--star); }
+  .stars .off { color: var(--line); }
+
+  /* form fields and option cards */
   .field {
     width: 100%; min-width: 0; min-height: 3rem; padding: 0.7rem 0.95rem;
-    border: 1px solid #d9d4ca; border-radius: 12px; background: #fff; color: var(--ink);
+    border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--white); color: var(--ink);
     font-size: 16px; /* no iOS zoom */
-    transition: border-color 150ms ease, box-shadow 150ms ease;
+    transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease);
   }
-  .field::placeholder { color: #8a93a0; }
-  .field:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px rgb(37 99 235 / 0.14); }
+  .field::placeholder { color: #6b7d81; }
+  .field:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgb(128 91 49 / 0.25); }
   textarea.field { min-height: 6rem; resize: vertical; }
+  .form-error { color: var(--error); font-weight: 600; font-size: 0.9375rem; line-height: 1.4; }
 
   /* Option card (size, plan, add-on). Real input inside for a11y + autofill. */
   .choice {
     position: relative; display: block; cursor: pointer; text-align: left;
-    padding: 0.95rem 1rem; border-radius: 14px; border: 1px solid #ddd8ce; background: #fff;
-    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease, transform 160ms var(--ease-out);
+    padding: 0.95rem 1rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--white);
+    transition: border-color 150ms var(--ease), background-color 150ms var(--ease), box-shadow 150ms var(--ease), transform 160ms var(--ease);
   }
-  .choice:hover { border-color: #bdb6a8; }
+  .choice:hover { border-color: var(--line-strong); }
   .choice:active { transform: scale(0.985); }
   .choice input { position: absolute; opacity: 0; pointer-events: none; }
-  .choice.is-selected, .choice[aria-checked="true"] {
-    border-color: var(--brand); background: var(--brand-soft);
-    box-shadow: inset 0 0 0 1px var(--brand);
+  .choice.is-selected, .choice[aria-checked="true"], .choice[aria-pressed="true"] {
+    border-color: var(--ink); background: var(--mist); box-shadow: inset 0 0 0 1px var(--ink);
   }
-  .choice:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .choice:has(input:focus-visible) { outline: 2px solid var(--bronze); outline-offset: 2px; }
 
-  /* Time / date pill */
+  /* time / date pill */
   .slot {
-    min-height: 2.9rem; padding: 0.5rem 0.75rem; border-radius: 12px; border: 1px solid #ddd8ce; background: #fff;
+    min-height: 2.9rem; padding: 0.5rem 0.75rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--white);
     font-weight: 600; font-size: 0.95rem; color: var(--ink); font-variant-numeric: tabular-nums; cursor: pointer;
-    transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out);
+    transition: border-color 150ms var(--ease), background-color 150ms var(--ease), color 150ms var(--ease), transform 160ms var(--ease);
   }
-  .slot:hover { border-color: var(--brand); color: var(--brand-dark); }
+  .slot:hover { border-color: var(--ink); }
   .slot:active { transform: scale(0.96); }
-  .slot.is-selected { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .slot.is-selected { background: var(--ink); border-color: var(--ink); color: var(--salt); }
+
+  .card { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); }
+  .card-hover { transition: border-color 200ms var(--ease), transform 200ms var(--ease); }
+  .card-hover:hover { border-color: var(--line-strong); transform: translateY(-2px); }
 
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
 
-  /* ---------- nav ---------- */
-  .site-nav { position: sticky; top: 0; z-index: 50; padding-top: env(safe-area-inset-top); }
-  .nav-bar {
-    background: rgb(255 255 255 / 0.82); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px);
-    border-bottom: 1px solid rgb(10 14 20 / 0.06);
+  /* ---------- photos ---------- */
+  /* A frame of the photo's own shape (set aspect-ratio inline; <Photo> does it), square corners,
+     the site grade, a hairline of light just inside the edge like a print catching the light. */
+  .photo { position: relative; overflow: hidden; background: var(--mist); }
+  .photo img { display: block; width: 100%; height: 100%; object-fit: cover; filter: var(--grade); }
+  .photo::after, .hero-frame::after, .gal-btn::after {
+    content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
   }
-  .nav-link { position: relative; padding: 0.5rem 0.85rem; border-radius: 999px; font-size: 0.94rem; font-weight: 500; color: var(--slate); transition: color 150ms ease, background-color 150ms ease; }
-  .nav-link:hover { color: var(--ink); background: rgb(10 14 20 / 0.04); }
-  .nav-link.active { color: var(--ink); font-weight: 600; }
+  /* a photo that sits on top of something (a band edge, another photo) gets a long, low shadow */
+  .lift { box-shadow: var(--shadow-lift); }
+  /* a salt mat around a photo laid over another photo */
+  .mat { outline: 6px solid var(--salt); }
+  figcaption { font-size: 0.875rem; color: var(--ink-2); }
+  .yarl__slide_image { filter: var(--grade); } /* same grade in the lightbox */
 
-  /* phones: always-visible Book / Text bar */
+  /* ---------- accordion (FAQ) ---------- */
+  .acc { border-top: 1px solid var(--line); }
+  .acc-item { border-bottom: 1px solid var(--line); }
+  .acc-trigger {
+    display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 1.5rem;
+    min-height: 3.75rem; padding: 1rem 0; text-align: left; cursor: pointer;
+    font: 600 1.0625rem/1.4 var(--sans); color: var(--ink);
+  }
+  .acc-trigger svg { flex-shrink: 0; color: var(--ink-2); transition: transform 300ms var(--ease); }
+  .acc-trigger[data-state="open"] svg { transform: rotate(45deg); }
+  .acc-content { overflow: hidden; }
+  .acc-content p { padding-bottom: 1.25rem; max-width: 40rem; }
+  .acc-content[data-state="open"] { animation: acc-open 320ms var(--ease); }
+  .acc-content[data-state="closed"] { animation: acc-close 220ms var(--ease); }
+  @keyframes acc-open { from { height: 0; opacity: 0; } to { height: var(--radix-accordion-content-height); opacity: 1; } }
+  @keyframes acc-close { from { height: var(--radix-accordion-content-height); opacity: 1; } to { height: 0; opacity: 0; } }
+
+  /* ---------- reviews row ---------- */
+  .rv-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.25rem 2rem; }
+  .rv-band { margin-top: 2.5rem; min-height: 16rem; }
+  .rv-row, .rv-still { outline-offset: -2px; }
+  .rv-still { overflow-x: auto; scrollbar-width: none; }
+  .rv-track { display: flex; width: max-content; }
+  .rv-card {
+    display: flex; flex-direction: column; gap: 0.75rem;
+    width: 19rem; height: 16rem; margin: 0 1.25rem 0 0; padding: 1.5rem;
+    background: var(--white); border: 1px solid var(--line);
+  }
+  .rv-card blockquote { margin: 0; flex: 1; color: var(--ink); font-size: 1rem; line-height: 1.55; }
+  .rv-card figcaption { font-weight: 600; color: var(--ink); }
+
+  /* ---------- gallery ---------- */
+  .gal { columns: 2; column-gap: 0.75rem; margin-top: 2.5rem; }
+  @media (min-width: 900px) { .gal { columns: 3; column-gap: 1.25rem; } }
+  .gal-item { break-inside: avoid; margin: 0 0 1.25rem; }
+  .gal-item figcaption { margin-top: 0.625rem; }
+  .gal-btn { position: relative; display: block; width: 100%; padding: 0; border: 0; overflow: hidden; background: var(--mist); cursor: zoom-in; }
+  .gal-btn img { display: block; width: 100%; height: auto; object-fit: cover; filter: var(--grade); transition: transform 1200ms var(--ease); }
+  @media (hover: hover) { .gal-btn:hover img { transform: scale(1.04); } }
+
+  /* ---------- before / after (Compare) ---------- */
+  .cmp-grid { display: grid; gap: 2rem; grid-template-areas: "text" "ba" "list"; }
+  .cmp-text { grid-area: text; }
+  .cmp-stage { grid-area: ba; position: relative; }
+  .cmp { position: relative; width: 100%; max-width: 32rem; margin-inline: auto; overflow: hidden; background: var(--gulf-2); box-shadow: 0 34px 50px -34px rgb(0 0 0 / 0.45), 0 14px 30px -22px rgb(0 0 0 / 0.3); }
+  .cmp-still { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+  .cmp img { filter: var(--grade); }
+  .cmp-tag {
+    position: absolute; top: 0.875rem; z-index: 2; pointer-events: none;
+    padding: 0.3rem 0.625rem; background: rgb(11 52 58 / 0.78);
+    color: var(--on-gulf); font-size: 0.8125rem; font-weight: 600; line-height: 1.2;
+  }
+  .cmp-pairs { grid-area: list; list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+  @media (min-width: 480px) and (max-width: 959px) { .cmp-pairs { grid-template-columns: 1fr 1fr; } }
+  .cmp-pair {
+    width: 100%; min-height: 3rem; padding: 0.75rem 1rem; text-align: left; cursor: pointer;
+    border: 1px solid rgb(247 251 251 / 0.22); border-radius: var(--radius); color: var(--on-gulf); font-weight: 600; font-size: 1rem;
+    transition: border-color 200ms var(--ease), background-color 200ms var(--ease), color 200ms var(--ease);
+  }
+  .cmp-pair:hover { border-color: rgb(247 251 251 / 0.55); }
+  .cmp-pair[aria-pressed="true"] { background: var(--salt); border-color: var(--salt); color: var(--ink); }
+  @media (min-width: 960px) {
+    .cmp-grid {
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); grid-template-rows: auto 1fr;
+      grid-template-areas: "text ba" "list ba"; column-gap: clamp(2.5rem, 5vw, 5rem); align-items: start;
+    }
+    .cmp-text { align-self: end; }
+    /* the slider rises out of its gulf band into the section above, across the colour edge */
+    .cmp-stage { margin-top: calc(-1 * var(--sec) - 4.5rem); }
+    .cmp { width: min(100%, calc(80svh * 0.75)); margin-inline: auto 0; }
+  }
+
+  /* ---------- scroll statement (TextReveal) ---------- */
+  .statement { padding-block: var(--sec); }
+  .statement-text {
+    max-width: 48rem; margin-inline: auto; text-align: center; text-wrap: balance;
+    font-family: var(--serif); font-weight: 500; font-size: clamp(1.625rem, 1.05rem + 2vw, 2.75rem); line-height: 1.28; color: var(--ink);
+  }
+
+  /* ---------- homepage ---------- */
+  /* Hero. Phones: headline, sub line + rating, photo, booking start. Desktop: one-line headline
+     across; under it the sub line and rating (on the photo's top edge) and the vehicle picker (on
+     its bottom edge) on the left, the 4:3 photo on the right with its car list as the caption.
+     The photo is sized from the screen's height as well as its width so the whole hero fits the
+     first screen (season strip and header included). */
+  .hero { padding-top: clamp(1rem, 3svh, 1.75rem); }
+  .hero-grid {
+    display: grid; row-gap: 1.25rem;
+    grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "aside" "figure" "strip";
+  }
+  .hero-grid > * { min-width: 0; }
+  .hero-title { grid-area: title; }
+  .hero-aside { grid-area: aside; }
+  .hero-figure { grid-area: figure; margin: 0; }
+  .picker-wrap { grid-area: strip; }
+  .hero-rating { display: flex; align-items: center; gap: 0.625rem; margin-top: 0.25rem; font-size: 0.9375rem; color: var(--ink-2); }
+  .hero-rating a { display: inline-block; padding-block: 0.625rem; color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 0.3em; transition: text-decoration-color 200ms var(--ease), color 200ms var(--ease); }
+  .hero-rating a:hover { color: var(--ink); text-decoration-color: var(--bronze); }
+  /* the photo's long, low shadow is its own layer (the frame is clipped during its reveal) */
+  .hero-stage { position: relative; }
+  .hero-shadow {
+    position: absolute; inset: 0; pointer-events: none;
+    box-shadow: 0 46px 60px -44px rgb(15 37 43 / 0.5), 0 24px 44px -30px rgb(15 37 43 / 0.28);
+  }
+  .hero-frame { position: relative; overflow: hidden; aspect-ratio: 4 / 3; background: var(--mist); }
+  .hero-slide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: var(--grade); }
+  .hero-snow { position: absolute; inset: 0; z-index: 1; opacity: 0.7; pointer-events: none; }
+  .hero-caption {
+    position: absolute; top: 0.875rem; right: 0.875rem; z-index: 3;
+    padding: 0.35rem 0.625rem; background: rgb(11 52 58 / 0.7); color: var(--salt);
+    font-size: 0.8125rem; font-weight: 500; line-height: 1.3;
+  }
+  .hero-index { display: none; }
+
+  /* booking start: vehicle, then open times, one connected panel */
+  .picker { background: var(--white); border: 1px solid var(--line); }
+  .picker-label { font: 600 0.9375rem/1.3 var(--sans); color: var(--ink); padding: 0.875rem 1.25rem 0.625rem; }
+  .segs { display: grid; }
+  .seg {
+    display: grid; grid-template-columns: 1fr auto; align-items: center; align-content: center; gap: 0.125rem 1rem;
+    min-height: 3.75rem; padding: 0.625rem 1.25rem; text-align: left; cursor: pointer;
+    border-top: 1px solid var(--line); background: var(--white); color: var(--ink);
+    transition: background-color 200ms var(--ease), color 200ms var(--ease);
+  }
+  .seg:hover { background: var(--mist); }
+  .seg:active { background: #d6e8e4; }
+  .seg-name { font-weight: 600; font-size: 1rem; line-height: 1.25; }
+  .seg-note { grid-column: 1; font-size: 0.8125rem; line-height: 1.35; color: var(--ink-2); transition: color 200ms var(--ease); }
+  .seg-price { grid-row: 1 / span 2; grid-column: 2; font-family: var(--serif); font-size: 1.5rem; font-weight: 500; line-height: 1; }
+  .seg[aria-pressed="true"] { background: var(--ink); color: var(--salt); }
+  .seg[aria-pressed="true"] .seg-note { color: #b4c4c6; }
+  .picker-times { border-top: 1px solid var(--line); }
+  .picker-times .picker-label { padding-top: 0.875rem; }
+  .times-body { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.5rem; padding: 0 1rem 0.75rem; }
+  .chips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; width: 100%; }
+  .chip {
+    display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 0.75rem;
+    border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); font-weight: 600; font-size: 0.875rem; white-space: nowrap;
+    transition: background-color 200ms var(--ease), color 200ms var(--ease), border-color 200ms var(--ease), transform 160ms var(--ease);
+  }
+  .chip:hover { background: var(--ink); border-color: var(--ink); color: var(--salt); }
+  .chip:active { transform: scale(0.97); }
+  .skel { display: block; height: 2.75rem; background: var(--mist); }
+  .picker-note { font-size: 0.9375rem; color: var(--ink-2); padding-bottom: 0.25rem; }
+  .all-times { font-size: 0.9375rem; }
+
+  @media (min-width: 1024px) {
+    .hero {
+      /* headline size: one step smaller on short screens */
+      --h1: clamp(2.75rem, min(6vw + 0.6rem, 10.5svh), 6rem);
+      /* height left for the photo once strip, header, padding, headline, gap and caption are counted */
+      --photo-h: calc(100svh - 12.5rem - var(--h1));
+    }
+    .hero-title { font-size: var(--h1); margin-bottom: 1.25rem; }
+    /* Rows: headline / sub line + photo top / picker + photo bottom / open times + car list. Open
+       times open in the last row, under the photo, so nothing above them moves. */
+    .hero-grid {
+      container-type: inline-size;
+      grid-template-columns: minmax(20rem, 1fr) auto; grid-template-rows: auto auto 1fr auto;
+      grid-template-areas: "title title" "aside figure" "strip figure" "strip index";
+      column-gap: 3rem; row-gap: 0; align-items: start;
+    }
+    /* never wider than 800px (half the photo's pixels), than the row allows, or than the height allows */
+    .hero-figure { width: min(50rem, 100cqw - 23rem, var(--photo-h) * 4 / 3); }
+    .hero-aside .lede { font-size: clamp(1.1875rem, 0.85rem + 1.2svh, 1.4rem); max-width: 30rem; }
+    .hero-caption { display: none; }
+    /* the cars in the rotation as the photo's caption; width 0 + min-width 100% keeps the list
+       from widening the column; data-name reserves the bold width so nothing shifts */
+    .hero-index {
+      grid-area: index; width: 0; min-width: 100%;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem;
+      margin: 0.75rem 0 0; padding: 0; list-style: none; font-size: 0.8125rem; line-height: 1.4;
+    }
+    .hero-index li { display: grid; padding-top: 0.5rem; border-top: 2px solid var(--line); color: var(--ink-2); transition: color 600ms var(--ease), border-color 600ms var(--ease); }
+    .hero-index li::after { content: attr(data-name); font-weight: 600; height: 0; overflow: hidden; visibility: hidden; }
+    .hero-index li[data-on="true"] { color: var(--ink); font-weight: 600; border-top-color: var(--bronze); }
+    /* the picker sits on the photo's bottom edge; open times hang under it (subgrid) */
+    .picker-wrap { max-width: 34rem; margin-top: 1.5rem; display: grid; grid-template-rows: subgrid; }
+    .picker {
+      grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; background: none; border: 0;
+      --fig-h: calc(min(50rem, 100cqw - 23rem, var(--photo-h) * 4 / 3) * 0.75); /* the photo's height */
+    }
+    .picker > .picker-row { align-self: end; background: var(--white); border: 1px solid var(--line); }
+    .picker-times { background: var(--white); border: 1px solid var(--line); border-top: 0; }
+    /* the picker takes a little over half the photo's height, so it carries the column at every size */
+    .seg { min-height: clamp(3.75rem, (var(--fig-h) * 0.55 - 2.875rem) / 3, 6rem); }
+    .seg-price { font-size: clamp(1.5rem, var(--fig-h) * 0.05, 2rem); }
+  }
+
+  /* the detail */
+  .includes { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; border-top: 1px solid var(--line); }
+  @media (min-width: 640px) { .includes { grid-template-columns: 1fr 1fr; column-gap: 2rem; } }
+  .includes li { display: flex; gap: 0.75rem; align-items: baseline; padding: 0.875rem 0; border-bottom: 1px solid var(--line); color: var(--ink); line-height: 1.4; }
+  .includes svg { flex-shrink: 0; color: var(--bronze); transform: translateY(2px); }
+  .extras { margin-top: 2rem; container-type: inline-size; }
+  .extras dl { display: grid; gap: 0.25rem 1.5rem; margin-top: 0.75rem; font-size: 0.9375rem; }
+  /* two columns only when each has room for a name and its price on one line */
+  @container (min-width: 32rem) { .extras dl { grid-template-columns: 1fr 1fr; } }
+  .extras dl div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.375rem 0; }
+  .extras dt { color: var(--ink); }
+  .extras dd { margin: 0; color: var(--ink-2); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+
+  /* how a visit goes: two prints, the second laid over the first's lower right corner on a salt mat */
+  .diptych { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); align-items: start; }
+  .diptych figure { margin: 0; grid-row: 1; }
+  .diptych figure:first-child { grid-column: 1 / span 6; }
+  .diptych > :last-child { grid-column: 6 / span 5; margin-top: 60%; position: relative; z-index: 2; }
+  .diptych figure:first-child figcaption { max-width: 80%; }
+  .diptych figcaption { margin-top: 0.625rem; }
+  .steps { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: 1.75rem; }
+  .steps li { display: grid; gap: 0.375rem; padding-left: 1.5rem; position: relative; }
+  .steps li::before { content: ''; position: absolute; left: 0; top: 0.65rem; width: 0.5rem; height: 0.5rem; border-radius: 50%; border: 1.5px solid var(--bronze); }
+  .steps li:not(:last-child)::after { content: ''; position: absolute; left: calc(0.25rem - 0.5px); top: 1.5rem; bottom: -1.5rem; width: 1px; background: var(--line); }
+  .steps h3 { font-family: var(--sans); font-size: 1.0625rem; font-weight: 600; letter-spacing: 0; line-height: 1.4; }
+  .quote { margin: 2.75rem 0 0; padding-top: 1.75rem; border-top: 1px solid var(--line); }
+  .quote blockquote { margin: 0; font-family: var(--serif); font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem); line-height: 1.3; color: var(--ink); }
+  .quote figcaption { margin-top: 0.75rem; font-size: 0.9375rem; }
+
+  /* plans + area */
+  .duo { display: grid; gap: 3.5rem; }
+  @media (min-width: 960px) {
+    .duo { grid-template-columns: 1fr 1fr; gap: 0; }
+    .duo > * + * { border-left: 1px solid var(--line); padding-left: clamp(2.5rem, 5vw, 5rem); }
+    .duo > :first-child { padding-right: clamp(2.5rem, 5vw, 5rem); }
+  }
+  .offer-note { margin-top: 1.5rem; padding: 1rem 1.25rem; background: var(--white); border: 1px solid var(--line); color: var(--ink); }
+  .offer-note strong { font-weight: 600; }
+  .boat-note { display: flex; gap: 0.625rem; align-items: baseline; margin-top: 2.5rem; font-size: 0.9375rem; }
+  .boat-note svg { flex-shrink: 0; transform: translateY(2px); }
+
+  /* closing: the photo rises out of the gulf band into the section above */
+  .close-photo { max-width: 38rem; margin-top: -6rem; position: relative; z-index: 1; }
+  @media (min-width: 960px) { .close-photo { margin-top: calc(-1 * var(--sec) - 3rem); } }
+  .close-title { font-size: clamp(2.75rem, 1.5rem + 4vw, 5rem); }
+  .close-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin-top: 2rem; }
+
+  /* ---------- chrome ---------- */
+  /* header: transparent over the top of the page, a solid salt bar once content scrolls under it */
+  .site-nav { position: sticky; top: 0; z-index: 50; padding-top: env(safe-area-inset-top); }
+  .nav-bar { background: rgb(247 251 251 / 0); border-bottom: 1px solid transparent; transition: background-color 300ms var(--ease), border-color 300ms var(--ease); }
+  .nav-bar.is-solid { background: var(--salt); border-bottom-color: var(--line); }
+  .nav-link { padding: 0.5rem 0.75rem; font-size: 0.9375rem; font-weight: 500; color: var(--ink-2); transition: color 150ms var(--ease); }
+  .nav-link:hover { color: var(--ink); }
+  .nav-link.active { color: var(--ink); font-weight: 600; }
+  /* phones: Book and Text stay one tap away (hidden while the homepage hero's own picker shows) */
   .action-bar {
     position: fixed; inset-inline: 0; bottom: 0; z-index: 45;
     padding: 0.65rem 1rem calc(0.65rem + env(safe-area-inset-bottom));
-    background: rgb(255 255 255 / 0.9); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px);
-    border-top: 1px solid rgb(10 14 20 / 0.08);
+    background: var(--salt); border-top: 1px solid var(--line);
+    transition: transform 400ms var(--ease);
   }
-
-  /* ---------- FAQ ---------- */
-  .faq details { border-bottom: 1px solid var(--line); }
-  .faq summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.15rem 0; font-weight: 600; color: var(--ink); font-size: 1.05rem; }
-  .faq summary::-webkit-details-marker { display: none; }
-  .faq summary .chev { transition: transform 200ms var(--ease-out); flex-shrink: 0; color: var(--slate-soft); }
-  .faq details[open] summary .chev { transform: rotate(45deg); }
-  .faq details p { padding-bottom: 1.2rem; max-width: 46rem; }
-  /* smooth open/close where the browser can animate to auto height; instant elsewhere */
-  .faq details { interpolate-size: allow-keywords; }
-  .faq details::details-content { block-size: 0; overflow: hidden; transition: block-size 320ms var(--ease-out), content-visibility 320ms allow-discrete; }
-  .faq details[open]::details-content { block-size: auto; }
-
-  /* ---------- legal pages ---------- */
-  .prose-legal h2 { font-size: 1.25rem; margin-top: 2.25rem; margin-bottom: 0.6rem; }
-  .prose-legal p, .prose-legal li { line-height: 1.7; margin-bottom: 0.75rem; }
-  .prose-legal ul { list-style: disc; padding-left: 1.25rem; }
-  .prose-legal a { color: var(--brand); font-weight: 600; }
-
-  /* ---------- motion ----------
-     Things materialize (opacity + a small rise + 4px blur, ease-out, no bounce) once as
-     they arrive; groups stagger by --i; anything you touch answers. No loops, no parallax.
-     Scroll reveals are driven by <Reveal>, which only adds .armed (hidden) after its own
-     hydration and never under reduced motion, so no-JS visitors, crawlers and
-     reduced-motion users always see everything. */
-  .page-enter { animation: page-enter 360ms var(--ease-out); }
-  @keyframes page-enter { from { opacity: 0; transform: translateY(6px); } }
-  .rise { animation: rise 420ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
-  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
-
-  /* first screen of a page: one orchestrated sequence on load */
-  .load { animation: materialize 800ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 90ms + 60ms); }
-  .load-media { animation: settle 1000ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 90ms + 60ms); }
-  @keyframes materialize { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } }
-  @keyframes settle { from { opacity: 0; transform: translateY(18px) scale(0.985); } }
-  /* full-bleed hero photos ease back from a slight zoom */
-  .settle { animation: band 1800ms var(--ease-out) backwards; }
-
-  /* below the fold: materialize when scrolled into view (animation, not transition, so
-     hover transforms on the same element keep their own timing) */
-  .reveal.armed { opacity: 0; }
-  .reveal.in { animation: materialize 700ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--stagger, 70ms)); }
-
-  /* How it works: each step's rule draws left to right, in order */
-  .step { position: relative; padding-top: 1.25rem; --stagger: 140ms; }
-  .step::before { content: ''; position: absolute; inset: 0 0 auto; height: 2px; background: var(--ink); transform-origin: left; }
-  .step.in::before { animation: draw 900ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 140ms + 200ms); }
-  @keyframes draw { from { transform: scaleX(0); } }
-
-  /* photos lean in slightly under the pointer */
-  .zoom img, .zoom video { transition: transform 800ms var(--ease-out); }
-  @media (hover: hover) { .zoom:hover img, .zoom:hover video { transform: scale(1.04); } }
-
-  /* content that changes in place (keyed on the value, so it replays on change) */
-  .swap { animation: swap 360ms var(--ease-out) backwards; }
-  @keyframes swap { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } }
-  /* ---------- offer modal ---------- */
-  .modal-scrim { position: fixed; inset: 0; z-index: 70; background: rgb(14 34 54 / 0.55); backdrop-filter: blur(4px); animation: fade 200ms ease; }
-  .modal { position: fixed; z-index: 71; inset-inline: 0; bottom: 0; margin-inline: auto; max-width: 52rem; background: #fff; border-radius: 24px 24px 0 0; overflow: hidden; box-shadow: var(--shadow-lg); animation: modal-up 380ms var(--ease-out); padding-bottom: env(safe-area-inset-bottom); }
-  @media (min-width: 768px) { .modal { inset: 0; margin: auto; height: fit-content; border-radius: 24px; animation: modal-in 320ms var(--ease-out); } }
+  .action-bar.is-tucked { transform: translateY(110%); }
+  /* the live offer's line above the header (SeasonStrip; off when no offer runs) */
+  .season-strip { display: block; background: var(--gulf); color: var(--on-gulf); text-align: center; line-height: 1.35; }
+  .season-strip:focus-visible { outline: 2px solid var(--sky); outline-offset: -4px; }
+  .season-arrow { transition: transform 200ms var(--ease); }
+  .season-strip:hover .season-arrow { transform: translateX(3px); }
+  /* offer popup */
+  .modal-scrim { position: fixed; inset: 0; z-index: 70; background: rgb(11 52 58 / 0.55); animation: fade 200ms ease; }
+  .modal { position: fixed; z-index: 71; inset-inline: 0; bottom: 0; margin-inline: auto; max-width: 52rem; background: var(--salt); overflow: hidden; box-shadow: var(--shadow-lift); animation: modal-up 380ms var(--ease); padding-bottom: env(safe-area-inset-bottom); }
+  @media (min-width: 768px) { .modal { inset: 0; margin: auto; height: fit-content; animation: modal-in 320ms var(--ease); } }
   @keyframes fade { from { opacity: 0; } }
   @keyframes modal-up { from { transform: translateY(40px); opacity: 0; } }
   @keyframes modal-in { from { transform: translateY(12px) scale(0.98); opacity: 0; } }
 
-  /* ---------- before/after slider ---------- */
-  .ba { position: relative; overflow: hidden; border-radius: 24px; background: var(--ink); user-select: none; touch-action: pan-y; cursor: ew-resize; }
-  .ba img, .ba canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .ba-blade { position: absolute; top: 0; bottom: 0; width: 0; will-change: transform; }
-  .ba-blade::before { content: ''; position: absolute; top: 0; bottom: 0; left: -2px; width: 4px; background: #fff; box-shadow: 0 0 0 1px rgb(14 34 54 / 0.12), 0 0 22px 6px rgb(255 255 255 / 0.55); }
-  .ba-grip { position: absolute; top: 50%; left: 0; transform: translate(-50%, -50%); height: 3.25rem; width: 3.25rem; border-radius: 999px; background: #fff; color: var(--ink); display: grid; place-items: center; box-shadow: 0 8px 24px -6px rgb(14 34 54 / 0.45); transition: transform 160ms var(--ease-out); }
-  .ba:active .ba-grip { transform: translate(-50%, -50%) scale(0.94); }
-  .ba-tag { position: absolute; bottom: 1rem; padding: 0.3rem 0.75rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: rgb(255 255 255 / 0.92); color: var(--ink); backdrop-filter: blur(6px); pointer-events: none; transition: opacity 200ms ease; }
+  /* ---------- legacy: October classes the older pages still use ----------
+     Kept on the new tokens so those pages read in the new palette until they are rebuilt.
+     New work uses the classes above instead. */
+  .section-light { background: transparent; }
+  .section-sand { background: var(--mist); }
+  .section-ink { background: var(--gulf); color: var(--on-gulf-2); }
+  .section-ink :is(h1, h2, h3) { color: var(--on-gulf); }
+  /* a full-bleed job photo under a deep-water scrim; set --photo inline */
+  .section-photo { position: relative; isolation: isolate; overflow: hidden; color: var(--on-gulf-2); }
+  .section-photo::before {
+    content: ''; position: absolute; inset: 0; z-index: -1;
+    background: linear-gradient(90deg, rgb(11 52 58 / 0.92), rgb(11 52 58 / 0.6)), var(--photo) center / cover;
+  }
+  .section-photo :is(h1, h2, h3) { color: var(--on-gulf); }
+  .section-photo.armed::before { transform: scale(1.08); }
+  .section-photo.in::before { animation: band 1800ms var(--ease) backwards; }
+  .section-photo.reveal.armed { opacity: 1; }
+  .section-photo.reveal.in { animation: none; }
+  @keyframes band { from { transform: scale(1.08); } }
+  .kicker, .eyebrow { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; color: var(--bronze); }
+  .wide { font-stretch: normal; letter-spacing: -0.01em; }
+  .prose-legal h2 { font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem); line-height: 1.2; margin-top: 2.25rem; margin-bottom: 0.6rem; } /* = .h3 */
+  .prose-legal p, .prose-legal li { font-size: 1.0625rem; line-height: 1.7; margin-bottom: 0.75rem; } /* body, 17px */
+  .prose-legal ul { list-style: disc; padding-left: 1.25rem; }
+  .prose-legal a { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: var(--bronze); text-underline-offset: 0.25em; }
 
+  /* CSS motion used by <Reveal> and the older pages: things materialize once as they arrive
+     (opacity + a small rise), ease-out, no bounce. <Reveal> only hides content after its own
+     hydration and never under reduced motion, so no-JS visitors always see everything. */
+  .page-enter { animation: page-enter 360ms var(--ease); }
+  @keyframes page-enter { from { opacity: 0; transform: translateY(6px); } }
+  .rise { animation: rise 420ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+  .load { animation: materialize 800ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * 90ms + 60ms); }
+  .load-media { animation: settle 1000ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * 90ms + 60ms); }
+  @keyframes materialize { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } }
+  @keyframes settle { from { opacity: 0; transform: translateY(18px) scale(0.985); } }
+  .settle { animation: band 1800ms var(--ease) backwards; }
+  .reveal.armed { opacity: 0; }
+  .reveal.in { animation: materialize 700ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * var(--stagger, 70ms)); }
+  .zoom img, .zoom video { transition: transform 800ms var(--ease); }
+  @media (hover: hover) { .zoom:hover img, .zoom:hover video { transform: scale(1.04); } }
+  .swap { animation: swap 360ms var(--ease) backwards; }
+  @keyframes swap { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } }
 
-}
-
-/* ---------- seasonal layer (lib/season.js; all of it turns off after SEASON.ends) ---------- */
-@layer components {
-  .season-strip { display: block; background: var(--ink); color: #fff; text-align: center; line-height: 1.35; }
-  .season-strip:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
-  .season-arrow { transition: transform 200ms var(--ease-out); }
-  .season-strip:hover .season-arrow { transform: translateX(3px); }
+  /* ---------- reduced motion: every effect at its finished, readable state ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    .hero-frame { clip-path: none !important; }
+    .photo img, .hero-slide, [data-parallax] { transform: none !important; }
+    .reveal-word { opacity: 1 !important; }
+    .gal-btn:hover img { transform: none; }
+  }
 }

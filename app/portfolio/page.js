@@ -1,69 +1,97 @@
 import Link from 'next/link';
 import { BB } from '@/lib/site';
-import InViewVideo from '@/components/InViewVideo';
-import Reveal from '@/components/Reveal';
-import { IconInstagram } from '@/components/Icons';
+import { carName, photo } from '@/lib/photos';
+import Gallery from '@/components/ui/Gallery';
+import Compare from '@/components/ui/Compare';
+import TextEffect from '@/components/ui/TextEffect';
+import './portfolio.css';
+import { OG } from '@/lib/meta';
 
 export const metadata = {
   title: 'Our Work | Mobile Detailing in Marco Island & Naples',
-  description: 'Real cars Buffer Bros has detailed in Marco Island and Naples, FL. Photos and clips from our own jobs, plus new ones on Instagram @bufferbros.fl.',
+  description: 'Client cars Buffer Bros has detailed in Marco Island and Naples, FL: exteriors, interiors, foam washes and before and after interiors.',
   alternates: { canonical: '/portfolio' },
-  openGraph: { title: 'Our Work | Buffer Bros Mobile Detailing', description: 'Photos and clips from our own jobs.', url: '/portfolio' },
+  openGraph: { ...OG, title: 'Our Work | Buffer Bros Mobile Detailing', description: 'Client cars we have detailed in Marco Island and Naples: exteriors, interiors, foam washes and before and after photos.', url: '/portfolio' },
 };
 
-// Each tile: a photo, or a muted looping clip linking to the full video.
-const TILES = [
-  { kind: 'img', src: '/images/aston-db11.jpg', alt: 'Light-blue Aston Martin DB11 Volante after a full detail in Naples', caption: 'Aston Martin DB11 in Naples', span: 'md:col-span-2 md:row-span-2' },
-  { kind: 'video', src: '/videos/reel-range-rover.mp4', poster: '/images/posters/reel-range-rover.jpg', href: 'https://www.tiktok.com/t/ZThve9kvv/', caption: 'Range Rover HSE, watch the full clip' },
-  { kind: 'img', src: '/images/mercedes-s-interior.jpg', alt: 'Cream leather Mercedes-Benz S-Class interior after detailing', caption: 'Mercedes S-Class interior' },
-  { kind: 'img', src: '/images/audi-q8-foam.jpg', alt: 'Audi Q8 in a thick foam bath during a mobile detail', caption: 'Audi Q8 foam bath' },
-  { kind: 'video', src: '/videos/reel-toyotas.mp4', poster: '/images/posters/reel-toyotas.jpg', href: 'https://www.tiktok.com/t/ZThveSwB4/', caption: 'Two Toyotas, watch the full clip' },
-  { kind: 'img', src: '/images/aston-db11-interior.jpg', alt: 'Blue and white leather Aston Martin interior after detailing', caption: 'DB11 interior' },
-  { kind: 'img', src: '/images/job-4runner-wash.jpg', alt: 'Pressure washing a white Toyota 4Runner in a driveway', caption: 'Toyota 4Runner', span: 'md:col-span-2' },
-  { kind: 'img', src: '/images/job-rangerover-rinse.jpg', alt: 'Rinsing a foamed Range Rover on a paver driveway', caption: 'Range Rover rinse' },
+// Client cars only (the GMC photos are a crew member's truck). Everyday cars and luxury ones
+// alternate on purpose, exteriors, interiors and foam shots throughout, nothing ranked
+// exotics-first. Left out for clutter in the frame (hoses, the crew pickup, garage boxes, towels,
+// plastic wrap, a dumpster, a tarp): bmw-exterior-01, bentley-exterior-01, aston-exterior-01/02/04,
+// audi-exterior-01, audi-interior-01, aston-interior-01/02, mercedes-interior-02,
+// defender-exterior-02/04/05, defender-foam-02/03, and mercedes-exterior-02/04 (the Mercedes would
+// repeat). The two Bentley wheel clips were too shaky.
+const GALLERY = [
+  'traverse-exterior-01', 'defender-exterior-03', 'aston-exterior-02-hero', 'mini-exterior-01',
+  'bentley-interior-02', 'mercedes-exterior-01', 'audi-foam-01', 'bmw-interior-01',
+  'defender-exterior-01', 'mercedes-interior-01', 'aston-exterior-03', 'defender-foam-01',
+  'bentley-interior-01', 'mercedes-exterior-03',
 ];
 
+// All seven true before/after interior pairs, Lexus and RAM alternating.
+const PAIRS = [
+  { id: 'lexus-interior-04', label: 'Lexus RX, rear seats' },
+  { id: 'ram-interior-03', label: 'RAM 1500, driver floor' },
+  { id: 'lexus-interior-02', label: 'Lexus RX, driver footwell' },
+  { id: 'lexus-interior-01', label: 'Lexus RX, rear door panel' },
+  { id: 'ram-interior-02', label: 'RAM 1500, rear door panel' },
+  { id: 'lexus-interior-03', label: 'Lexus RX, center console' },
+];
+
+const tile = (name) => {
+  const { srcSet, width, height, alt } = photo(name);
+  return { src: `/work/${name}.jpg`, sm: `/work/sm/${name}.jpg`, srcSet, width, height, alt, car: carName(name) };
+};
+
 export default function PortfolioPage() {
+  const pairs = PAIRS.map((p) => ({
+    ...p,
+    before: photo(p.id.replace('interior-', 'interior-before-') + '-aligned'),
+    after: photo(p.id.replace('interior-', 'interior-after-') + '-aligned'),
+  }));
+
   return (
     <>
-      <section className="section section-light pb-10">
-        <div className="container flex flex-wrap items-end justify-between gap-6">
-          <div className="max-w-2xl">
-            <p className="load kicker">Our work</p>
-            <h1 className="load [--i:1] display mt-2">Straight from the camera roll.</h1>
-            <p className="load [--i:2] lede mt-5">Real cars we have detailed around Marco Island and Naples. New ones go up on Instagram the day we finish.</p>
+      {/* Scripts off: the title entrance shows in its finished state. */}
+      <noscript>
+        <style>{`.pf-head h1>span,.pf-head .lede>span{opacity:1!important;transform:none!important;filter:none!important}`}</style>
+      </noscript>
+
+      <section className="section pf-head" aria-labelledby="pf-title">
+        <div className="container">
+          <div className="rv-head">
+            <div>
+              <TextEffect as="h1" id="pf-title" className="display" delay={0.1}>Our work</TextEffect>
+              <TextEffect as="p" className="lede mt-5" delay={0.5} stagger={0.03}>
+                Client cars we have detailed in Marco Island and Naples, photographed on the job.
+              </TextEffect>
+            </div>
+            <a href={BB.instagram} target="_blank" rel="noopener noreferrer" className="link">More on Instagram</a>
           </div>
-          <a href={BB.instagram} target="_blank" rel="noopener noreferrer" className="load [--i:3] btn btn-outline"><IconInstagram size={20} /> @bufferbros.fl</a>
         </div>
       </section>
 
-      <section className="pb-16 sm:pb-24">
-        <div className="container grid grid-cols-2 md:grid-cols-4 md:auto-rows-[14rem] gap-3 sm:gap-4">
-          {TILES.map((t, i) => {
-            const inner = (
-              <>
-                {t.kind === 'img' ? (
-                  <img src={t.src} alt={t.alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-                ) : (
-                  <InViewVideo src={t.src} poster={t.poster} label={t.caption} className="absolute inset-0 h-full w-full object-cover" />
-                )}
-                <figcaption className="absolute inset-x-0 bottom-0 p-3 sm:p-4 text-white text-xs sm:text-sm font-medium bg-gradient-to-t from-black/75 to-transparent">{t.caption}</figcaption>
-              </>
-            );
-            const cls = `zoom group relative overflow-hidden rounded-2xl aspect-square md:aspect-auto ${t.span ?? ''}`;
-            return t.href ? (
-              <Reveal as="a" key={t.src} href={t.href} target="_blank" rel="noopener noreferrer" className={cls} i={i % 4}><figure>{inner}</figure></Reveal>
-            ) : (
-              <Reveal as="figure" key={t.src} className={cls} i={i % 4}>{inner}</Reveal>
-            );
-          })}
+      <section className="section pf-gallery" aria-label="Photos of our work">
+        <div className="container">
+          <Gallery items={GALLERY.map(tile)} />
         </div>
       </section>
 
-      <section className="section section-sand">
-        <div className="container flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-          <h2 className="h2 max-w-lg">Your car could be the next one up here.</h2>
-          <Link href="/booking" className="btn btn-primary">Book your detail</Link>
+      <section className="section section-gulf" aria-labelledby="pf-ba">
+        <div className="container">
+          <Compare pairs={pairs}>
+            <h2 id="pf-ba" className="h2">Same car, a few hours apart.</h2>
+          </Compare>
+        </div>
+      </section>
+
+      <section className="section section-mist pf-close" aria-labelledby="pf-close">
+        <div className="container rv-head">
+          <h2 id="pf-close" className="h2">Pick a time.</h2>
+          <div className="close-actions" style={{ marginTop: 0 }}>
+            <Link href="/booking" className="btn btn-primary">See open times</Link>
+            <a href={BB.phoneHref} className="link num">Call {BB.phone}</a>
+          </div>
         </div>
       </section>
     </>

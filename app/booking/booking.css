@@ -1,0 +1,196 @@
+/* /booking only. Classes are bk-*; tokens, .field, .label, .btn, .link, .h3 and .display come
+   from globals.css (docs/design-system.md). The page is salt; controls are white panels with
+   hairlines like the homepage picker; anything chosen turns ink. */
+@layer components {
+  /* page: title, then the form beside a sticky summary (phones: summary under the form and a
+     fixed price bar). Top padding is the hero's, not a full --sec, so the form starts high. */
+  .bk { padding-top: clamp(1.75rem, 1rem + 3vw, 3.5rem); }
+  .bk .lede { margin-top: 1rem; }
+  .bk-grid { display: grid; gap: 3.5rem; margin-top: clamp(2.5rem, 1.75rem + 2.5vw, 4rem); }
+  @media (min-width: 1024px) {
+    .bk-grid { grid-template-columns: minmax(0, 46rem) 22rem; justify-content: space-between; column-gap: 3rem; align-items: start; }
+    .bk-summary { position: sticky; top: 6.5rem; }
+  }
+  @media (max-width: 1023.98px) {
+    .bk { padding-bottom: calc(var(--sec) + 5rem); } /* room for the price bar */
+    html:has(.bk-bar) { scroll-padding-bottom: 7rem; } /* focused fields never sit under the bar */
+  }
+
+  /* steps: a hairline, a numbered circle (bronze check when done), the heading. The step you are
+     on gets a bronze rule across the top. */
+  .bk-steps { display: grid; gap: clamp(3rem, 2.25rem + 2vw, 4rem); }
+  .bk-step { scroll-margin-top: 6rem; }
+  .bk-step-head { position: relative; display: flex; align-items: center; gap: 0.875rem; padding-top: 1.25rem; margin-bottom: 1.5rem; border-top: 1px solid var(--line); }
+  .bk-step-head::before {
+    content: ''; position: absolute; top: -1px; left: 0; right: 0; height: 2px; background: var(--bronze);
+    transform: scaleX(0); transform-origin: left; transition: transform 500ms var(--ease);
+  }
+  .bk-step[data-active="true"] .bk-step-head::before { transform: scaleX(1); }
+  .bk-num {
+    display: grid; place-items: center; flex-shrink: 0; width: 2rem; height: 2rem; border-radius: 50%;
+    border: 1.5px solid var(--line-strong); color: var(--ink-2); font: 500 1.0625rem/1 var(--serif);
+    transition: background-color 250ms var(--ease), border-color 250ms var(--ease), color 250ms var(--ease);
+  }
+  .bk-step[data-active="true"] .bk-num { border-color: var(--ink); color: var(--ink); }
+  .bk-num[data-done="true"] { background: var(--bronze); border-color: var(--bronze); color: var(--salt); }
+  .bk-meta { margin-left: auto; font-size: 0.9375rem; color: var(--ink-2); white-space: nowrap; }
+  .bk-group { margin-top: 1.75rem; }
+  .bk-hint { font-weight: 400; color: var(--ink-2); }
+  .bk-fact { margin-top: 0.5rem; font-size: 0.9375rem; line-height: 1.5; color: var(--ink-2); }
+  .bk-fact .link { padding-block: 0.35rem; white-space: nowrap; }
+
+  /* vehicle size: rows on phones (like the homepage picker), three tiles from 640px */
+  .bk-sizes { display: grid; border: 1px solid var(--line); background: var(--white); }
+  .bk-size {
+    position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.125rem 1rem;
+    min-height: 4.25rem; padding: 0.875rem 1.25rem; cursor: pointer; color: var(--ink);
+    transition: background-color 200ms var(--ease), color 200ms var(--ease);
+  }
+  .bk-size + .bk-size { border-top: 1px solid var(--line); }
+  .bk-size input { position: absolute; opacity: 0; pointer-events: none; }
+  .bk-size-name { font-weight: 600; line-height: 1.3; }
+  .bk-size-note { grid-column: 1; font-size: 0.875rem; line-height: 1.35; color: var(--ink-2); transition: color 200ms var(--ease); }
+  .bk-size-price { grid-row: 1 / span 2; grid-column: 2; font: 500 1.625rem/1 var(--serif); font-variant-numeric: lining-nums; }
+  .bk-size:has(input:checked) { background: var(--ink); color: var(--salt); }
+  .bk-size:has(input:checked) .bk-size-note { color: var(--on-gulf-2); }
+  @media (min-width: 640px) {
+    .bk-sizes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .bk-size { display: flex; flex-direction: column; align-items: stretch; min-height: 9.5rem; padding: 1.125rem 1.25rem 1.25rem; }
+    .bk-size + .bk-size { border-top: 0; border-left: 1px solid var(--line); }
+    .bk-size-price { margin-top: auto; padding-top: 1.25rem; font-size: 2rem; }
+  }
+
+  /* how often: one segmented row (2 x 2 on phones) */
+  .bk-seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+  @media (min-width: 640px) { .bk-seg { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .bk-opt {
+    position: relative; display: grid; place-items: center; min-height: 3rem; padding: 0.5rem 0.75rem;
+    background: var(--white); color: var(--ink); font-weight: 600; font-size: 0.9375rem; text-align: center; cursor: pointer;
+    transition: background-color 200ms var(--ease), color 200ms var(--ease);
+  }
+  .bk-opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .bk-opt:has(input:checked) { background: var(--ink); color: var(--salt); }
+  .bk-plan { margin-top: 0.75rem; padding: 0.875rem 1rem; background: var(--mist); border-left: 2px solid var(--bronze); color: var(--ink); font-size: 0.9375rem; line-height: 1.5; }
+
+  /* check rows: extras, not home, terms. A real checkbox inside, drawn as a square box. */
+  .bk-more { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
+  .bk-list { border: 1px solid var(--line); background: var(--white); }
+  .bk-check {
+    position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 0.125rem 0.875rem;
+    min-height: 3.5rem; padding: 0.875rem 1rem; cursor: pointer; transition: background-color 200ms var(--ease);
+  }
+  .bk-check + .bk-check { border-top: 1px solid var(--line); }
+  .bk-check input { position: absolute; opacity: 0; pointer-events: none; }
+  .bk-box {
+    grid-row: 1 / span 2; display: grid; place-items: center; width: 1.375rem; height: 1.375rem; margin-top: 0.0625rem;
+    border: 1.5px solid var(--line-strong); border-radius: var(--radius); background: var(--white); color: transparent;
+    transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
+  }
+  .bk-check:has(input:checked) .bk-box { background: var(--ink); border-color: var(--ink); color: var(--salt); }
+  .bk-check-name { color: var(--ink); font-weight: 600; line-height: 1.4; }
+  .bk-check-note { grid-column: 2; font-size: 0.875rem; line-height: 1.45; color: var(--ink-2); }
+  .bk-check-price { grid-row: 1; grid-column: 3; color: var(--ink); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
+
+  /* day and time */
+  .bk-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.375rem; }
+  .bk-day {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.125rem;
+    min-height: 4.375rem; padding: 0.5rem 0.125rem; border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--white); color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums lining-nums;
+    transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
+  }
+  .bk-day-top, .bk-day-mon { font-size: 0.8125rem; line-height: 1.2; color: var(--ink-2); transition: color 150ms var(--ease); }
+  .bk-day-num { font: 500 1.375rem/1.1 var(--serif); }
+  .bk-day[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--salt); }
+  .bk-day[aria-pressed="true"] :is(.bk-day-top, .bk-day-mon) { color: var(--on-gulf-2); }
+  .bk-day:disabled { cursor: default; opacity: 0.45; }
+  .bk-later {
+    position: relative; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; margin-top: 0.5rem;
+    padding: 0 0.75rem 0 0; color: var(--ink); font-weight: 600; font-size: 0.9375rem; cursor: pointer;
+    transition: background-color 150ms var(--ease), color 150ms var(--ease);
+  }
+  .bk-later svg { color: var(--bronze); }
+  .bk-later input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+  .bk-later:has(input:focus-visible) { outline: 2px solid var(--bronze); outline-offset: 2px; }
+  .bk-later[data-on="true"] { padding-left: 0.75rem; background: var(--ink); color: var(--salt); border-radius: var(--radius); }
+  .bk-later[data-on="true"] svg { color: var(--salt); }
+  .bk-later[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+  .bk-later[aria-disabled="true"] input { cursor: default; }
+
+  .bk-times-head { display: flex; align-items: center; gap: 0.75rem; min-height: 1.75rem; margin-top: 1.75rem; margin-bottom: 0.5rem; }
+  .bk-times-head .label { margin: 0; }
+  .bk-times-body { min-height: 6.5rem; } /* two rows: times arriving never push the page */
+  .bk-times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  @media (min-width: 640px) { .bk-times { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 1280px) { .bk-times { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  .bk-time {
+    min-height: 3rem; padding: 0 0.5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white);
+    color: var(--ink); font-weight: 600; font-size: 0.9375rem; font-variant-numeric: tabular-nums lining-nums; cursor: pointer;
+    transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
+  }
+  .bk-time[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--salt); }
+  /* empty cells where the times will be; filled mist while they load */
+  .bk-ph { min-height: 3rem; border: 1px solid var(--line); border-radius: var(--radius); }
+  .bk-ph[data-loading="true"] { background: var(--mist); border-color: var(--mist); }
+  @media (max-width: 639.98px) { .bk-ph:nth-child(n + 7) { display: none; } }
+  @media (min-width: 640px) and (max-width: 1279.98px) { .bk-ph:nth-child(n + 9) { display: none; } }
+  .bk-note { padding: 0.875rem 1rem; background: var(--mist); color: var(--ink); font-size: 0.9375rem; line-height: 1.5; }
+
+  /* how did you hear */
+  .bk-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .bk-chip {
+    min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white);
+    color: var(--ink); font-weight: 500; font-size: 0.9375rem; cursor: pointer;
+    transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
+  }
+  .bk-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--salt); }
+
+  /* hover only where there is a pointer: a tap on a phone never leaves a hover look behind */
+  @media (hover: hover) {
+    .bk-size:hover { background: var(--mist); }
+    .bk-opt:hover { background: var(--mist); }
+    .bk-check:hover { background: var(--mist); }
+    .bk-day:hover { border-color: var(--ink); }
+    .bk-day:disabled:hover { border-color: var(--line); }
+    .bk-time:hover { border-color: var(--ink); }
+    .bk-chip:hover { border-color: var(--ink); }
+    .btn.bk-wait:hover { background: var(--mist); border-color: var(--line-strong); }
+  }
+
+  /* focus: the bronze ring on whatever holds the hidden input */
+  :is(.bk-size, .bk-opt, .bk-check):has(input:focus-visible) { z-index: 1; outline: 2px solid var(--bronze); outline-offset: 2px; }
+
+  /* summary */
+  .bk-summary { padding: 1.5rem; background: var(--white); border: 1px solid var(--line); }
+  .bk-dl { display: grid; gap: 0.625rem; margin: 1.25rem 0 0; font-size: 0.9375rem; line-height: 1.4; }
+  .bk-dl div { display: flex; justify-content: space-between; gap: 1.25rem; }
+  .bk-dl dt { color: var(--ink-2); white-space: nowrap; }
+  .bk-dl dd { margin: 0; text-align: right; color: var(--ink); font-weight: 600; }
+  .bk-dl dd[data-empty="true"] { color: var(--ink-2); font-weight: 400; }
+  .bk-total-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--ink); font-weight: 600; }
+  .bk-total { font: 500 2.25rem/1 var(--serif); color: var(--ink); font-variant-numeric: lining-nums; }
+  .bk-pay { margin-top: 0.625rem; font-size: 0.875rem; line-height: 1.45; color: var(--ink-2); }
+  .bk-confirm { margin-top: 1.25rem; }
+  /* not ready yet: still pressable (it says what is missing), but quiet, never the ink button */
+  .btn.bk-wait { background: var(--mist); border-color: var(--line); color: var(--ink-2); }
+  .bk-error { display: flex; align-items: flex-start; gap: 0.5rem; color: var(--ink); font-size: 0.9375rem; font-weight: 500; line-height: 1.4; }
+  .bk-error svg { flex-shrink: 0; margin-top: 0.125rem; color: var(--error); }
+  .bk-summary .bk-error { margin-top: 1rem; padding: 0.75rem 0.875rem; background: var(--mist); border-left: 2px solid var(--error); }
+  @media (max-width: 1023.98px) { .bk-summary :is(.bk-confirm, .bk-error) { display: none; } }
+
+  /* phone price bar (fixed; .action-bar gives position, salt and the safe area) */
+  .bk-bar { display: grid; gap: 0.5rem; }
+  .bk-bar-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .bk-bar-when { font-size: 0.8125rem; line-height: 1.3; color: var(--ink-2); }
+  .bk-bar .bk-total { font-size: 1.625rem; }
+  .bk-bar .btn { padding-inline: 1.25rem; }
+
+  /* confirmation */
+  .bk-done-icon { color: var(--bronze); }
+  .bk-done .bk-dl { max-width: 30rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 1rem; }
+  .bk-done-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin-top: 2rem; }
+
+  /* things that appear after a choice ease in; nothing waits on them */
+  .bk-in { animation: bk-in 240ms var(--ease) backwards; }
+  @keyframes bk-in { from { opacity: 0; transform: translateY(4px); } }
+}

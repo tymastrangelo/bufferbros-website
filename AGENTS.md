@@ -34,7 +34,7 @@ Supabase database this site reads and writes. Full deploy guide: DEPLOY.md.
 
 | Area | Files |
 |---|---|
-| Homepage | `app/page.js`: hero (rating, h1, `SizeStart`, `BeforeAfter`), spec row, Pricing (`PricingTimes`), How it works, Our work, Reviews, Where we work, Plans + Boats, FAQ (+ FAQ JSON-LD), book band |
+| Homepage | `app/page.js` (approved Dec 2026): hero (`components/home/Hero.jsx`: headline, rating, vehicle picker → live open times, photo rotation), statement, the detail, before/after, how a visit goes, reviews, gallery, plans + area, FAQ (+ FAQ JSON-LD), closing |
 | The Detail / pricing | `app/packages/page.js` → `components/PackagesClient.jsx` (size tabs, fixed card with photo beside info, extras, plans) |
 | Booking | `app/booking` → `components/BookingClient.jsx` (3 steps) → `app/api/book/route.js` → Supabase `book_appointment` RPC; stamps attribution, applies `WELCOME5`, emails owner via Resend |
 | Open times | `app/api/availability/route.js` (same engine as booking) |
@@ -42,7 +42,7 @@ Supabase database this site reads and writes. Full deploy guide: DEPLOY.md.
 | Ad attribution | `components/Attribution.jsx` + `lib/track.js` (utm/gclid/fbclid, first + last touch) |
 | Boats | `app/boats/page.js` + `components/BoatInquiry.jsx` → `app/api/boat-inquiry` |
 | Other pages | `app/about`, `app/portfolio`, `app/connect` (Instagram link page, chromeless, still navy), `app/terms`, `app/privacy`, `app/thank-you` |
-| Shared | `lib/site.js` (`BB`: phone, links, area, hours), `lib/catalog.js` (live catalog + fallback), `components/Icons.jsx` (Phosphor only), `Nav`, `Footer`, `ActionBar` (phone Book/Text bar), `InViewVideo`, `Reveal`, `Wheel` (loader) |
+| Shared | `lib/site.js` (`BB`: phone, links, area, hours), `lib/catalog.js` (live catalog + fallback), `components/Icons.jsx` (Phosphor only), `Nav`, `Footer`, `ActionBar` (phone Book/Text bar), `InViewVideo`, `Reveal`, `Wheel` (loader); design system building blocks in `components/ui/` and `lib/photos.js` (see `docs/design-system.md`) |
 
 Env var names (values live in Cloudflare and `.env.local`, never print them): `SUPABASE_URL`,
 `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `FROM_EMAIL`, `OWNER_EMAIL`,
@@ -90,3 +90,13 @@ yet; conversions don't fire until they are).
 - Boats: per-foot starting rates come live from Supabase (service `boat-detail`), shown as a guide
   only. Every boat is still quoted personally via the inquiry form on /boats (emails Tyler with
   photos). Maintenance wash rate is an estimate, keep the asterisk.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

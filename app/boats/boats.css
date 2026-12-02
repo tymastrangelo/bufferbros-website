@@ -1,0 +1,22 @@
+/* /boats only. Tokens come from globals.css. */
+.rates { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
+.rates li { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 1.1rem 0; border-bottom: 1px solid var(--line); }
+.rates .rate { font-family: var(--serif); font-size: clamp(1.75rem, 1.4rem + 1vw, 2.25rem); font-weight: 500; line-height: 1; color: var(--ink); }
+.rates .rate small { font-family: var(--sans); font-size: 0.9375rem; font-weight: 400; color: var(--ink-2); margin-left: 0.15rem; }
+.facts { list-style: none; margin: 2rem 0 0; padding: 0; border-top: 1px solid var(--line); }
+.facts li { display: flex; gap: 0.75rem; align-items: baseline; padding: 0.875rem 0; border-bottom: 1px solid var(--line); line-height: 1.4; color: var(--ink); }
+.facts svg { flex-shrink: 0; color: var(--bronze); transform: translateY(2px); }
+
+.boat-box { border: 1px solid var(--line); border-radius: 0; padding: 1rem 1rem 1.25rem; min-width: 0; }
+.boat-box legend { padding: 0 0.5rem; display: flex; align-items: center; gap: 0.75rem; }
+.boat-remove { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.25rem; font-weight: 600; font-size: 0.9375rem; color: var(--bronze); text-decoration: underline; text-underline-offset: 3px; }
+.shot, .shot-add { position: relative; width: 6rem; height: 6rem; border: 1px solid var(--line); border-radius: 0; overflow: hidden; background: var(--white); }
+.shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.shot-name { display: grid; place-items: center; width: 100%; height: 100%; padding: 0.25rem; text-align: center; font-size: 0.8125rem; color: var(--ink-2); overflow-wrap: anywhere; }
+.shot button { position: absolute; top: 0; right: 0; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; background: var(--ink); color: var(--salt); }
+.shot button:focus-visible { outline-offset: -3px; outline-color: var(--sky); }
+.shot-add { display: grid; place-items: center; cursor: pointer; border: 1px dashed var(--line-strong); color: var(--ink-2); transition: background-color 150ms var(--ease), border-color 150ms var(--ease); }
+.shot-add:hover { background: var(--mist); border-color: var(--ink); color: var(--ink); }
+.shot-add:focus-within { outline: 2px solid var(--bronze); outline-offset: 2px; }
+.where { margin: 3rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--ink); max-width: 30rem; }
+.where li { padding: 0.9rem 0; border-bottom: 1px solid var(--line); font-family: var(--serif); font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); line-height: 1.15; color: var(--ink); }
