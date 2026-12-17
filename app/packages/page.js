@@ -23,26 +23,24 @@ export const metadata = {
   },
 };
 
-// One whole-car photo per size, everyday and luxury mixed: a Mini for cars, the 2-row Audi Q8 for
-// midsize, the 3-row Defender 130 for large. All three are 4:3, so they stack in one 4:3 frame
-// with nothing cropped.
-const SIZE_PHOTO = { sedan: 'mini-exterior-01', midsize: 'audi-exterior-01', large: 'defender-exterior-01' };
-const OPEN_SIZES = '(min-width: 1024px) 40rem, 330px';
-const PHOTO_SIZES = '(min-width: 960px) 36rem, 330px';
+// Whole-car photos with nothing else in frame (the Traverse is the homepage hero, and a pickup sits behind it): the Mini opens, the S-Class closes.
+const HERO_PHOTO = 'mini-exterior-01';
+const CLOSE_PHOTO = 'mercedes-exterior-03';
+const PHOTO_SIZES = '(min-width: 960px) 42rem, 330px';
+const CLOSE_SIZES = '(min-width: 960px) 36rem, 330px';
 
 export default async function PackagesPage() {
   const catalog = await getCatalog();
-  const slides = Object.fromEntries(
-    Object.entries(SIZE_PHOTO).map(([id, n]) => [id, { img: photo(n, OPEN_SIZES), car: carName(n) }]));
   return (
     <>
       {/* Scripts off: every entrance in its finished state. */}
       <noscript>
-        <style>{`.pk-title>span,.pk-lede,.pk-pick,.pk-figure,.photo,.photo img,[data-parallax]{opacity:1!important;transform:none!important;clip-path:none!important}.pk-stage img:not(.is-on){opacity:0!important}.pk-title>span{filter:none!important}`}</style>
+        <style>{`.hero-frame,.hero-title span,.hero-title em,.hero-aside>*,.picker-wrap,.pk-book,.rule,.photo,.photo img,[data-parallax]{opacity:1!important;transform:none!important;clip-path:none!important}.hero-title span{filter:none!important}`}</style>
       </noscript>
-      <PackagesClient catalog={catalog} slides={slides}
+      <PackagesClient catalog={catalog}
+                      hero={{ img: photo(HERO_PHOTO, '100vw'), car: carName(HERO_PHOTO) }}
                       inside={photo('mercedes-interior-01', PHOTO_SIZES)}
-                      close={photo('traverse-exterior-01', PHOTO_SIZES)} />
+                      close={photo(CLOSE_PHOTO, CLOSE_SIZES)} />
     </>
   );
 }

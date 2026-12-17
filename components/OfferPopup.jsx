@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { OFFER, getClaim, markSeen, offerOn, setClaim, shouldAutoOpen, welcomeOn } from '@/lib/offer';
 import { getAttribution } from '@/lib/track';
-import { IconCheck, IconX } from '@/components/Icons';
+import { IconCheck, IconWarning, IconX } from '@/components/Icons';
 import Wheel from '@/components/Wheel';
 
 export default function OfferPopup({ offer, photo }) {
@@ -82,7 +82,9 @@ export default function OfferPopup({ offer, photo }) {
   async function submit(e) {
     e.preventDefault();
     setError('');
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return setError('Enter a valid email address.');
+    // the checks the browser did (required, email format), with a message that says how to fix it
+    if (!email.trim()) return setError('Enter your email address, like name@example.com.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()) || input.current?.validity.typeMismatch) return setError('Enter a full email address, like name@example.com.');
     setState('sending');
     try {
       const res = await fetch('/api/subscribe', {
@@ -112,56 +114,56 @@ export default function OfferPopup({ offer, photo }) {
           </div>
         )}
         <div className="relative p-6 sm:p-9">
-          <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="absolute right-3 top-3 h-11 w-11 grid place-items-center text-ink-2 hover:text-ink hover:bg-mist transition-colors">
+          <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="absolute right-3 top-3 h-11 w-11 grid place-items-center text-fg-2 hover:text-fg hover:bg-surface-2 transition-colors">
             <IconX size={20} />
           </button>
 
           {season ? (
             state === 'done' ? (
               <div className="rise pt-2">
-                <span className="h-12 w-12 grid place-items-center rounded-full bg-gulf text-on-gulf"><IconCheck size={24} weight="bold" /></span>
+                <span className="h-12 w-12 grid place-items-center rounded-full bg-accent text-on-accent"><IconCheck size={24} weight="bold" /></span>
                 <h2 id="offer-title" className="text-3xl mt-5">Sent. Check your inbox.</h2>
-                <p className="mt-3 text-ink-2">The {offer.pct}% comes off by itself when you pick a plan at booking. No code to enter. Book your first detail by {offer.ends}.</p>
+                <p className="mt-3 text-fg-2">The {offer.pct}% comes off by itself when you pick a plan at booking. No code to enter. Book your first detail by {offer.ends}.</p>
                 <Link href={offer.href} onClick={() => setOpen(false)} className="btn btn-primary btn-block mt-6">{offer.popup.button}</Link>
               </div>
             ) : (
-              <form onSubmit={submit} className="pt-2">
+              <form onSubmit={submit} noValidate className="pt-2">
                 <h2 id="offer-title" className="text-3xl sm:text-4xl">{offer.headline}</h2>
-                {offer.popup.body && <p className="mt-3 text-ink-2">{offer.popup.body}</p>}
+                {offer.popup.body && <p className="mt-3 text-fg-2">{offer.popup.body}</p>}
                 <Link href={offer.href} onClick={() => setOpen(false)} className="btn btn-primary btn-block mt-6">{offer.popup.button}</Link>
                 <label htmlFor="offer-email" className="label mt-6">Not ready yet? We will email you the details.</label>
                 <div className="flex gap-2">
-                  <input ref={input} id="offer-email" type="email" inputMode="email" autoComplete="email" className="field" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <input ref={input} id="offer-email" type="email" inputMode="email" autoComplete="email" className="field" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required aria-invalid={error ? true : undefined} aria-describedby={error ? 'offer-error' : undefined} />
                   <button type="submit" disabled={state === 'sending'} className="btn shrink-0">
                     {state === 'sending' ? <Wheel size={18} /> : 'Email me'}
                   </button>
                 </div>
-                {error && <p role="alert" className="form-error mt-2">{error}</p>}
-                <button type="button" onClick={() => setOpen(false)} className="mt-3 w-full text-center text-sm text-ink-2 hover:text-ink py-2">No thanks</button>
+                {error && <p id="offer-error" role="alert" className="form-error mt-2 flex items-start gap-2"><IconWarning size={18} weight="bold" aria-hidden className="mt-0.5 shrink-0" />{error}</p>}
+                <button type="button" onClick={() => setOpen(false)} className="mt-2 w-full min-h-11 text-center text-sm text-fg-2 hover:text-fg py-2">No thanks</button>
               </form>
             )
           ) : state === 'done' ? (
             <div className="rise pt-2">
-              <span className="h-12 w-12 grid place-items-center rounded-full bg-gulf text-on-gulf"><IconCheck size={24} weight="bold" /></span>
+              <span className="h-12 w-12 grid place-items-center rounded-full bg-accent text-on-accent"><IconCheck size={24} weight="bold" /></span>
               <h2 id="offer-title" className="text-3xl mt-5">You are in.</h2>
-              <p className="mt-3 text-ink-2">Your {OFFER.pct}% off is saved and applies automatically when you book. We also emailed you the code.</p>
-              <p className="mt-5 inline-flex items-center gap-3 border border-dashed border-ink-2 px-4 py-2.5">
-                <span className="text-sm text-ink-2">Code</span>
-                <span className="text-xl font-bold wide text-ink tracking-wide">{OFFER.code}</span>
+              <p className="mt-3 text-fg-2">Your {OFFER.pct}% off is saved and applies automatically when you book. We also emailed you the code.</p>
+              <p className="mt-5 inline-flex items-center gap-3 border border-dashed border-line-strong px-4 py-2.5">
+                <span className="text-sm text-fg-2">Code</span>
+                <span className="text-xl font-bold wide text-fg tracking-wide">{OFFER.code}</span>
               </p>
               <Link href="/booking" onClick={() => setOpen(false)} className="btn btn-primary btn-block mt-6">Book with {OFFER.pct}% off</Link>
             </div>
           ) : (
-            <form onSubmit={submit} className="pt-2">
+            <form onSubmit={submit} noValidate className="pt-2">
               <h2 id="offer-title" className="text-3xl sm:text-4xl">Get {OFFER.pct}% off your first detail</h2>
-              <p className="mt-3 text-ink-2">Join our email list and we will send your code right now. A few emails a year, mostly seasonal openings. Unsubscribe any time.</p>
+              <p className="mt-3 text-fg-2">Join our email list and we will send your code right now. A few emails a year, mostly seasonal openings. Unsubscribe any time.</p>
               <label htmlFor="offer-email" className="label mt-6">Email</label>
-              <input ref={input} id="offer-email" type="email" inputMode="email" autoComplete="email" className="field" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-              {error && <p role="alert" className="form-error mt-2">{error}</p>}
+              <input ref={input} id="offer-email" type="email" inputMode="email" autoComplete="email" className="field" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required aria-invalid={error ? true : undefined} aria-describedby={error ? 'offer-error' : undefined} />
+              {error && <p id="offer-error" role="alert" className="form-error mt-2 flex items-start gap-2"><IconWarning size={18} weight="bold" aria-hidden className="mt-0.5 shrink-0" />{error}</p>}
               <button type="submit" disabled={state === 'sending'} className="btn btn-primary btn-block mt-4">
                 {state === 'sending' ? <><Wheel size={18} /> Sending your code…</> : `Get my ${OFFER.pct}% off`}
               </button>
-              <button type="button" onClick={() => setOpen(false)} className="mt-3 w-full text-center text-sm text-ink-2 hover:text-ink py-2">No thanks</button>
+              <button type="button" onClick={() => setOpen(false)} className="mt-2 w-full min-h-11 text-center text-sm text-fg-2 hover:text-fg py-2">No thanks</button>
             </form>
           )}
         </div>

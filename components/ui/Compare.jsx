@@ -3,7 +3,8 @@
 /* Real before/after pairs from client interiors (manifest `pair` ids), one slider; the visitor
    switches pairs. react-compare-slider does drag, touch and arrow keys. The first time the slider
    comes into view it wipes once from dirty to clean and settles in the middle; touching it stops
-   the wipe. Reduced motion: no wipe. Phones read heading → slider → pair list. The photos load 300px
+   the wipe. Reduced motion: no wipe. Phones read heading → slider → pair list. The picked pair is
+   the blue; Before/After are wide-tracked caps tags on the photo. The photos load 300px
    before the slider scrolls into view (not at page load); a <noscript> copy covers scripts off. */
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, useInView, useReducedMotion } from 'motion/react';
@@ -11,8 +12,9 @@ import { ReactCompareSlider, ReactCompareSliderHandle, ReactCompareSliderImage, 
 
 const EASE = [0.22, 1, 0.36, 1];
 const SIZES = '(min-width: 960px) 32rem, calc(100vw - 2.5rem)';
-const BUTTON = { backdropFilter: 'none', WebkitBackdropFilter: 'none', background: 'rgb(11 52 58 / 0.72)', border: '2px solid #f7fbfb', boxShadow: '0 4px 14px rgb(0 0 0 / 0.3)' };
-const LINES = { width: 2, boxShadow: '0 0 6px rgb(0 0 0 / 0.35)' };
+// the handle in the site tokens: a black disc with an off-white ring on an off-white line
+const BUTTON = { backdropFilter: 'none', WebkitBackdropFilter: 'none', background: 'var(--shade)', border: '2px solid var(--fg)', color: 'var(--fg)', boxShadow: 'var(--shadow-handle)' };
+const LINES = { width: 2, background: 'var(--fg)', boxShadow: 'var(--shadow-handle)' };
 
 // Lives inside the slider's context so it can drive the position for the one-time intro.
 function IntroHandle({ play, stopRef }) {
@@ -27,11 +29,22 @@ function IntroHandle({ play, stopRef }) {
     stopRef.current = () => ctrl.stop();
     return () => ctrl.stop();
   }, [play]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the library handles arrows only: Home and End jump to the ends
+  useEffect(() => {
+    const on = (e) => {
+      if (e.target.getAttribute?.('role') !== 'slider' || (e.key !== 'Home' && e.key !== 'End')) return;
+      e.preventDefault();
+      setPosition(e.key === 'Home' ? 0 : 100);
+    };
+    document.addEventListener('keydown', on);
+    return () => document.removeEventListener('keydown', on);
+  }, [setPosition]);
   return <ReactCompareSliderHandle buttonStyle={BUTTON} linesStyle={LINES} />;
 }
 
 export default function Compare({ pairs, children }) {
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(0); // the pair picked (the blue button)
+  const [shown, setShown] = useState(0); // the pair on screen: follows `i` once its photos have loaded
   const reduce = useReducedMotion();
   // The slider's inline styles differ between server and client (hydration warning), so the
   // server sends an empty frame (plus the "after" photo in <noscript>) and the slider mounts once
@@ -43,8 +56,34 @@ export default function Compare({ pairs, children }) {
   const near = useInView(stage, { once: true, margin: '300px 0px' });
   const [introDone, setIntroDone] = useState(false);
   const stopRef = useRef(() => {});
-  const p = pairs[i];
-  const play = ready && seen && !reduce && !introDone && i === 0;
+  const p = pairs[shown];
+  const play = ready && seen && !reduce && !introDone && shown === 0;
+
+  // Fetch a pair's two photos (same srcset and sizes as the slider, so the browser reuses them).
+  const done = useRef(new Map());
+  const load = (x) => {
+    if (!done.current.has(x.id)) {
+      done.current.set(x.id, Promise.all([x.before, x.after].map((ph) => new Promise((res) => {
+        const im = new Image();
+        im.sizes = SIZES; im.srcset = ph.srcSet || ''; im.src = ph.src;
+        im.onload = im.onerror = res;
+      }))));
+    }
+    return done.current.get(x.id);
+  };
+  useEffect(() => { if (near) pairs.forEach(load); }, [near]); // eslint-disable-line react-hooks/exhaustive-deps
+  const want = useRef(0);
+  const pick = (n) => {
+    setIntroDone(true); setI(n); want.current = n;
+    load(pairs[n]).then(() => { if (want.current === n) setShown(n); }); // the old pair stays until the new one is ready
+  };
+
+  // The library names its slider "Click and drag or focus and use arrow keys…" and has no prop for
+  // it, so the plain name is set on the element once it mounts (and when the pair changes).
+  useEffect(() => {
+    // every slider in the stage: the outgoing pair is still mounted while it fades
+    stage.current?.querySelectorAll('[role="slider"]').forEach((el) => el.setAttribute('aria-label', `Before and after, ${p.label}`));
+  }, [ready, near, shown, p.label]);
 
   return (
     <div className="cmp-grid">
@@ -53,7 +92,7 @@ export default function Compare({ pairs, children }) {
       <ul className="cmp-pairs" aria-label="Before and after pairs">
         {pairs.map((x, n) => (
           <li key={x.id}>
-            <button type="button" className="cmp-pair" aria-pressed={n === i} onClick={() => { setIntroDone(true); setI(n); }}>
+            <button type="button" className="cmp-pair" aria-pressed={n === i} onClick={() => pick(n)}>
               {x.label}
             </button>
           </li>
@@ -63,8 +102,8 @@ export default function Compare({ pairs, children }) {
       <div ref={stage} className="cmp-stage" onPointerDown={() => { stopRef.current(); setIntroDone(true); }}>
         <AnimatePresence initial={false} mode="popLayout">
           <motion.div key={p.id} className="cmp" style={{ aspectRatio: '3 / 4' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
-            <span className="cmp-tag" style={{ left: '0.875rem' }}>Before</span>
-            <span className="cmp-tag" style={{ right: '0.875rem' }}>After</span>
+            <span className="photo-tag caps" style={{ left: '0.875rem' }}>Before</span>
+            <span className="photo-tag caps" style={{ right: '0.875rem' }}>After</span>
             {ready && near ? (
               <ReactCompareSlider
                 style={{ aspectRatio: '3 / 4', width: '100%', height: '100%' }}

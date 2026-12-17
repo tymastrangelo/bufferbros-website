@@ -1,91 +1,108 @@
 /* /packages (The Detail): page-only pieces, on the design system's tokens (docs/design-system.md).
-   Shared pieces (.section, .split, .photo, .includes, .offer-note, .close-*) live in app/globals.css.
-   Every class here starts with pk- (this file stays loaded after navigating away). */
+   The opening reuses the homepage hero's structure (.hero, .hero-media, .hero-body, .picker, .rule from
+   globals.css); everything here starts with pk- (this file stays loaded after navigating away). */
 @layer components {
-  /* opening. Phones: title, lede, photo, sizes. From 1024: title across; lede and sizes on the left,
-     the photo on the right, its top level with the lede. */
-  .pk-open-grid {
-    display: grid; row-gap: 1.5rem;
-    grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "lede" "figure" "pick";
-  }
-  .pk-open-grid > * { min-width: 0; }
-  .pk-title { grid-area: title; }
-  .pk-lede { grid-area: lede; }
-  .pk-figure { grid-area: figure; margin: 0; }
-  .pk-pick { grid-area: pick; }
-  .pk-figure figcaption, .pk-fig figcaption { margin-top: 0.625rem; }
-  .pk-fig { margin: 0; }
-  /* the three size photos stack in one frame and crossfade */
-  .pk-stage img { position: absolute; inset: 0; opacity: 0; transition: opacity 700ms var(--ease); }
-  .pk-stage img.is-on { opacity: 1; }
+  /* opening: the hero's grid, with this page's own copy block size. --pk-t is the .display size. */
+  .hero.pk-hero { --pk-t: clamp(2.75rem, 1.4rem + 4.6vw, 5.5rem); }
+  .pk-hero .hero-body { grid-template-areas: "title" "aside" "picker" "book"; }
   @media (min-width: 1024px) {
-    .pk-open-grid {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-rows: auto auto 1fr;
-      grid-template-areas: "title title" "lede figure" "pick figure";
-      column-gap: clamp(3rem, 5vw, 5rem); row-gap: 0; align-items: start;
-    }
-    .pk-title { margin-bottom: 2.25rem; }
-    .pk-pick { margin-top: 2rem; }
+    /* two title lines + rule + gap + the price bar (taller than the homepage's) + margin */
+    .hero.pk-hero { --lift: calc(var(--pk-t) * 2.06 + 19rem); }
+    .pk-hero .hero-body { grid-template-columns: minmax(0, 1fr) minmax(0, 25rem); grid-template-areas: "title aside" "picker picker" "book book"; }
+    .pk-hero .hero-aside .lede { font-size: 1.125rem; }
   }
+  .pk-hero .hero-aside .lede { color: var(--fg); opacity: 0.88; }
 
-  /* sizes: one connected panel of toggle rows; the picked row turns ink (as the homepage picker) */
-  .pk-sizes { display: grid; background: var(--white); border: 1px solid var(--line); }
-  .pk-size {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0.25rem 1rem;
-    min-height: 4.5rem; padding: 0.875rem 1.25rem; text-align: left; cursor: pointer;
-    background: var(--white); color: var(--ink);
+  /* the three sizes: the price is the focal point. Phones: three stacked rows; from 768 one bar. */
+  .pk-seg {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.25rem 1rem;
+    min-height: 4.75rem; padding: 0.875rem 1.25rem; text-align: left; cursor: pointer;
+    border-top: 1px solid var(--line); background: var(--surface); color: var(--fg);
     transition: background-color 200ms var(--ease), color 200ms var(--ease);
   }
-  .pk-size + .pk-size { border-top: 1px solid var(--line); }
-  .pk-size:hover { background: var(--mist); }
-  .pk-size:focus-visible { outline-offset: -4px; }
-  .pk-size-name { font-weight: 600; line-height: 1.3; }
-  .pk-size-price { font-family: var(--serif); font-size: 1.75rem; font-weight: 500; line-height: 1; }
-  .pk-size-note, .pk-size-time { font-size: 0.875rem; line-height: 1.35; color: var(--ink-2); transition: color 200ms var(--ease); }
-  .pk-size-time { text-align: right; white-space: nowrap; }
-  .pk-size[aria-pressed="true"] { background: var(--ink); color: var(--salt); }
-  .pk-size[aria-pressed="true"] :is(.pk-size-note, .pk-size-time) { color: var(--on-gulf-2); }
-  .pk-size[aria-pressed="true"]:focus-visible { outline-color: var(--bronze-lt); }
-  .pk-sizes-compact .pk-size { min-height: 3.5rem; align-items: center; padding-block: 0.625rem; }
-  .pk-sizes-compact .pk-size-price { font-size: 1.5rem; }
+  .pk-seg:hover { background: var(--surface-2); }
+  .pk-seg-name { display: flex; align-items: center; gap: 0.625rem; font-weight: 600; line-height: 1.3; }
+  .pk-seg-note, .pk-seg-time { font-size: 0.875rem; line-height: 1.35; color: var(--fg-2); transition: color 200ms var(--ease); }
+  .pk-seg-note { grid-column: 1; padding-left: 1.875rem; }
+  .pk-seg-time { grid-column: 1; padding-left: 1.875rem; }
+  .pk-seg-price { grid-row: 1 / span 3; grid-column: 2; font: 500 2.25rem/1 var(--serif); font-variant-numeric: lining-nums; }
+  /* the mark: an empty ring, a ring with a blue check when picked (a shape, not only a colour) */
+  .pk-tick {
+    display: grid; place-items: center; flex-shrink: 0; width: 1.25rem; height: 1.25rem; border-radius: 50%;
+    border: 1.5px solid var(--line-strong); color: transparent;
+    transition: background-color 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease);
+  }
+  .pk-seg[aria-pressed="true"] { background: var(--surface-2); box-shadow: inset 0 0 0 2px var(--accent); }
+  .pk-seg[aria-pressed="true"] .pk-seg-name { font-weight: 700; }
+  .pk-seg[aria-pressed="true"] .pk-tick { border-color: var(--accent-lt); color: var(--accent-lt); }
+  .pk-seg[aria-pressed="true"]:focus-visible { outline-color: var(--fg); outline-offset: -4px; }
+  .pk-seg:focus-visible { outline-offset: -4px; }
+  @media (min-width: 768px) {
+    /* one bar, each size stacked: name, the price large, then what it covers; nothing squeezed side by side */
+    .pk-hero .segs .pk-seg { grid-template-columns: minmax(0, 1fr) auto; align-content: start; border-top: 0; min-height: 8rem; padding: 1.125rem 1.5rem; gap: 0.25rem 0.75rem; }
+    .pk-hero .segs .pk-seg + .pk-seg { border-left: 1px solid var(--line); }
+    .pk-hero .pk-seg-name { grid-column: 1 / -1; grid-row: 1; }
+    .pk-hero .pk-seg-price { grid-column: 1; grid-row: 2; padding-left: 1.875rem; font-size: 2.5rem; }
+    .pk-hero .pk-seg-time { grid-column: 2; grid-row: 2; align-self: end; padding: 0 0 0.25rem; text-align: right; white-space: nowrap; }
+    .pk-hero .pk-seg-note { grid-column: 1 / -1; grid-row: 3; }
+  }
 
-  .pk-book { display: grid; gap: 0.875rem; margin-top: 1.25rem; }
-  .pk-book .small { max-width: 22rem; }
+  .pk-book { grid-area: book; display: grid; gap: 0.875rem; }
   @media (min-width: 640px) { .pk-book { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 1.5rem; } }
+  .pk-book .small { max-width: 26rem; }
 
-  /* extras: a price list, two columns from 960 */
-  .pk-extras { list-style: none; margin: 2.5rem 0 0; padding: 0; display: grid; border-top: 1px solid var(--line-strong); }
-  @media (min-width: 960px) { .pk-extras { grid-template-columns: 1fr 1fr; column-gap: clamp(3rem, 6vw, 6rem); } }
-  .pk-extra { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 0.25rem 2rem; padding: 1.25rem 0; border-bottom: 1px solid var(--line); }
-  .pk-extra h3 { font: 600 1.0625rem/1.4 var(--sans); letter-spacing: 0; color: var(--ink); }
-  .pk-x-note { margin-top: 0.25rem; font-size: 0.9375rem; line-height: 1.5; color: var(--ink-2); }
-  .pk-x-price { margin: 0; font-weight: 600; color: var(--ink); line-height: 1.4; }
-  .pk-x-sizes { display: grid; grid-template-columns: auto auto; gap: 0.125rem 1.25rem; margin: 0; line-height: 1.4; }
-  .pk-x-sizes div { display: contents; }
-  .pk-x-sizes dt { font-size: 0.9375rem; color: var(--ink-2); }
-  .pk-x-sizes dd { margin: 0; text-align: right; font-weight: 600; color: var(--ink); }
+  /* what every detail includes: one column beside the large photo */
+  .pk-includes { grid-template-columns: 1fr !important; margin-top: 2rem; }
+  .pk-fig { margin: 0; }
+  .pk-fig figcaption { margin-top: 0.625rem; }
 
-  /* plans: the first-detail prices (same toggle rows) and the three schedules, one panel */
-  .pk-plan { background: var(--white); border: 1px solid var(--line); }
-  .pk-plan .pk-sizes { border-inline: 0; }
-  .pk-plan-label { padding: 0.875rem 1.25rem 0.625rem; font: 600 0.9375rem/1.3 var(--sans); letter-spacing: 0; color: var(--ink); }
-  .pk-plan .pk-sizes + .pk-plan-label { padding-top: 1.25rem; }
+  /* extras: one tight table. Wide: name | note | three size columns, with a header. Narrow: name,
+     note, then the prices in a row under them. Rows keep their height with long notes. */
+  .pk-xt { margin: 2.5rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line-strong); }
+  .pk-xrow { display: grid; gap: 0.5rem 1.5rem; padding: 1.125rem 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+  .pk-xname { font: 600 1.0625rem/1.4 var(--sans); letter-spacing: 0; color: var(--fg); }
+  .pk-xnote { margin: 0; font-size: 0.9375rem; line-height: 1.5; color: var(--fg-2); }
+  .pk-xprices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0.25rem 0 0; max-width: 20rem; }
+  .pk-xprices > div { display: grid; gap: 0.125rem; }
+  .pk-xprices dt { font-size: 0.875rem; line-height: 1.3; color: var(--fg-2); }
+  .pk-xprices dd { margin: 0; font-weight: 600; color: var(--fg); }
+  .pk-xflat { grid-column: 1 / -1; margin: 0.25rem 0 0; font-weight: 600; color: var(--fg); }
+  .pk-xhead { display: none; }
+  @media (min-width: 960px) {
+    .pk-xhead, .pk-xrow { grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr) 16.5rem; column-gap: 2rem; }
+    .pk-xhead { display: grid; margin: 2.5rem 0 0.75rem; font: 600 0.9375rem/1.3 var(--sans); color: var(--fg-2); }
+    .pk-xhead + .pk-xt { margin-top: 0; border-top-color: var(--line-strong); }
+    .pk-xhead > span:last-child { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; text-align: right; }
+    .pk-xprices { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: none; margin: 0; text-align: right; }
+    .pk-xprices dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    /* one price for every size: right-aligned like the per-size prices, on the Midsize column
+       (the group is three equal columns and two 0.5rem gaps; the padding is one column plus a gap) */
+    .pk-xflat { grid-column: auto; margin: 0; text-align: right; padding-right: calc((100% - 1rem) / 3 + 0.5rem); }
+    .pk-xrow > :last-child { grid-column: 3; }
+  }
+
+  /* plans: the first-detail prices (the same size rows) and the three schedules, one panel */
+  .pk-plan { background: var(--surface); border: 1px solid var(--line); }
+  .pk-plan-label { padding: 0.875rem 1.25rem 0.625rem; font: 600 0.9375rem/1.3 var(--sans); letter-spacing: 0; color: var(--fg); }
+  .pk-plan .pk-plan-sizes + .pk-plan-label { padding-top: 1.25rem; border-top: 1px solid var(--line); }
+  .pk-plan-sizes { display: grid; }
+  .pk-plan .pk-seg { min-height: 3.5rem; padding-block: 0.625rem; }
+  .pk-plan .pk-seg-price { font-size: 1.5rem; grid-row: 1; }
   .pk-cadence { list-style: none; margin: 0; padding: 0; }
   .pk-cad {
     display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 1rem;
-    min-height: 3.5rem; padding: 0.5rem 1.25rem; border-top: 1px solid var(--line); color: var(--ink);
+    min-height: 3.5rem; padding: 0.5rem 1.25rem; border-top: 1px solid var(--line); color: var(--fg);
     transition: background-color 200ms var(--ease);
   }
-  .pk-cad:hover { background: var(--mist); }
+  .pk-cad:hover { background: var(--surface-2); }
   .pk-cad:focus-visible { outline-offset: -4px; }
   .pk-cad-name { font-weight: 600; }
-  .pk-cad-note { font-size: 0.9375rem; color: var(--ink-2); }
-  .pk-cad svg { color: var(--bronze); transition: transform 200ms var(--ease); }
+  .pk-cad-note { font-size: 0.9375rem; color: var(--fg-2); }
+  .pk-cad svg { color: var(--accent-lt); transition: transform 200ms var(--ease); }
   .pk-cad:hover svg { transform: translateX(3px); }
 
-  /* reduced motion: the entrance shows finished and still (Motion only drops the transforms) */
+  /* reduced motion: the entrance shows finished and still (Motion would keep the opacity fades) */
   @media (prefers-reduced-motion: reduce) {
-    .pk-figure { clip-path: none !important; }
-    .pk-title > span, .pk-lede, .pk-pick { opacity: 1 !important; transform: none !important; filter: none !important; }
+    .pk-hero :is(.hero-frame, .hero-aside > *, .picker-wrap, .pk-book, .rule) { opacity: 1 !important; transform: none !important; }
   }
 }

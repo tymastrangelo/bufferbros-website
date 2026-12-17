@@ -11,8 +11,9 @@ import { getCatalog } from '@/lib/catalog';
 import { photo } from '@/lib/photos';
 import './globals.css';
 
-// Ibarra Real Nova for headings, Hanken Grotesk for everything else (globals.css --serif / --sans).
-const serif = Ibarra_Real_Nova({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-ibarra', display: 'swap' });
+// Ibarra Real Nova for headings (roman, and the italic for the second line of the two-line headline
+// device), Hanken Grotesk for everything else (globals.css --serif / --sans).
+const serif = Ibarra_Real_Nova({ subsets: ['latin'], weight: ['400', '500', '600'], style: ['normal', 'italic'], variable: '--font-ibarra', display: 'swap' });
 const sans = Hanken_Grotesk({ subsets: ['latin'], variable: '--font-hanken', display: 'swap' });
 
 /* LocalBusiness structured data — feeds Google's local results and knowledge panel.
@@ -62,6 +63,9 @@ const jsonLd = (hours) => ({
 // it was built with until the next deploy.
 export const dynamic = 'force-dynamic';
 
+// The browser chrome matches the black page (keywords, so no colour value lives outside the tokens).
+export const viewport = { themeColor: 'black', colorScheme: 'dark' };
+
 export const metadata = {
   metadataBase: new URL('https://bufferbros.org'),
   title: {
@@ -76,6 +80,9 @@ export const metadata = {
   },
   twitter: { card: 'summary_large_image' },
 };
+
+// The copyright year in New York time, computed on the server and passed down (a client-side Date would differ on New Year's Eve).
+const newYorkYear = () => new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'America/New_York' }).format(new Date());
 
 export default async function RootLayout({ children }) {
   // The live offer from the dashboard (Marketing → Offers), already filled with the plan discount the booking page charges.
@@ -92,7 +99,7 @@ export default async function RootLayout({ children }) {
         <SeasonStrip offer={offer} />
         <Nav />
         <main><MotionRoot>{children}</MotionRoot></main>
-        <Footer hours={hours?.summary} />
+        <Footer hours={hours?.summary} year={newYorkYear()} />
         <ActionBar />
         <Attribution />
         <OfferPopup offer={offer} photo={photo('defender-exterior-03', '22rem')} />

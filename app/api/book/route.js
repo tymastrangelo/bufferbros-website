@@ -13,7 +13,19 @@ export async function POST(request) {
     name, email, phone, address,
     packageId, packageName, sizeId, sizeLabel,
     addons = [], date, startMin, durationMin, price = 0, notes = '', agreedTerms, attribution, offerCode,
+    bb_hp,
   } = body || {};
+
+  // Bot trap. `bb_hp` is a hidden field no person fills: answer like a success, do nothing, leave a trace.
+  // (The too-fast check lives in the client, which waits out the first 3 seconds; a server-side
+  // age check wrongly rejected fast returning customers.)
+  if (bb_hp) {
+    console.warn('book: honeypot', {
+      date, startMin,
+      nameLen: String(name ?? '').length, phoneLen: String(phone ?? '').length, emailLen: String(email ?? '').length,
+    });
+    return ok({ id: null, when: isValidDate(date) && Number.isInteger(startMin) ? fmtWhen(date, startMin) : '', emailResults: {} });
+  }
 
   if (!name || !email || !phone || !address) return bad('Missing contact details');
   if (!packageId || !sizeId) return bad('Missing package or vehicle size');

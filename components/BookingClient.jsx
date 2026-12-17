@@ -37,11 +37,21 @@ const prettyDate = (iso) => {
   const [y, m, d] = iso.split('-').map(Number);
   return `${WD[new Date(y, m - 1, d, 12).getDay()]}, ${MON[m - 1]} ${d}`;
 };
+const MIN_FORM_MS = 3000;
 const FRIEND = 'A friend or neighbor';
 const HEARD = ['Google', 'Instagram', 'Facebook', 'Nextdoor', 'A friend or neighbor', 'Saw the truck', 'Other'];
 
 // Display names as people say them (same as the homepage picker). The payload still sends size.label.
 const SKELETON = Array.from({ length: 10 }, (_, i) => i);
+
+// Add-ons that are either/or: a golf cart is one size or the other, never both (ids start with this).
+const EXCLUSIVE_PREFIX = 'golf-cart';
+const exclusive = (id) => id.startsWith(EXCLUSIVE_PREFIX);
+// Toggle an add-on; picking one of an either/or group drops the others. Also used to clean any list set from outside.
+const toggleAddon = (list, id) => (list.includes(id)
+  ? list.filter((x) => x !== id)
+  : [...(exclusive(id) ? list.filter((x) => !exclusive(x)) : list), id]);
+const oneOfGroup = (list) => list.filter((id, i) => !exclusive(id) || list.findLastIndex(exclusive) === i);
 
 // Error copy. `kind` says what each error is about, so it clears once that is fixed (see the effect below).
 const MSG = {
@@ -79,9 +89,9 @@ const bringIntoView = (id) => requestAnimationFrame(() => {
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
-function Step({ n, title, done, active, meta, children, id }) {
+function Step({ n, title, done, active, meta, children, id, error }) {
   return (
-    <section id={id} className="bk-step" data-active={active} aria-labelledby={`${id}-title`}>
+    <section id={id} className="bk-step" data-active={active} aria-labelledby={`${id}-title`} tabIndex={-1}>
       <div className="bk-step-head">
         <span className="bk-num" data-done={done} aria-hidden>
           {done ? <IconCheck size={15} weight="bold" /> : n}
@@ -90,6 +100,7 @@ function Step({ n, title, done, active, meta, children, id }) {
         {meta && <p className="bk-meta num">{meta}</p>}
       </div>
       {children}
+      <ErrorLine error={error} className="form-error bk-step-error" />
     </section>
   );
 }
@@ -106,10 +117,10 @@ function Check({ id, checked, onChange, name, note, price }) {
   );
 }
 
-function ErrorLine({ error }) {
+function ErrorLine({ error, className = 'bk-error', quiet = false }) {
   if (!error) return null;
   return (
-    <p role="alert" className="bk-error bk-in">
+    <p role={quiet ? undefined : 'alert'} className={`${className} bk-in`}>
       <IconWarning size={18} weight="bold" aria-hidden />
       <span>{error}</span>
     </p>
@@ -129,7 +140,8 @@ export default function BookingClient({ catalog: S, photo }) {
 
   const [sizeId, setSizeId] = useState(() => (S.sizes.some((s) => s.id === params.get('size')) ? params.get('size') : null));
   const [freq, setFreq] = useState(() => (FREQS.some((f) => f.id === params.get('freq')) ? params.get('freq') : 'onetime'));
-  const [addons, setAddons] = useState([]);
+  const [addonsRaw, setAddons] = useState([]);
+  const addons = useMemo(() => oneOfGroup(addonsRaw), [addonsRaw]);
   const [showAddons, setShowAddons] = useState(false);
   const [date, setDate] = useState(() => (/^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') ? params.get('date') : null));
   const prefillStart = useRef(params.get('start') != null ? Number(params.get('start')) : null);
@@ -145,6 +157,9 @@ export default function BookingClient({ catalog: S, photo }) {
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState(null);
   const [offer, setOffer] = useState(null); // welcome offer claimed via the email popup
+  const [trap, setTrap] = useState(''); // honeypot: a hidden field only a script fills (see /api/book)
+  const openedAt = useRef(null); // performance.now() when the form mounted: a submit under 3s after waits out the rest (bot trap)
+  useEffect(() => { openedAt.current = performance.now(); }, []);
   useEffect(() => {
     const sync = () => setOffer(welcomeOn(S.offer) ? getClaim() : null); // a live offer that pauses the welcome code: they never stack
     sync();
@@ -204,13 +219,12 @@ export default function BookingClient({ catalog: S, photo }) {
     const [y, m, d] = todayNY().split('-').map(Number);
     return Array.from({ length: 14 }, (_, i) => {
       const t = new Date(Date.UTC(y, m - 1, d + i, 12)); // calendar maths in UTC: no DST or local-clock drift
-      return { iso: t.toISOString().slice(0, 10), top: i === 0 ? 'Today' : WD[t.getUTCDay()], day: t.getUTCDate(), mon: MON[t.getUTCMonth()] };
+      return { iso: t.toISOString().slice(0, 10), top: i === 0 ? 'Today' : WD[t.getUTCDay()], wd: WD[t.getUTCDay()], day: t.getUTCDate(), mon: MON[t.getUTCMonth()] };
     });
   }, []);
 
   const scrollTo = (id) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   const detailsFilled = ['name', 'phone', 'email', 'address'].every((k) => contact[k].trim());
-  const ready = sizeId && date && startMin != null && detailsFilled && agreed;
   const fromPrice = Math.min(...S.sizes.map((s) => (S.detail.pricing[s.id] || {}).price || 0)); // display only, before a size is picked
   const priceText = sizeId ? (totals.price > 0 ? `${cur}${totals.price}` : 'Quoted on site') : `From ${cur}${isPlan ? firstVisitPrice(fromPrice) : fromPrice}`;
 
@@ -229,8 +243,11 @@ export default function BookingClient({ catalog: S, photo }) {
   }, [sizeId, date, startMin, detailsFilled, agreed, contact.email]);
 
   function fail(kind, msg, at, start = startMin) {
-    setError({ kind, msg, date, startMin: start, email: contact.email.trim() });
-    if (at) scrollTo(at);
+    setError({ kind, msg, at, date, startMin: start, email: contact.email.trim() });
+    if (at) {
+      scrollTo(at);
+      requestAnimationFrame(() => document.getElementById(at)?.focus({ preventScroll: true }));
+    }
   }
 
   async function submit(e) {
@@ -263,14 +280,18 @@ export default function BookingClient({ catalog: S, photo }) {
       agreedTerms: true,
       attribution: { ...(getAttribution() || {}), heard: heard === FRIEND && friend.trim() ? `${heard}: ${friend.trim().slice(0, 80)}` : heard },
       offerCode: offer && totals.discount > 0 ? offer.code : null,
+      bb_hp: trap,
     };
 
     setSubmitting(true);
     try {
+      // Bot trap: no person finishes the form in under 3 seconds. A fast returning customer just waits out the rest.
+      const wait = MIN_FORM_MS - (performance.now() - (openedAt.current ?? 0));
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       const res = await fetch('/api/book', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }).catch(() => null);
       const data = res && (await res.json().catch(() => null));
       if (data && data.ok) {
-        trackBooking({ value: totals.price || 0, id: data.id });
+        if (data.id) trackBooking({ value: totals.price || 0, id: data.id }); // no id = the honeypot's pretend success
         setConfirmed({ when: data.when, packageName });
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (res && res.status === 409) {
@@ -320,7 +341,8 @@ export default function BookingClient({ catalog: S, photo }) {
 
   const when = date && startMin != null ? `${prettyDate(date)} at ${fmtTime(startMin)}` : null;
   const laterDate = date && !dateChips.some((c) => c.iso === date);
-  const timesIdle = !sizeId || !date || slots === null || slots === 'loading';
+  const timesStatus = !sizeId ? MSG.size : !date ? MSG.time : null; // what the open times wait for
+  const timesLoading = slots === 'loading';
   const confirmLabel = submitting ? <><Wheel size={18} /> Booking…</> : 'Confirm booking';
 
   return (
@@ -330,9 +352,12 @@ export default function BookingClient({ catalog: S, photo }) {
           <BookingHead />
 
           <form onSubmit={submit} className="bk-grid">
+            {/* honeypot: off-screen, not display:none, so a bot that reads the markup fills it */}
+            <input type="text" name="bb_hp" className="bk-trap" tabIndex={-1} autoComplete="off" aria-hidden="true" data-1p-ignore data-lpignore="true"
+                   value={trap} onChange={(e) => setTrap(e.target.value)} />
             <div className="bk-steps min-w-0">
               {/* 1 · CAR */}
-              <Step n="1" id="step-car" title="Your car" done={!!sizeId} active={!sizeId}>
+              <Step n="1" id="step-car" title="Your car" error={error?.at === 'step-car' ? error.msg : null} done={!!sizeId} active={!sizeId}>
                 <div className="bk-sizes" role="radiogroup" aria-label="Vehicle size">
                   {S.sizes.map((s) => {
                     const p = (S.detail.pricing[s.id] || {}).price;
@@ -340,6 +365,7 @@ export default function BookingClient({ catalog: S, photo }) {
                       <label key={s.id} className="bk-size" onPointerDown={() => { pointerAt.current = Date.now(); }}>
                         <input type="radio" name="size" checked={s.id === sizeId}
                                onChange={() => { setSizeId(s.id); if (!date && Date.now() - pointerAt.current < 1500) bringIntoView('step-time'); }} />
+                        <span className="bk-mark" aria-hidden><IconCheck size={14} weight="bold" /></span>
                         <span className="bk-size-name">{sizeName(s)}</span>
                         <span className="bk-size-note">{s.note}</span>
                         <span className="bk-size-price">{cur}{isPlan ? firstVisitPrice(p) : p}</span>
@@ -354,6 +380,7 @@ export default function BookingClient({ catalog: S, photo }) {
                     {FREQS.map((f) => (
                       <label key={f.id} className="bk-opt">
                         <input type="radio" name="freq" checked={f.id === freq} onChange={() => setFreq(f.id)} />
+                        <span className="bk-mark" aria-hidden><IconCheck size={14} weight="bold" /></span>
                         {sentence(f.name)}
                       </label>
                     ))}
@@ -378,7 +405,7 @@ export default function BookingClient({ catalog: S, photo }) {
                           const on = addons.includes(a.id);
                           const p = addonQuote(a).price;
                           return (
-                            <Check key={a.id} checked={on} onChange={() => setAddons(on ? addons.filter((x) => x !== a.id) : [...addons, a.id])}
+                            <Check key={a.id} checked={on} onChange={() => setAddons(toggleAddon(addons, a.id))}
                                    name={addonName(a.name)} note={addonNote(a.note)} price={p > 0 ? `+${cur}${p}` : ''} />
                           );
                         })}
@@ -389,12 +416,12 @@ export default function BookingClient({ catalog: S, photo }) {
               </Step>
 
               {/* 2 · TIME */}
-              <Step n="2" id="step-time" title="Day and time" done={startMin != null} active={!!sizeId && startMin == null}
+              <Step n="2" id="step-time" title="Day and time" error={error?.at === 'step-time' ? error.msg : null} done={startMin != null} active={!!sizeId && startMin == null}
                     meta={sizeId && totals.minutes ? `About ${fmtDur(totals.minutes)}` : null}>
                 <div className="bk-days" role="group" aria-label="Day">
                   {dateChips.map((c) => (
-                    <button key={c.iso} type="button" className="bk-day" disabled={!sizeId} aria-pressed={date === c.iso}
-                            aria-label={`${c.top === 'Today' ? 'Today, ' : ''}${prettyDate(c.iso)}`} onClick={() => setDate(c.iso)}>
+                    <button key={c.iso} type="button" className="bk-day" aria-disabled={!sizeId || undefined} aria-pressed={date === c.iso}
+                            aria-label={`${c.top} ${c.day} ${c.mon}${c.top === 'Today' ? `, ${c.wd}` : ''}`} onClick={() => sizeId && setDate(c.iso)}>
                       <span className="bk-day-top">{c.top}</span>
                       <span className="bk-day-num">{c.day}</span>
                       <span className="bk-day-mon">{c.mon}</span>
@@ -415,9 +442,10 @@ export default function BookingClient({ catalog: S, photo }) {
                   {slots === 'loading' && <Wheel size={20} />}
                 </div>
                 <div className="bk-times-body" aria-live="polite">
-                  {timesIdle && (
+                  {timesStatus && <p className="bk-status bk-in">{timesStatus}</p>}
+                  {!timesStatus && timesLoading && (
                     <div className="bk-times" aria-hidden>
-                      {SKELETON.map((i) => <span key={i} className="bk-ph" data-loading={slots === 'loading'} />)}
+                      {SKELETON.map((i) => <span key={i} className="bk-ph" data-loading />)}
                     </div>
                   )}
                   {slots === 'error' && (
@@ -435,6 +463,7 @@ export default function BookingClient({ catalog: S, photo }) {
                       {slots.map((s) => (
                         <button key={s.min} type="button" className="bk-time" aria-pressed={startMin === s.min}
                                 onClick={() => { setStartMin(s.min); scrollTo('step-you'); }}>
+                          {startMin === s.min && <IconCheck size={14} weight="bold" aria-hidden />}
                           {s.label}
                         </button>
                       ))}
@@ -444,7 +473,7 @@ export default function BookingClient({ catalog: S, photo }) {
               </Step>
 
               {/* 3 · YOU */}
-              <Step n="3" id="step-you" title="Your details" done={detailsFilled && agreed} active={!!sizeId && startMin != null && !(detailsFilled && agreed)}>
+              <Step n="3" id="step-you" title="Your details" error={error?.at === 'step-you' ? error.msg : null} done={detailsFilled && agreed} active={!!sizeId && startMin != null && !(detailsFilled && agreed)}>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-5">
                   <div>
                     <label className="label" htmlFor="f-name">Name</label>
@@ -482,6 +511,7 @@ export default function BookingClient({ catalog: S, photo }) {
                   <div className="bk-chips" role="group" aria-labelledby="heard-label">
                     {HEARD.map((h) => (
                       <button key={h} type="button" className="bk-chip" onClick={() => setHeard(heard === h ? null : h)} aria-pressed={heard === h}>
+                        {heard === h && <IconCheck size={14} weight="bold" aria-hidden />}
                         {h}
                       </button>
                     ))}
@@ -527,7 +557,7 @@ export default function BookingClient({ catalog: S, photo }) {
               </div>
               <p className="bk-pay">Pay after the detail. Card, Zelle, Venmo or cash.</p>
               <ErrorLine error={error?.msg} />
-              <button type="submit" disabled={submitting} className={`btn btn-block bk-confirm ${ready ? 'btn-primary' : 'bk-wait'}`}>
+              <button type="submit" disabled={submitting} className="btn btn-primary btn-block bk-confirm">
                 {confirmLabel}
               </button>
             </aside>
@@ -537,13 +567,13 @@ export default function BookingClient({ catalog: S, photo }) {
 
       {/* PRICE BAR (phone) */}
       <div className="lg:hidden action-bar bk-bar">
-        <ErrorLine error={error?.msg} />
+        <ErrorLine error={error?.msg} quiet={!!error?.at} />
         <div className="bk-bar-row">
           <div className="leading-tight min-w-0">
             <p className="bk-bar-when truncate">{when || (isPlan ? 'First visit' : 'Total')}</p>
             <p className="bk-total truncate">{priceText}</p>
           </div>
-          <button type="button" disabled={submitting} onClick={submit} className={`btn shrink-0 ${ready ? 'btn-primary' : 'bk-wait'}`}>
+          <button type="button" disabled={submitting} onClick={submit} className="btn btn-primary shrink-0">
             {confirmLabel}
           </button>
         </div>

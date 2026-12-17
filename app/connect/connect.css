@@ -1,0 +1,3 @@
+/* /connect only: the link page people reach from Instagram. Big taps, the logo at size. */
+.cn-btn { min-height: 3.5rem; justify-content: flex-start; gap: 0.875rem; padding-inline: 1.25rem; }
+.cn-title { text-wrap: balance; }

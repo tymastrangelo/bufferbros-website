@@ -1,10 +1,12 @@
 'use client';
 
-/* Google reviews (lib/reviews.js, synced nightly by the dashboard) as one slow row of short cards
-   (react-fast-marquee). Short reviews show whole; long ones show one or two consecutive sentences,
-   word for word, with "…" where text was left out. Pauses on hover and while the row has keyboard
-   focus. Reduced motion: a still row you can scroll sideways. The moving copy is hidden from screen
-   readers; a plain list carries the same text. */
+/* Google reviews (lib/reviews.js, synced nightly by the dashboard) as a row of short cards. Short
+   reviews show whole; long ones show one or two consecutive sentences, word for word, with "…"
+   where text was left out. From 768px the row moves slowly (react-fast-marquee), fading out at the
+   container edges (a CSS mask, so it works on any band); it pauses on hover and while it has
+   keyboard focus. Phones and reduced motion get a still row that swipes one card at a time, so the
+   words hold still long enough to read. The visible cards are hidden from screen readers; a plain
+   list carries the same text. */
 import { useEffect, useState } from 'react';
 import Marquee from 'react-fast-marquee';
 import { useReducedMotion } from 'motion/react';
@@ -54,9 +56,15 @@ export default function Reviews({ reviews }) {
   const [focused, setFocused] = useState(false);
   // Server and first paint render the still row (the marquee renders nothing on the server);
   // the moving row takes over after hydration unless reduced motion is on.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  const moving = mounted && !reduce;
+  const [wide, setWide] = useState(false); // false on the server and first paint
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const on = () => setWide(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  const moving = wide && !reduce;
   return (
     <div className="rv-band">
       <ul className="sr-only">
@@ -70,8 +78,8 @@ export default function Reviews({ reviews }) {
         <div className="rv-row" tabIndex={0} role="group" aria-label="Review excerpts, moving. Focus here pauses them."
              onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
           <div aria-hidden>
-            {/* kept inside the page edges; the cards fade out at them instead of being cut */}
-            <Marquee speed={24} pauseOnHover play={!focused} gradient gradientColor="#e7f2ef" gradientWidth={48}>
+            {/* kept inside the page edges; the cards fade out at them (.rv-row mask) instead of being cut */}
+            <Marquee speed={24} pauseOnHover play={!focused} gradient={false}>
               {reviews.map((r, i) => <Card key={i} r={r} />)}
             </Marquee>
           </div>

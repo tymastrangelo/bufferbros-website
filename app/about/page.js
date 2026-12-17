@@ -3,6 +3,7 @@ import { BB } from '@/lib/site';
 import { getCatalog } from '@/lib/catalog';
 import { getReviews } from '@/lib/reviews';
 import Photo from '@/components/ui/Photo';
+import Reviews from '@/components/ui/Reviews';
 import TextEffect from '@/components/ui/TextEffect';
 import './about.css';
 import { OG } from '@/lib/meta';
@@ -27,40 +28,33 @@ const FACTS = [
   ['Business', 'Buffer Bros Mobile Detailing LLC, a registered Florida LLC.'],
 ];
 
-// Verbatim passages from real Google reviews. A quote only shows while it still appears word for
-// word in that author's live review.
-const QUOTES = [
-  ['Jim Heglund', 'Tyler and Gabe did a fantastic job on my old Jeep. It looked like new when they were done.'],
-  ['Steve Marchi', 'Unreal attention to detail from Gabe! We tasked him with an extremely dirty truck, filled with a years worth of dog hair, sand, and crumbs from a 2 year old.'],
-];
-
 export default async function AboutPage() {
   const [S, reviews] = await Promise.all([getCatalog(), getReviews()]);
-  const quotes = QUOTES.filter(([who, text]) => reviews.some((r) => r.author === who && r.body.includes(text)));
 
   return (
     <>
       <noscript>
-        <style>{`.ab-head h1>span,.ab-head .lede>span{opacity:1!important;transform:none!important;filter:none!important}`}</style>
+        <style>{`.ab-head h1 span,.ab-head .lede>span{opacity:1!important;transform:none!important;filter:none!important}`}</style>
       </noscript>
 
       <section className="section ab-head" aria-labelledby="ab-title">
-        <div className="container split items-start">
+        <div className="container split split-wide">
           <div>
-            <TextEffect as="h1" id="ab-title" className="display" delay={0.1}>Started in 2023</TextEffect>
-            <TextEffect as="p" className="lede mt-5" delay={0.5} stagger={0.03}>
+            <TextEffect as="h1" id="ab-title" className="display turn" delay={0.1}>{'Started\nin 2023'}</TextEffect>
+            <span className="rule" aria-hidden />
+            <TextEffect as="p" className="lede mt-6" delay={0.5} stagger={0.03}>
               Tyler and Gabe started Buffer Bros. We have grown into a crew, and we still come to you: your driveway, garage or condo lot in Marco Island and Naples.
             </TextEffect>
           </div>
           <figure className="ab-photo">
-            <Photo name="mercedes-exterior-01" priority sizes="(min-width: 960px) 36rem, 330px" />
+            <Photo name="mercedes-exterior-03" priority sizes="(min-width: 1536px) 39rem, (min-width: 1280px) 32rem, (min-width: 960px) 26rem, 330px" />
             <figcaption>Mercedes-Benz S-Class</figcaption>
           </figure>
         </div>
       </section>
 
-      <section className="section pt-0" aria-labelledby="ab-how">
-        <div className="container split items-start">
+      <section className="section section-raised" aria-labelledby="ab-how">
+        <div className="container split split-wide">
           {/* CREW PHOTO SLOT. When the owners have a photo of the crew, put it in public/work/ (a 2000px
               original plus a 1000px copy in public/work/sm/), add its entry to public/work/manifest.json
               (file, car: 'Buffer Bros crew', kind: 'crew', width, height, alt describing the people), and
@@ -68,7 +62,7 @@ export default async function AboutPage() {
               <Photo name="crew-01" scroll className="sticky" sizes="(min-width: 960px) 36rem, 330px" />
               and its figcaption with the names, left to right. */}
           <figure className="sticky">
-            <Photo name="defender-exterior-03" scroll sizes="(min-width: 960px) 36rem, 330px" />
+            <Photo name="defender-exterior-01" scroll sizes="(min-width: 960px) 30rem, 330px" />
             <figcaption>Land Rover Defender</figcaption>
           </figure>
           <div>
@@ -82,30 +76,21 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      <section className="section section-mist" aria-labelledby="ab-reviews">
+      <section className="section section-paper" aria-labelledby="ab-reviews">
+        <div className="container rv-head">
+          <h2 id="ab-reviews" className="h2">{S.google.rating} on Google</h2>
+          <a href={BB.reviews} target="_blank" rel="noopener noreferrer" className="link">Read all reviews on Google</a>
+        </div>
         <div className="container">
-          <div className="rv-head">
-            <h2 id="ab-reviews" className="h2">{S.google.rating} on Google</h2>
-            <a href={BB.reviews} target="_blank" rel="noopener noreferrer" className="link">Read all reviews on Google</a>
-          </div>
-          {quotes.length > 0 && (
-            <div className="ab-quotes">
-              {quotes.map(([who, text]) => (
-                <figure key={who} className="quote">
-                  <blockquote>&ldquo;{text}&rdquo;</blockquote>
-                  <figcaption>{who}, Google review</figcaption>
-                </figure>
-              ))}
-            </div>
-          )}
+          <Reviews reviews={reviews} />
         </div>
       </section>
 
-      <section className="section section-gulf" aria-labelledby="ab-close">
+      <section className="section" aria-labelledby="ab-close">
         <div className="container rv-head">
-          <h2 id="ab-close" className="h2">Pick a time.</h2>
+          <h2 id="ab-close" className="h2 close-title">Pick a time.</h2>
           <div className="close-actions" style={{ marginTop: 0 }}>
-            <Link href="/booking" className="btn btn-light">See open times</Link>
+            <Link href="/booking" className="btn btn-primary">See open times</Link>
             <a href={BB.phoneHref} className="link num">Call {BB.phone}</a>
           </div>
         </div>

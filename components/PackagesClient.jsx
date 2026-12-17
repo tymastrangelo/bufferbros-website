@@ -1,12 +1,11 @@
 'use client';
 
-/* The Detail (/packages). Opening: title across; under it the three sizes with live price and time
-   on the left, a whole-car photo of the picked size on the right (they crossfade). The picked size
-   follows through the page: the Book button, the plan panel and the closing link carry it into
-   /booking (?size, plus &freq for a plan). Then what every detail includes, the extras price list,
+/* The Detail (/packages). Opening: the homepage hero's structure (a full-bleed photo, the two-line
+   title with its rule, the lede, and the three sizes as one price bar). The picked size follows through
+   the page: the Book button, the plan panel and the closing link carry it into /booking (?size, plus
+   &freq for a plan). Then what every detail includes beside a large photo, the extras as one table,
    maintenance plans (first detail at the plan discount only; per-visit prices never show) and the
-   closing. Load sequence: title word by word, lede, photo rises behind a mask, sizes. Styles:
-   app/packages/packages.css; shared pieces: app/globals.css. */
+   closing band. Styles: app/packages/packages.css; shared pieces: app/globals.css. */
 import { useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
@@ -36,23 +35,26 @@ const rise = (delay) => ({
   transition: { duration: 0.8, delay, ease: EASE },
 });
 
-/* The sizes as one connected panel of toggle rows; the picked row turns ink. */
-function Sizes({ sizes, size, setSize, label, labelledby, compact = false }) {
+/* The sizes as toggle rows; the picked row gets a blue border and a check (the Book button stays the one blue fill). */
+function Sizes({ sizes, size, setSize, label, labelledby, compact = false, className = 'pk-plan-sizes' }) {
   return (
-    <div className={`pk-sizes${compact ? ' pk-sizes-compact' : ''}`} role="group" aria-label={label} aria-labelledby={labelledby}>
+    <div className={className} role="group" aria-label={label} aria-labelledby={labelledby}>
       {sizes.map((s) => (
-        <button key={s.id} type="button" className="pk-size" aria-pressed={s.id === size} onClick={() => setSize(s.id)}>
-          <span className="pk-size-name">{sizeName(s)}</span>
-          <span className="pk-size-price num">{s.shown}</span>
-          {!compact && <span className="pk-size-note">{s.note}</span>}
-          {!compact && <span className="pk-size-time num">{s.time}</span>}
+        <button key={s.id} type="button" className="pk-seg" aria-pressed={s.id === size} onClick={() => setSize(s.id)}>
+          <span className="pk-seg-name">
+            <span className="pk-tick" aria-hidden><IconCheck size={13} weight="bold" /></span>
+            {sizeName(s)}
+          </span>
+          {!compact && <span className="pk-seg-note">{s.note}</span>}
+          {!compact && <span className="pk-seg-time num">{s.time}</span>}
+          <span className="pk-seg-price num">{s.shown}</span>
         </button>
       ))}
     </div>
   );
 }
 
-export default function PackagesClient({ catalog: S, slides, inside, close }) {
+export default function PackagesClient({ catalog: S, hero, inside, close }) {
   const [size, setSize] = useState(S.sizes[0].id);
   const cur = S.currency;
   const disc = (S.plan && S.plan.firstVisitDiscountPct) || 10;
@@ -61,51 +63,59 @@ export default function PackagesClient({ catalog: S, slides, inside, close }) {
   const oneTime = S.sizes.map((s) => ({ ...s, shown: `${cur}${tier(s.id).price}`, time: hours(tier(s.id).minutes) }));
   const onPlan = S.sizes.map((s) => ({ ...s, shown: `${cur}${first(s.id)}` }));
   const ids = S.sizes.map((s) => s.id);
-  const frame = slides[ids[0]].img;
 
   return (
     <>
-      {/* OPENING */}
-      <section className="section pk-open" aria-labelledby="pk-title">
-        <div className="container pk-open-grid">
-          <TextEffect as="h1" id="pk-title" className="display pk-title" per="word" delay={0.15} stagger={0.09} duration={0.8}>
-            One detail. Done right.
-          </TextEffect>
-          <motion.p className="lede pk-lede" {...rise(0.6)}>
-            Every car gets the same complete detail, inside and out. The price changes with the size of the vehicle and nothing else.
-          </motion.p>
-          <motion.figure className="pk-figure"
-                         initial={{ clipPath: 'inset(100% 0% 0% 0%)' }}
-                         animate={{ clipPath: 'inset(0% 0% 0% 0%)' }}
-                         transition={{ duration: 1.1, delay: 0.35, ease: EASE }}>
-            <div className="photo pk-stage" style={{ aspectRatio: `${frame.width} / ${frame.height}` }}>
-              {ids.map((id, n) => (
-                <img key={id} {...slides[id].img} alt={id === size ? slides[id].img.alt : ''} aria-hidden={id !== size}
-                     className={id === size ? 'is-on' : undefined} decoding="async"
-                     loading={n === 0 ? 'eager' : 'lazy'} fetchPriority={n === 0 ? 'high' : 'low'} />
-              ))}
+      {/* OPENING: the homepage hero's structure; the price bar is the focal point */}
+      <section className="hero pk-hero" aria-labelledby="pk-title">
+        <div className="hero-media">
+          <motion.div className="hero-frame" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.2, ease: EASE }}>
+            {/* React does not preload an <img> inside <picture>: one link per source, same media and srcset */}
+            <link rel="preload" as="image" fetchPriority="high" media="(max-width: 767px)" href={hero.img.src} />
+            <link rel="preload" as="image" fetchPriority="high" media="(min-width: 768px)" imageSrcSet={hero.img.srcSet} imageSizes="100vw" />
+            <picture>
+              <source media="(max-width: 767px)" srcSet={hero.img.src} />
+              <img {...hero.img} sizes="100vw" className="hero-slide" style={{ objectPosition: '50% 62%' }} decoding="async" fetchPriority="high" />
+            </picture>
+          </motion.div>
+          <div className="container hero-cap" aria-hidden><span className="caps">{hero.car}</span></div>
+        </div>
+        <div className="container hero-body">
+          <div className="hero-title">
+            <TextEffect as="h1" id="pk-title" className="display" per="word" delay={0.3} stagger={0.09} duration={0.8}>
+              {'One detail.\nDone right.'}
+            </TextEffect>
+            <motion.span className="rule" aria-hidden initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.9, delay: 0.8, ease: EASE }} />
+          </div>
+          <div className="hero-aside">
+            <motion.p className="lede" {...rise(0.8)}>
+              Every car gets the same complete detail, inside and out. The price changes with the size of the vehicle and nothing else.
+            </motion.p>
+          </div>
+          <motion.div className="picker-wrap" {...rise(1)}>
+            <div className="picker">
+              <div className="picker-row">
+                <p className="picker-label" id="pk-veh">Your vehicle</p>
+                <Sizes className="segs" sizes={oneTime} size={size} setSize={setSize} labelledby="pk-veh" />
+              </div>
             </div>
-            <figcaption>{slides[size].car}, finished</figcaption>
-          </motion.figure>
-          <motion.div className="pk-pick" {...rise(0.8)}>
-            <Sizes sizes={oneTime} size={size} setSize={setSize} label="Vehicle size" />
-            <div className="pk-book">
-              <Link href={`/booking?size=${size}`} className="btn btn-primary">Book a {cur}{tier(size).price} detail</Link>
-              <p className="small">Nothing is charged at booking. You pay after the detail: card, Zelle, Venmo or cash.</p>
-            </div>
+          </motion.div>
+          <motion.div className="pk-book" {...rise(1.1)}>
+            <Link href={`/booking?size=${size}`} className="btn btn-primary">Book a {cur}{tier(size).price} detail</Link>
+            <p className="small">Nothing is charged at booking. You pay after the detail: card, Zelle, Venmo or cash.</p>
           </motion.div>
         </div>
       </section>
 
       {/* WHAT EVERY DETAIL INCLUDES */}
-      <Section labelledby="pk-includes" inner="split">
-        <figure className="pk-fig">
+      <Section labelledby="pk-includes" inner="split split-wide">
+        <figure className="pk-fig sticky">
           <ScrollPhoto img={inside} />
           <figcaption>Mercedes-Benz S-Class, front seats</figcaption>
         </figure>
         <div>
           <h2 id="pk-includes" className="h2">Every detail includes</h2>
-          <ul className="includes">
+          <ul className="includes pk-includes">
             {S.detail.includes.map((t) => (
               <li key={t}><IconCheck size={16} weight="bold" aria-hidden />{t}</li>
             ))}
@@ -115,23 +125,25 @@ export default function PackagesClient({ catalog: S, slides, inside, close }) {
       </Section>
 
       {/* EXTRAS */}
-      <Section tone="mist" labelledby="pk-extras">
+      <Section tone="raised" labelledby="pk-extras">
         <h2 id="pk-extras" className="h2">Add to any detail</h2>
-        <ul className="pk-extras">
+        <div className="pk-xhead" aria-hidden>
+          <span>Extra</span><span />
+          <span>{ids.map((id) => <span key={id}>{TINY[id]}</span>)}</span>
+        </div>
+        <ul className="pk-xt">
           {S.addons.map((a) => (
-            <li key={a.id} className="pk-extra">
-              <div>
-                <h3>{addonName(a.name)}</h3>
-                {a.note && <p className="pk-x-note">{addonNote(a.note)}</p>}
-              </div>
+            <li key={a.id} className="pk-xrow">
+              <h3 className="pk-xname">{addonName(a.name)}</h3>
+              {a.note && <p className="pk-xnote">{addonNote(a.note)}</p>}
               {a.pricing ? (
-                <dl className="pk-x-sizes num">
+                <dl className="pk-xprices num">
                   {ids.filter((id) => a.pricing[id]).map((id) => (
                     <div key={id}><dt>{TINY[id]}</dt><dd>{cur}{a.pricing[id].price}</dd></div>
                   ))}
                 </dl>
               ) : (
-                <p className="pk-x-price num">{a.price > 0 ? `${cur}${a.price}` : 'Quoted'}</p>
+                <p className="pk-xflat num"><span className="sr-only">All sizes </span>{a.price > 0 ? `${cur}${a.price}` : 'Quoted'}</p>
               )}
             </li>
           ))}
@@ -167,8 +179,8 @@ export default function PackagesClient({ catalog: S, slides, inside, close }) {
         </div>
       </Section>
 
-      {/* CLOSE: the photo rises out of the gulf band into the plans section */}
-      <section className="section section-gulf" aria-labelledby="pk-close">
+      {/* CLOSE: the photo crosses the top edge of the paper band */}
+      <section className="section section-paper" aria-labelledby="pk-close">
         <div className="container split">
           <Drift by={20} className="close-photo">
             <ScrollPhoto img={close} className="lift" />
@@ -176,7 +188,7 @@ export default function PackagesClient({ catalog: S, slides, inside, close }) {
           <div>
             <h2 id="pk-close" className="h2 close-title">Pick a time.</h2>
             <div className="close-actions">
-              <Link href={`/booking?size=${size}`} className="btn btn-light">See open times</Link>
+              <Link href={`/booking?size=${size}`} className="btn btn-primary">See open times</Link>
               <a href={BB.phoneHref} className="link num">Call {BB.phone}</a>
             </div>
           </div>

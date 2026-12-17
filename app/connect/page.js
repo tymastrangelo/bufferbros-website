@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { BB } from '@/lib/site';
+import './connect.css';
 import { IconCalendar, IconCar, IconInstagram, IconPhone, IconStar, IconText } from '@/components/Icons';
 
 export const metadata = {
@@ -18,20 +19,21 @@ const LINKS = [
   { href: BB.instagram, label: 'Instagram', icon: IconInstagram, external: true },
 ];
 
-/* Link-in-bio page: no nav, no footer, one column of big taps. The logo is the black asset
-   inverted to white (the transparent-logo.png has a blue subline and no plain variant exists). */
+/* Link-in-bio page: no nav, no footer, one column of big taps on the black page, under the
+   full-colour logo (the same black-and-blue look as the Instagram it is linked from). */
 export default function ConnectPage() {
   return (
-    <section className="section-gulf min-h-[100svh] flex items-center py-14">
+    <section className="min-h-[100svh] flex items-center py-14">
       <div className="container">
         <div className="mx-auto w-full max-w-sm text-center">
           <Link href="/" aria-label="Buffer Bros home">
-            <img src="/images/black-logo.png" alt="Buffer Bros" width="1350" height="400" className="mx-auto h-auto w-48" style={{ filter: 'brightness(0) invert(1)' }} />
+            <img src="/images/logo-600.webp" srcSet="/images/logo-600.webp 600w, /images/logo-1200.webp 1200w" sizes="18rem" alt="Buffer Bros" width="600" height="187" className="mx-auto h-auto w-72" />
           </Link>
-          <h1 className="h3 mt-6">Mobile detailing in Marco Island and Naples</h1>
-          <div className="mt-8 flex flex-col gap-3">
+          <h1 className="h3 mt-8 cn-title">Mobile detailing in Marco Island and Naples</h1>
+          <span className="rule mx-auto" aria-hidden />
+          <div className="mt-10 flex flex-col gap-3">
             {LINKS.map(({ href, label, icon: Icon, primary, external }) => {
-              const cls = `btn btn-block ${primary ? 'btn-primary' : 'btn-glass'}`;
+              const cls = `btn btn-block cn-btn${primary ? ' btn-primary' : ''}`;
               const body = <><Icon size={20} aria-hidden="true" /> {label}</>;
               return href.startsWith('/') ? (
                 <Link key={label} href={href} className={cls}>{body}</Link>
@@ -40,7 +42,7 @@ export default function ConnectPage() {
               );
             })}
           </div>
-          <p className="small mt-10">&copy; {new Date().getFullYear()} Buffer Bros Mobile Detailing LLC</p>
+          <p className="small mt-10">&copy; {new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'America/New_York' }).format(new Date())} Buffer Bros Mobile Detailing LLC</p>
         </div>
       </div>
     </section>

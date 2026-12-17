@@ -20,7 +20,7 @@ export default function SeasonStrip({ offer }) {
     <Link href={offer.href} className="season-strip">
       <span className="container flex items-center justify-center gap-2.5 py-2.5 text-[0.8125rem] sm:text-sm">
         {/* ponytail: the snowflake follows the offer's snow switch; add an icon field if another season wants its own */}
-        {offer.snow && <IconSnow size={16} aria-hidden className="hidden sm:block shrink-0 opacity-80" />}
+        {offer.snow && <IconSnow size={16} aria-hidden className="season-icon hidden sm:block shrink-0" />}
         <span className="truncate sm:whitespace-normal">
           <span className="hidden sm:inline"><span className="font-semibold">{offer.stripLead}</span>{offer.stripText && ` ${offer.stripText}`}</span>
           <span className="sm:hidden">{offer.stripShort}</span>

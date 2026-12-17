@@ -1,9 +1,8 @@
 import { Suspense } from 'react';
 import { getCatalog } from '@/lib/catalog';
-import { BB } from '@/lib/site';
 import { carName } from '@/lib/photos';
+import { NoJs } from './loading';
 import BookingClient from '@/components/BookingClient';
-import BookingHead from '@/components/booking/Head';
 import Photo from '@/components/ui/Photo';
 import './booking.css';
 import { OG } from '@/lib/meta';
@@ -29,21 +28,7 @@ export default async function BookingPage() {
   const catalog = await getCatalog();
   return (
     <>
-      {/* Scripts off: the form can't book, so it gives way to the phone number. */}
-      <noscript>
-        <style>{'.bk-app{display:none!important}'}</style>
-        <section className="section bk">
-          <div className="container">
-            <BookingHead />
-            <p className="mt-8 measure text-ink">Online booking needs JavaScript. Call or text {BB.phone} and we&rsquo;ll book you.</p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <a href={BB.phoneHref} className="btn btn-primary">Call {BB.phone}</a>
-              <a href={BB.smsHref} className="btn btn-outline">Text us</a>
-            </div>
-          </div>
-        </section>
-      </noscript>
-      <Suspense>
+      <Suspense fallback={<NoJs />}>
         <BookingClient catalog={catalog} photo={
           <figure className="m-0">
             <Photo name={DONE_PHOTO} sizes="(min-width: 960px) 36rem, 330px" />

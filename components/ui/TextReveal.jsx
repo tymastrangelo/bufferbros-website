@@ -3,8 +3,8 @@
 /* Adapted from Magic UI "Text Reveal" (MIT, https://magicui.design/docs/components/text-reveal):
    words go from pale to ink as the passage scrolls through the viewport. Changed: no 200vh sticky
    stage (the words track the block's own pass through the viewport, so the page doesn't stall);
-   each word exists once, and the effect is the opacity of that same span (55% at rest = 3.7:1 on
-   salt, full ink when revealed), so copying gives the sentence once and screen readers read it
+   each word exists once, and the effect is the opacity of that same span (55% at rest = 5.9:1 on
+   black, full off-white when revealed), so copying gives the sentence once and screen readers read it
    normally. Reduced motion: full ink (globals.css). */
 import { Fragment, useRef } from 'react';
 import { motion, useScroll, useTransform } from 'motion/react';

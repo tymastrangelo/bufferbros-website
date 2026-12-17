@@ -1,4 +1,5 @@
 import { BB } from '@/lib/site';
+import './legal.css';
 
 export const metadata = {
   title: 'Terms & Conditions',
@@ -9,9 +10,12 @@ export const metadata = {
 export default function TermsPage() {
   return (
     <section className="section">
-      <div className="container">
-        <h1 className="display">Terms &amp; Conditions</h1>
-        <p className="small mt-4 mb-10 text-ink-2">Last updated: December 2, 2026</p>
+      <div className="container split items-start">
+        <div className="sticky">
+          <h1 className="h2">Terms &amp; Conditions</h1>
+          <span className="rule" aria-hidden />
+          <p className="small mt-4 text-fg-2">Last updated: December 2, 2026</p>
+        </div>
 
         <div className="prose-legal max-w-prose">
           <p>These Terms and Conditions (&ldquo;Terms&rdquo;) apply to all detailing services provided by Buffer Bros Mobile Detailing LLC, a Florida limited liability company doing business as Buffer Bros (&ldquo;Buffer Bros,&rdquo; &ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;). By booking an appointment, paying for, or receiving our services, you (&ldquo;the Customer&rdquo;) agree to these Terms. Please read them carefully.</p>

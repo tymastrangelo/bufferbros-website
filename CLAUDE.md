@@ -48,7 +48,7 @@ Supabase database this site reads and writes. Full deploy guide: DEPLOY.md.
 | Email offer | `components/OfferPopup.jsx` + `lib/offer.js` → `app/api/subscribe/route.js` → `email_signups` table, emails the code (or the live offer) |
 | Ad attribution | `components/Attribution.jsx` + `lib/track.js` (utm/gclid/fbclid, first + last touch) |
 | Boats | `app/boats/page.js` + `components/BoatInquiry.jsx` → `app/api/boat-inquiry` |
-| Other pages | `app/about`, `app/portfolio`, `app/connect` (Instagram link page, chromeless, still navy), `app/terms`, `app/privacy`, `app/thank-you` |
+| Other pages | `app/about`, `app/portfolio`, `app/connect` (Instagram link page, chromeless, black with the full-colour logo), `app/terms`, `app/privacy`, `app/thank-you` |
 | Shared | `lib/site.js` (`BB`: phone, links, area, hours), `lib/catalog.js` (live catalog + fallback), `components/Icons.jsx` (Phosphor only), `Nav`, `Footer`, `ActionBar` (phone Book/Text bar), `Wheel` (loader); design system building blocks in `components/ui/` and `lib/photos.js` (see `docs/design-system.md`) |
 
 Env var names (values live in Cloudflare and `.env.local`, never print them): `SUPABASE_URL`,
@@ -59,12 +59,14 @@ yet; conversions don't fire until they are).
 ## Overhaul in progress (started Dec 2026) — read this before any design work
 
 Tyler called the October site "very bland", templated, flat copy, no people, not enough real work,
-and wants no sign of it being AI-made. The section below this one describes the OLD look that the
-live pages still use; new work follows this section instead.
+and wants no sign of it being AI-made. Every page now follows the new design; new work follows
+this section and `docs/design-system.md`.
 
 - **Job of the site:** book online right there. Text/call stays available but secondary.
-- **Direction:** calm coastal luxury (quiet, spacious, big real photography). That is the feel of
-  the site, not a filter on customers: "we detail whatever you drive".
+- **Direction:** dark and cinematic, built around the logo (Tyler, 2026-12-17: rebuild around the
+  logo colours (black, off-white, blue #0076b8)): a black page, off-white type, big real photography
+  as the light, the logo blue used as sparingly as the logo uses it. That is the feel of the site,
+  not a filter on customers: "we detail whatever you drive".
 - **Nothing is sacred** except the logo, the facts and the live prices.
 - **Process:** the homepage (`app/page.js`) is approved and is the reference; the other pages now
   follow the same language. **Read `docs/design-system.md` first**: tokens, type, photos, motion,
@@ -89,15 +91,21 @@ live pages still use; new work follows this section instead.
   from `lib/reviews.js` (`getReviews()`, the `google_reviews` table), next open times from
   `/api/openings`. Both are kept current by the admin repo's nightly Google sync.
 
-## Design of the October pages (being replaced; globals.css keeps their classes on the new tokens)
+## Design rules in short (the full guide is `docs/design-system.md`)
 
-- **Palette and type.** Salt page, sea-glass (`section-mist`) and deep-water (`section-gulf`) bands; tokens
-  live in `app/globals.css`, the full guide is `docs/design-system.md`.
-- **Rejected, don't bring back:** navy hero, blue-tinted backgrounds, bright blue bands, top promo
-  banner, stickers, corny copy ("This is a regular Tuesday"), template/AI-looking layouts.
+- **Palette and type.** Black page, near-black raised bands (`section-raised`), at most two
+  off-white bands a page (`section-paper`), off-white text, the logo blue only for rules, selected
+  states, focus, checks, link underlines and the one primary button; Ibarra Real Nova (roman +
+  italic) and Hanken Grotesk. Tokens live in `app/globals.css`, the full guide is
+  `docs/design-system.md`.
+- **Rejected, don't bring back:** the salt / sea-glass / deep-water teal and bronze palette
+  (Tyler, 2026-12-17: rebuild around the logo colours (black, off-white, blue #0076b8)), navy hero,
+  blue-tinted backgrounds or near-blacks, bright blue bands, gold, beige or mint accents, colour
+  gradients, glows, glass, top promo banner, stickers, corny copy ("This is a regular Tuesday"),
+  template/AI-looking layouts.
 - **Real photos only.** Site photos are our own job stills in `public/work/` (see `lib/photos.js`);
   `public/images/` holds only the logo and icons.
-- **Motion** (CSS + `motion`, see `docs/design-system.md`): `.page-enter` / `.rise` (via `--i`) for
+- **Motion** (CSS + `motion`, see `docs/design-system.md`): `.page-enter` / `.rise` for
   simple entrances; no loops or pulses, ease-out, no bounce; reduced motion shows everything instantly.
 - Homepage slider: starts dirty and wipes left to right to clean.
 
@@ -129,6 +137,10 @@ live pages still use; new work follows this section instead.
 
 - No em dashes in user-facing text (periods, commas, or `·` in short labels). Plain, human
   sentences; no slogan triads, no "premium". Tagline to keep: "One detail. Done right."
+- **Booking bot trap and add-ons:** the form has a hidden `bb_hp` field; a filled trap returns a fake
+  success with `id: null`, books nothing, and logs `book: honeypot` to Workers logs. The client also
+  waits out the first 3 seconds after mount before it will submit. The golf cart add-ons (`golf-cart*`
+  ids) are either/or in the booking form.
 - **5% off appears only in the email popup** (`WELCOME5`); no banners, stickers or booking nudges.
 - **Water and power (Tyler, 2026-12-02: "we never bring our own water, only power"):** an outdoor
   spigot at the address is REQUIRED. We use an outlet when there is one and bring our own power

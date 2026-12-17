@@ -10,16 +10,18 @@ import Photo from '@/components/ui/Photo';
 import TextReveal from '@/components/ui/TextReveal';
 import Drift from '@/components/ui/Drift';
 import Compare from '@/components/ui/Compare';
-import NumberTicker from '@/components/ui/NumberTicker';
 import Reviews from '@/components/ui/Reviews';
 import Gallery from '@/components/ui/Gallery';
 import Faq from '@/components/ui/Faq';
 import { IconAnchor, IconCheck } from '@/components/Icons';
 import { OG } from '@/lib/meta';
 
-/* Homepage (Dec 2026 overhaul, approved by Tyler). Live data: prices + rating (getCatalog),
-   reviews (getReviews), open times (/api/openings, fetched by the hero). Photos: public/work
-   (manifest.json, lib/photos.js). The design system and its rules: docs/design-system.md. */
+/* Homepage: the reference page for the logo-colour system (Dec 17 2026: black page, off-white type,
+   one blue). Copy approved by Tyler line by line in Dec 2026. Live data: prices + rating
+   (getCatalog), reviews (getReviews), open times (/api/openings, fetched by the hero). Photos:
+   public/work (manifest.json, lib/photos.js). The design system and its rules: docs/design-system.md.
+   Section tones: black page, the before/after as the set-piece, paper for reviews and the close,
+   raised for plans; never two bands of one colour in a row. */
 
 // Rendered per request (open-next.config.ts has no incremental cache, so an ISR page would keep
 // its build-time prices on Cloudflare).
@@ -40,18 +42,19 @@ export const metadata = {
 // ponytail: phones are told 330px so a 3x screen takes the 1000px copy (2.8x at 358px wide, still
 // sharp) instead of the 2000px original; that keeps phone image weight before scrolling under 1 MB.
 const PHOTO_SIZES = '(min-width: 960px) 36rem, 330px';
+const WIDE_SIZES = '(min-width: 960px) 42rem, 330px'; // the photo side of a .split-wide
 
-// Whole-car shots, luxury and everyday mixed so the rotation never reads as an exotics reel. The
+// (The Traverse is out: a silver pickup is parked behind it.) Whole-car shots, luxury and everyday mixed so the rotation never reads as an exotics reel. The
 // Aston opens (owner's pick); its file is a crop-only hero cut that loses most of the hose at the
-// left edge (manifest notes). Shown whole in a 4:3 frame; `origin` anchors the slow 1.05 drift on
-// the side where the car sits closest to the edge, so the drift never trims the car. `grade`
-// replaces the site grade for one photo: the Aston was shot in harder sun, so it gets less
-// contrast to sit with the other three.
+// left edge (manifest notes). The hero covers the screen, so each slide says where its car sits:
+// `focus` is the object-position that keeps the whole car in the frame (phones crop the sides,
+// wide screens the top and bottom); `origin` anchors the slow 1.05 drift on the side where the car
+// sits closest to the edge, so the drift never trims it. `grade` (optional) replaces the site grade
+// for one photo.
 const HERO = [
-  { name: 'aston-exterior-02-hero', origin: '0% 40%', grade: 'brightness(1.05) contrast(0.92) saturate(1.02)' },
-  { name: 'defender-exterior-01', origin: '0% 50%' },
-  { name: 'traverse-exterior-01', origin: '30% 50%' },
-  { name: 'mercedes-exterior-02', origin: '50% 50%' },
+  { name: 'aston-exterior-02-hero', focus: '18% 55%', origin: '0% 30%' },
+  { name: 'audi-exterior-01', focus: '40% 35%', origin: '0% 50%' },
+  { name: 'mercedes-exterior-02', focus: '45% 62%', origin: '50% 60%' },
 ];
 
 // The scroll statement under the hero. One plain string; swap the line here.
@@ -62,12 +65,20 @@ const PAIRS = [
   { id: 'ram-interior-02', label: 'RAM 1500, rear door panel' },
 ];
 
-// Everyday cars and the rarer ones mixed on purpose: we detail whatever you drive. (The BMW
-// exterior is out: a green dumpster sits behind it.)
+// Recent work: [photo, caption], in the order that balances the three desktop columns (checked at
+// 1440). Tiles open full size in the viewer, so every file is a frame with no crew truck, pumps,
+// hoses or boxes in it. No file appears twice on this page (the popup in app/layout.js counts).
+// One car exterior, interiors, two boat shots. Captions name the car and the work.
 const GALLERY = [
-  'traverse-exterior-01', 'bentley-interior-01', 'ram-interior-after-02', 'mini-exterior-01',
-  'defender-foam-02', 'bmw-interior-01', 'lexus-interior-after-03', 'mercedes-interior-01',
-  'defender-exterior-03', 'aston-exterior-03', 'bentley-interior-02',
+  ['aston-exterior-03', 'Aston Martin DB11 Volante, front'],
+  ['lexus-interior-after-02', 'Lexus RX, interior'],
+  ['ram-interior-after-03', 'RAM 1500, driver footwell'],
+  ['boat-bow-02', 'NauticStar deck boat, bow'],
+  ['bentley-interior-02', 'Bentley Continental GTC, front seats'],
+  ['lexus-interior-after-04', 'Lexus RX, rear seat'],
+  ['lexus-interior-after-03', 'Lexus RX, centre console'],
+  ['boat-outboard-02', 'NauticStar deck boat, outboard'],
+  ['bentley-interior-01', 'Bentley Continental GTC, interior'],
 ];
 
 // Payment facts confirmed by Tyler, Dec 2026.
@@ -87,9 +98,9 @@ const FAQ_LD = {
 };
 
 const addonPrice = (a) => (a.pricing ? Math.min(...Object.values(a.pricing).map((p) => p.price)) : a.price);
-const tile = (name) => {
+const tile = (name, caption) => {
   const { srcSet, width, height, alt } = photo(name);
-  return { src: `/work/${name}.jpg`, sm: `/work/sm/${name}.jpg`, srcSet, width, height, alt, car: carName(name) };
+  return { src: `/work/${name}.jpg`, sm: `/work/sm/${name}.jpg`, srcSet, width, height, alt, car: caption || carName(name) };
 };
 
 export default async function HomePage() {
@@ -99,7 +110,7 @@ export default async function HomePage() {
   const sizes = S.sizes.map((s) => ({ ...s, ...(S.detail.pricing[s.id] || {}) }));
   const mint = reviews.find((r) => /mint on the console/i.test(r.body));
 
-  const slides = HERO.map(({ name, origin, grade }) => ({ ...tile(name), origin, grade }));
+  const slides = HERO.map(({ name, focus, origin, grade }) => ({ ...tile(name), focus, origin, grade }));
   const pairs = PAIRS.map((p) => ({
     ...p,
     before: photo(p.id.replace('interior-', 'interior-before-') + '-aligned'),
@@ -111,7 +122,7 @@ export default async function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_LD) }} />
       {/* Scripts off: show every entrance in its finished state. */}
       <noscript>
-        <style>{`.hero-frame,.hero-title>span,.hero-aside>*,.picker-wrap,.hero-index,.gal-item,.photo,.photo img,[data-parallax],.hero-shadow{opacity:1!important;transform:none!important;clip-path:none!important}.hero-title>span{filter:none!important}.reveal-word{opacity:1!important}`}</style>
+        <style>{`.hero-frame,.hero-title span,.hero-title em,.hero-aside>*,.picker-wrap,.rule,.gal-item,.photo,.photo img,[data-parallax]{opacity:1!important;transform:none!important;clip-path:none!important}.hero-title span{filter:none!important}.reveal-word{opacity:1!important}`}</style>
       </noscript>
 
       <Hero sizes={sizes} currency={cur} rating={G.rating} slides={slides} snow={!!S.offer?.snow} />
@@ -125,10 +136,14 @@ export default async function HomePage() {
 
       {/* THE DETAIL */}
       <section className="section" aria-labelledby="home-detail">
-        <div className="container split">
-          <Photo name="audi-foam-01" sizes={PHOTO_SIZES} scroll className="sticky" />
+        <div className="container split split-wide detail-split items-start">
+          {/* two prints stacked: together they stand as tall as the list beside them */}
+          <div className="stack">
+            <Photo name="mercedes-exterior-03" sizes={WIDE_SIZES} scroll />
+            <Photo name="mercedes-interior-01" ratio="8 / 7" sizes={WIDE_SIZES} scroll />
+          </div>
           <div>
-            <h2 id="home-detail" className="h2">One detail. Done right.</h2>
+            <h2 id="home-detail" className="h2 turn">One detail. <em>Done right.</em></h2>
             <p className="lede mt-5">Every car gets the same work. The price changes with the size of the vehicle and nothing else.</p>
             <ul className="includes">
               {S.detail.includes.map((t) => (
@@ -137,7 +152,7 @@ export default async function HomePage() {
             </ul>
             <div className="extras">
               <h3 className="label">Extras</h3>
-              <dl>
+              <dl style={{ '--rows': Math.ceil(S.addons.length / 2) }}>
                 {S.addons.map((a) => (
                   <div key={a.id}>
                     <dt>{addonName(a.name)}</dt>
@@ -151,26 +166,26 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* BEFORE / AFTER */}
-      <section className="section section-gulf" aria-labelledby="home-ba">
+      {/* BEFORE / AFTER: the set-piece; on black so the two photos are the only light */}
+      <section className="section section-flush" aria-labelledby="home-ba">
         <div className="container">
           <Compare pairs={pairs}>
-            <h2 id="home-ba" className="h2">Same car, a few hours apart.</h2>
+            <h2 id="home-ba" className="h2 turn">Same car, <em>a few hours apart.</em></h2>
           </Compare>
         </div>
       </section>
 
       {/* HOW A VISIT GOES */}
-      <section className="section" aria-labelledby="home-visit">
+      <section className="section section-flush" aria-labelledby="home-visit">
         <div className="container split">
           {/* the finished shot is laid over the mid-wash one, offset, and drifts a little faster */}
           <div className="diptych">
             <figure>
-              <Photo name="defender-foam-03" sizes="(min-width: 960px) 20rem, 60vw" scroll />
+              <Photo name="defender-foam-01" sizes="(min-width: 960px) 20rem, 60vw" scroll />
               <figcaption>Land Rover Defender, mid‑wash</figcaption>
             </figure>
             <Drift as="figure" by={28}>
-              <Photo name="defender-exterior-04" sizes="(min-width: 960px) 17rem, 50vw" scroll className="lift mat" />
+              <Photo name="defender-exterior-01" sizes="(min-width: 960px) 17rem, 50vw" scroll className="lift mat" />
               <figcaption>Land Rover Defender, finished</figcaption>
             </Drift>
           </div>
@@ -201,10 +216,10 @@ export default async function HomePage() {
       </section>
 
       {/* REVIEWS */}
-      <section id="reviews" className="section section-mist scroll-mt-16" aria-labelledby="home-reviews">
+      <section id="reviews" className="section section-paper scroll-mt-16" aria-labelledby="home-reviews">
         <div className="container rv-head">
           <h2 id="home-reviews" className="h2">
-            <NumberTicker value={Number(G.rating)} from={Math.max(4.5, Number(G.rating) - 0.4)} decimalPlaces={1} /> on Google
+            {Number(G.rating).toFixed(1)} on Google
           </h2>
           <a href={BB.reviews} target="_blank" rel="noopener noreferrer" className="link">Read all reviews on Google</a>
         </div>
@@ -220,12 +235,12 @@ export default async function HomePage() {
             <h2 id="home-work" className="h2">Recent work</h2>
             <a href={BB.instagram} target="_blank" rel="noopener noreferrer" className="link">More on Instagram</a>
           </div>
-          <Gallery items={GALLERY.map(tile)} />
+          <Gallery items={GALLERY.map(([n, c]) => tile(n, c))} />
         </div>
       </section>
 
       {/* PLANS + AREA */}
-      <section className="section section-mist" aria-label="Maintenance plans and service area">
+      <section className="section section-raised" aria-label="Maintenance plans and service area">
         <div className="container duo">
           <div>
             <h2 className="h2">Keep it that way.</h2>
@@ -247,7 +262,7 @@ export default async function HomePage() {
       {/* FAQ */}
       <section className="section" aria-labelledby="home-faq">
         <div className="container split items-start">
-          <div>
+          <div className="sticky">
             <h2 id="home-faq" className="h2">Questions</h2>
             <p className="mt-5"><a href={BB.smsHref} className="link num">Text {BB.phone}</a></p>
           </div>
@@ -256,15 +271,15 @@ export default async function HomePage() {
       </section>
 
       {/* CLOSE */}
-      <section className="section section-gulf" aria-labelledby="home-close">
+      <section className="section section-paper" aria-labelledby="home-close">
         <div className="container split">
           <Drift by={20} className="close-photo">
-            <Photo name="mercedes-exterior-03" sizes={PHOTO_SIZES} scroll className="lift" />
+            <Photo name="mini-exterior-01" ratio="3 / 2" sizes={PHOTO_SIZES} scroll className="lift" />
           </Drift>
           <div>
             <h2 id="home-close" className="h2 close-title">Pick a time.</h2>
             <div className="close-actions">
-              <Link href="/booking" className="btn btn-light">See open times</Link>
+              <Link href="/booking" className="btn btn-primary">See open times</Link>
               <a href={BB.phoneHref} className="link num">Call {BB.phone}</a>
             </div>
           </div>

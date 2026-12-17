@@ -1,13 +1,13 @@
 'use client';
 
-/* Homepage hero: big serif headline; under it the sub line, rating and the booking start (vehicle
-   size, then open times) on the left, and a framed photo at its own 4:3 shape on the right that
-   slowly crossfades between whole-car shots (6 s each, slow 1 → 1.05 drift) with the car list as
-   its caption. The photo is sized to fit the first screen (globals.css). On phones: headline, sub
-   line, photo, then the booking start. Pick a size (live price) → the next real open times
+/* Homepage hero: the work first. A full-bleed photo of a whole clean car slides up under the
+   transparent header and slowly crossfades between whole-car shots (6 s each, slow 1 → 1.05
+   drift), graded and held by black gradients; the car on screen is named in the photo's corner.
+   On the gradient: the two-line headline (roman, then italic) with the short blue rule, the sub
+   line and rating, and the booking start: pick a size (live price) → the next real open times
    (/api/openings, fetched one size at a time on hover, focus or tap) → each time deep-links into
-   /booking with size, date and start prefilled.
-   Load sequence: photo rises in behind a mask → headline word by word → text → strip settles.
+   /booking with size, date and start prefilled. Layout and sizes: globals.css (homepage hero).
+   Load sequence: photo lights up from black → headline word by word → rule, text → picker.
    Rotation waits for first paint, preloads only the next slide, pauses while the tab is hidden,
    and never runs under reduced motion (first photo, still). */
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -23,15 +23,20 @@ const EASE = [0.22, 1, 0.36, 1];
 const SHOW_MS = 6000;
 const FADE_S = 1.6;
 const PHONE = '(max-width: 767px)';
-const SIZES = '(min-width: 1024px) 50rem, calc(100vw - 2.5rem)';
+// full-bleed: the viewport's width, so 2x laptops take the 2000px originals and phones the 1000px copy
+const SIZES = '100vw';
 
 function Slide({ s, active, first, reduce, onLoad }) {
   return (
     <picture>
-      {/* phones get the 1000px copy (≈2.8x at 358px wide); larger screens choose from srcset */}
+      {/* React does not preload an <img> inside <picture>: the first slide gets one link per source */}
+      {first && <link rel="preload" as="image" fetchPriority="high" media={PHONE} href={s.sm} />}
+      {first && <link rel="preload" as="image" fetchPriority="high" media="(min-width: 768px)" imageSrcSet={s.srcSet} imageSizes={SIZES} />}
+      {/* phones get the 1000px copy (≈2.6x at 390px wide); larger screens choose from srcset */}
       <source media={PHONE} srcSet={s.sm} />
       <motion.img src={s.sm} srcSet={s.srcSet} sizes={SIZES} width={s.width} height={s.height} alt={s.alt}
-                  className="hero-slide" style={{ transformOrigin: s.origin, filter: s.grade }} decoding="async" fetchPriority={first ? 'high' : 'low'} onLoad={onLoad}
+                  className="hero-slide" style={{ objectPosition: s.focus, transformOrigin: s.origin, filter: s.grade }}
+                  decoding="async" fetchPriority={first ? 'high' : 'low'} onLoad={onLoad}
                   initial={{ opacity: first ? 1 : 0, scale: 1 }}
                   animate={{ opacity: active ? 1 : 0, scale: active && !reduce ? 1.05 : 1 }}
                   transition={{
@@ -70,25 +75,21 @@ function Slides({ slides, snow, i, setI }) {
   const markLoaded = useCallback((n) => () => setLoaded((l) => { if (l[n]) return l; const c = [...l]; c[n] = true; return c; }), []);
 
   return (
-    <div className="hero-stage">
-    <motion.span className="hero-shadow" aria-hidden
-                 initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.5, ease: EASE }} />
-    <motion.div className="hero-frame"
-                initial={{ clipPath: 'inset(100% 0% 0% 0%)' }}
-                animate={{ clipPath: 'inset(0% 0% 0% 0%)' }}
-                transition={{ duration: 1.1, ease: EASE }}>
-      {slides.slice(0, mounted).map((s, n) => (
-        <Slide key={s.src} s={s} active={n === i} first={n === 0} reduce={reduce} onLoad={markLoaded(n)} />
-      ))}
+    <div className="hero-media">
+      {/* the photo lights up out of black (opacity only; the slow drift is the slide's own) */}
+      <motion.div className="hero-frame" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.4, ease: EASE }}>
+        {slides.slice(0, mounted).map((s, n) => (
+          <Slide key={s.src} s={s} active={n === i} first={n === 0} reduce={reduce} onLoad={markLoaded(n)} />
+        ))}
+      </motion.div>
       {snow && <div className="hero-snow" aria-hidden><Snowfall layer="photo" /></div>}
-      <div className="hero-caption" aria-live="off">
+      <div className="container hero-cap" aria-hidden>
         <AnimatePresence mode="wait" initial={false}>
-          <motion.span key={slides[i].car} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
+          <motion.span key={slides[i].car} className="caps" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
             {slides[i].car}
           </motion.span>
         </AnimatePresence>
       </div>
-    </motion.div>
     </div>
   );
 }
@@ -186,32 +187,28 @@ const rise = (delay, y = 16) => ({
 });
 
 export default function Hero({ sizes, currency, rating, slides, snow }) {
-  const [i, setI] = useState(0); // which photo is showing; the car list under it follows
+  const [i, setI] = useState(0); // which photo is showing; the caption follows
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <div className="container hero-grid">
-        <TextEffect as="h1" id="hero-title" className="h1 hero-title" per="word" delay={0.45} stagger={0.09} duration={0.8}>
-          Detailed in your driveway.
-        </TextEffect>
+      <Slides slides={slides} snow={snow} i={i} setI={setI} />
+      <div className="container hero-body">
+        <div className="hero-title">
+          <TextEffect as="h1" id="hero-title" className="h1" per="word" delay={0.45} stagger={0.09} duration={0.8}>
+            {'Detailed in\nyour driveway.'}
+          </TextEffect>
+          <motion.span className="rule" aria-hidden initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: 0.9, delay: 0.95, ease: EASE }} />
+        </div>
         <div className="hero-aside">
           <motion.p className="lede" {...rise(0.95, 10)}>
             One complete detail, inside and out. Marco Island and Naples, seven days a week.
           </motion.p>
           <motion.p className="hero-rating" {...rise(1.05, 10)}>
             <span className="stars" aria-hidden>
-              {[0, 1, 2, 3, 4].map((i) => <IconStar key={i} size={15} weight="fill" />)}
+              {[0, 1, 2, 3, 4].map((n) => <IconStar key={n} size={15} weight="fill" />)}
             </span>
             <a href="#reviews" className="num">{rating} on Google</a>
           </motion.p>
         </div>
-        <div className="hero-figure">
-          <Slides slides={slides} snow={snow} i={i} setI={setI} />
-        </div>
-        {/* desktop caption under the photo: the cars in the rotation, the one on screen in ink.
-            data-name reserves the bold width so the row never shifts when the car changes. */}
-        <motion.ol className="hero-index" aria-hidden {...rise(1.25, 0)}>
-          {slides.map((s, n) => <li key={s.src} data-on={n === i} data-name={s.car}>{s.car}</li>)}
-        </motion.ol>
         <motion.div className="picker-wrap" {...rise(1.15, 16)}>
           <Strip sizes={sizes} currency={currency} />
         </motion.div>

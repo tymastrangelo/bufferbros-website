@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { BB } from '@/lib/site';
 import { getAttribution } from '@/lib/track';
-import { IconCamera, IconCheck, IconPlus, IconX } from '@/components/Icons';
+import { IconCamera, IconCheck, IconPlus, IconWarning, IconX } from '@/components/Icons';
 
 const MAX_PHOTOS = 6;
 
@@ -34,11 +34,31 @@ async function toBase64(file) {
 const EMPTY_BOAT = { makeModel: '', length: '', location: '' };
 const MAX_BOATS = 4;
 
+/* The browser's own constraints (required, type=email, number min/max), read from each control's
+   validity so the inline messages fire for exactly what the native bubble did, nothing stricter. */
+function problem(el) {
+  if (el.name === 'name') return 'Add your name.';
+  if (el.name === 'phone') return 'Add a mobile number we can text.';
+  if (el.type === 'email') return 'Add an email like name@example.com, or leave it blank.';
+  return 'Enter a length from 8 to 120 feet, or leave it blank.';
+}
+
+function Err({ id, errors }) {
+  if (!errors[id]) return null;
+  return (
+    <p id={`${id}-err`} className="form-error mt-2 flex items-start gap-2">
+      <IconWarning size={18} weight="bold" aria-hidden className="mt-0.5 shrink-0" />{errors[id]}
+    </p>
+  );
+}
+
 export default function BoatInquiry() {
   const [photos, setPhotos] = useState([]);
   const [boats, setBoats] = useState([{ ...EMPTY_BOAT }]);
   const [status, setStatus] = useState('idle'); // idle | sending | sent | error
   const [error, setError] = useState('');
+  const [errors, setErrors] = useState({});
+  const bad = (id) => (errors[id] ? { 'aria-invalid': true, 'aria-describedby': `${id}-err` } : {});
 
   const setBoat = (i, key, value) =>
     setBoats((bs) => bs.map((b, j) => (j === i ? { ...b, [key]: value } : b)));
@@ -58,6 +78,9 @@ export default function BoatInquiry() {
   async function submit(e) {
     e.preventDefault();
     setError('');
+    const failing = [...e.target.elements].filter((el) => el.id && el.validity && !el.validity.valid);
+    setErrors(Object.fromEntries(failing.map((el) => [el.id, problem(el)])));
+    if (failing.length) { failing[0].focus(); return; }
     setStatus('sending');
     const f = new FormData(e.target);
     try {
@@ -83,27 +106,31 @@ export default function BoatInquiry() {
   if (status === 'sent') {
     return (
       <div role="status" className="py-8">
-        <IconCheck size={32} weight="bold" aria-hidden style={{ color: 'var(--bronze)' }} />
+        <IconCheck size={32} weight="bold" aria-hidden style={{ color: 'var(--accent-lt)' }} />
         <h2 className="h3 mt-4">Request sent.</h2>
-        <p className="mt-3" style={{ color: 'var(--ink-2)' }}>We will look over the details and text you a personal quote.</p>
+        <p className="mt-3" style={{ color: 'var(--fg-2)' }}>We will look over the details and text you a personal quote.</p>
       </div>
     );
   }
 
   return (
-    <form onSubmit={submit} className="space-y-5 text-left">
+    <form onSubmit={submit} noValidate className="space-y-5 text-left"
+          onInput={(e) => { const el = e.target; if (errors[el.id] && el.validity.valid) setErrors(({ [el.id]: _, ...rest }) => rest); }}>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="label" htmlFor="b-name">Name</label>
-          <input id="b-name" name="name" className="field" required autoComplete="name" />
+          <input id="b-name" name="name" className="field" required autoComplete="name" {...bad('b-name')} />
+          <Err id="b-name" errors={errors} />
         </div>
         <div>
           <label className="label" htmlFor="b-phone">Phone</label>
-          <input id="b-phone" name="phone" type="tel" className="field" required autoComplete="tel" />
+          <input id="b-phone" name="phone" type="tel" className="field" required autoComplete="tel" {...bad('b-phone')} />
+          <Err id="b-phone" errors={errors} />
         </div>
         <div className="sm:col-span-2">
           <label className="label" htmlFor="b-email">Email (optional)</label>
-          <input id="b-email" name="email" type="email" className="field" autoComplete="email" />
+          <input id="b-email" name="email" type="email" className="field" autoComplete="email" {...bad('b-email')} />
+          <Err id="b-email" errors={errors} />
         </div>
       </div>
 
@@ -112,7 +139,7 @@ export default function BoatInquiry() {
           <legend className="label">
             {boats.length > 1 ? `Boat ${i + 1}` : 'Your boat'}
             {boats.length > 1 && (
-              <button type="button" onClick={() => setBoats((bs) => bs.filter((_, j) => j !== i))}
+              <button type="button" onClick={() => { setBoats((bs) => bs.filter((_, j) => j !== i)); setErrors((er) => Object.fromEntries(Object.entries(er).filter(([k]) => !k.startsWith('b-length-')))); }}
                       className="boat-remove">
                 Remove
               </button>
@@ -121,14 +148,15 @@ export default function BoatInquiry() {
           <div className="grid grid-cols-1 gap-4">
             <div>
               <label className="label" htmlFor={`b-make-${i}`}>Make and model</label>
-              <input id={`b-make-${i}`} className="field" placeholder="Boston Whaler 280"
+              <input id={`b-make-${i}`} className="field"
                      value={b.makeModel} onChange={(e) => setBoat(i, 'makeModel', e.target.value)} />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="label" htmlFor={`b-length-${i}`}>Length (ft)</label>
-                <input id={`b-length-${i}`} type="number" min="8" max="120" className="field" placeholder="28"
-                       value={b.length} onChange={(e) => setBoat(i, 'length', e.target.value)} />
+                <input id={`b-length-${i}`} type="number" min="8" max="120" className="field"
+                       value={b.length} onChange={(e) => setBoat(i, 'length', e.target.value)} {...bad(`b-length-${i}`)} />
+                <Err id={`b-length-${i}`} errors={errors} />
               </div>
               <div>
                 <label className="label" htmlFor={`b-loc-${i}`}>Where it sits</label>
@@ -186,7 +214,7 @@ export default function BoatInquiry() {
       <button type="submit" className="btn btn-primary btn-block" disabled={status === 'sending'}>
         {status === 'sending' ? 'Sending…' : 'Send quote request'}
       </button>
-      <p className="text-center small" style={{ color: 'var(--ink-2)' }}>
+      <p className="text-center small" style={{ color: 'var(--fg-2)' }}>
         Prefer to text photos? <a href={BB.smsHref} className="link num inline-flex min-h-11 items-center">{BB.phone}</a>
       </p>
     </form>

@@ -25,69 +25,78 @@ export default async function BoatsPage() {
     <>
       {/* Scripts off: show the title entrance finished, hide the form, show the text line. */}
       <noscript>
-        <style>{`.boats-title>span{opacity:1!important;transform:none!important;filter:none!important}.boat-form{display:none!important}`}</style>
+        <style>{`.boats-title span,.bt-photo,.bt-photo img{opacity:1!important;transform:none!important;filter:none!important}.boat-form{display:none!important}`}</style>
       </noscript>
 
-      <Section labelledby="boats-title" inner="split items-start">
+      {/* OPENING: the title across the top, the lead boat photo under it with the line and the button */}
+      <section className="section" aria-labelledby="boats-title">
+        <div className="container">
+          <TextEffect as="h1" id="boats-title" className="display boats-title turn" per="word" delay={0.2}>{'Detailed where\nit sits.'}</TextEffect>
+          <span className="rule" aria-hidden />
+          <div className="split split-wide bt-open-row">
+            <figure className="bt-photo">
+              <Photo name="boat-side-01" ratio="141 / 100" sizes="(min-width: 960px) 42rem, 330px" priority />
+              <figcaption className="mt-3">NauticStar deck boat on its trailer, finished</figcaption>
+            </figure>
+            <div>
+              <p className="lede">We come to your boat in Marco Island and Naples.</p>
+              <ul className="where" aria-label="Where we detail">
+                {['At the dock', 'On the lift', 'On the trailer'].map((t) => <li key={t}>{t}</li>)}
+              </ul>
+              <a href="#quote" className="btn btn-primary mt-8">Request a quote</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* RATES: live per-foot numbers in a real table */}
+      <Section tone="raised" labelledby="rates-title" inner="split">
         <div>
-          <TextEffect as="h1" id="boats-title" className="display boats-title" per="word" delay={0.2}>Detailed where it sits.</TextEffect>
-          <p className="lede mt-6">We come to your boat in Marco Island and Naples.</p>
-          <a href="#quote" className="btn btn-primary mt-8">Request a quote</a>
-          <ul className="where" aria-label="Where we detail">
-            {['At the dock', 'On the lift', 'On the trailer'].map((t) => <li key={t}>{t}</li>)}
-          </ul>
-          <figure className="mt-12">
-            <Photo name="boat-side-01" sizes="(min-width: 960px) 36rem, 330px" scroll priority />
-            <figcaption>NauticStar deck boat, finished</figcaption>
-          </figure>
+          <h2 id="rates-title" className="h2 turn">Starting rates <em>per foot.</em></h2>
+          <p className="lede mt-5">Hull size, condition and dock or trailer set the price. Every boat is quoted personally.</p>
         </div>
         <div>
-          <h2 className="h3">Starting rates per foot</h2>
-          <p className="small mt-2 mb-5" style={{ color: 'var(--ink-2)' }}>
-            Hull size, condition and dock or trailer set the price. Every boat is quoted personally.
-          </p>
-          <ul className="rates">
-            {(S.boat || []).map((b) => (
-              <li key={b.id}>
-                <span>{b.name}{b.id === 'maintenance-ft' && '*'}</span>
-                <span className="rate num">{S.currency}{b.perFt}<small>/ft</small></span>
-              </li>
-            ))}
-          </ul>
-          <p className="small mt-4" style={{ color: 'var(--ink-2)' }}>
+          <table className="rates">
+            <caption className="sr-only">Starting rates per foot</caption>
+            <thead className="sr-only"><tr><th scope="col">Service</th><th scope="col">Rate per foot</th></tr></thead>
+            <tbody>
+              {(S.boat || []).map((b) => (
+                <tr key={b.id}>
+                  <th scope="row">{b.name}{b.id === 'maintenance-ft' && '*'}</th>
+                  <td className="rate num">{S.currency}{b.perFt}<small>/ft</small></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="small mt-4" style={{ color: 'var(--fg-2)' }}>
             *Maintenance wash is an estimate. It depends on the boat and the schedule, and could be more or less.
           </p>
         </div>
       </Section>
 
-      <section className="section boat-shots" aria-label="Photos from a boat detail">
-        <div className="container boat-row">
-          <figure style={{ flex: '563 1 0' }}>
-            <Photo name="boat-foam-01" sizes="(min-width: 960px) 13rem, 140px" />
-            <figcaption>Foamed</figcaption>
+      {/* THE WORK: mixed sizes, each caption says what the work was */}
+      <section className="section" aria-label="Photos from a boat detail">
+        <div className="container bt-grid">
+          <figure className="bt-a">
+            <Photo name="boat-bow-01" sizes="(min-width: 960px) 24rem, 330px" scroll />
+            <figcaption>Deck boat, mid-wash</figcaption>
           </figure>
-          <figure style={{ flex: '750 1 0' }}>
-            <Photo name="boat-bow-01" sizes="(min-width: 960px) 17rem, 185px" />
-            <figcaption>Rinsed</figcaption>
+          <figure className="bt-b">
+            <Photo name="boat-bow-02" sizes="(min-width: 960px) 52rem, 330px" scroll />
+            <figcaption>NauticStar deck boat, bow, finished</figcaption>
           </figure>
-          <figure className="wide" style={{ flex: '1333 1 0' }}>
-            <Photo name="boat-bow-02" sizes="(min-width: 960px) 30rem, 330px" />
-            <figcaption>Finished</figcaption>
+          <figure className="bt-c">
+            <Photo name="boat-cockpit-01" sizes="(min-width: 960px) 44rem, 330px" scroll style={{ aspectRatio: '2 / 1' }} />
+            <figcaption>Cockpit seating and floor, finished</figcaption>
           </figure>
-        </div>
-        <div className="container boat-row">
-          <figure className="wide" style={{ flex: '1333 1 0' }}>
-            <Photo name="boat-cockpit-01" sizes="(min-width: 960px) 38rem, 330px" />
-            <figcaption>Cockpit, finished</figcaption>
-          </figure>
-          <figure className="wide" style={{ flex: '750 1 0' }}>
-            <Photo name="boat-outboard-02" sizes="(min-width: 960px) 22rem, 330px" />
-            <figcaption>Outboard, finished</figcaption>
+          <figure className="bt-d">
+            <Photo name="boat-outboard-02" ratio="1536 / 1742" sizes="(min-width: 960px) 30rem, 330px" scroll />
+            <figcaption>Yamaha outboard and rub rail, finished</figcaption>
           </figure>
         </div>
       </section>
 
-      <Section tone="mist" id="quote" labelledby="quote-title" className="scroll-mt-20" inner="split items-start">
+      <Section tone="raised" id="quote" labelledby="quote-title" className="scroll-mt-20" inner="split items-start bt-quote">
         <div className="sticky">
           <h2 id="quote-title" className="h2">Request a quote.</h2>
           <ul className="facts">
@@ -95,6 +104,10 @@ export default async function BoatsPage() {
               <li key={t}><IconCheck size={16} weight="bold" aria-hidden />{t}</li>
             ))}
           </ul>
+          <figure className="bt-foam">
+            <Photo name="boat-foam-01" sizes="(min-width: 960px) 29rem, 330px" style={{ aspectRatio: '23 / 25' }} />
+            <figcaption>Deck boat, foamed bow to stern</figcaption>
+          </figure>
           <noscript>
             <p className="lede mt-6">Text the boat and photos to <a href={BB.smsHref} className="link num">{BB.phone}</a>.</p>
           </noscript>

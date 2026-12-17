@@ -4,15 +4,9 @@
 .ab-photo { animation: ab-rise 900ms var(--ease) 700ms backwards; }
 @media (prefers-reduced-motion: reduce) { .ab-photo { animation: none; } }
 
-/* facts: a term and its line, one hairline per row */
-.ab-facts { padding: 0; }
-.ab-facts > div { display: grid; gap: 0.25rem 2rem; padding-block: 1.25rem; border-top: 1px solid var(--line); }
-.ab-facts > div:last-child { border-bottom: 1px solid var(--line); }
-.ab-facts dt { font-weight: 600; color: var(--ink); }
-.ab-facts dd { margin: 0; color: var(--ink-2); }
-@media (min-width: 640px) { .ab-facts > div { grid-template-columns: 11rem minmax(0, 1fr); } }
-
-/* two reviews side by side from 960px */
-.ab-quotes { display: grid; gap: 2.5rem; margin-top: 3rem; }
-.ab-quotes .quote { margin: 0; }
-@media (min-width: 960px) { .ab-quotes { grid-template-columns: 1fr 1fr; gap: clamp(2.5rem, 5vw, 5rem); } }
+/* facts: a serif term over its line, two columns, one hairline per row */
+.ab-facts { padding: 0; display: grid; border-top: 1px solid var(--line); }
+.ab-facts > div { padding-block: 2rem; border-bottom: 1px solid var(--line); }
+.ab-facts dt { font-family: var(--serif); font-size: 1.5rem; line-height: 1.2; color: var(--fg); margin-bottom: 0.4rem; }
+.ab-facts dd { margin: 0; color: var(--fg-2); }
+@media (min-width: 640px) { .ab-facts { grid-template-columns: 1fr 1fr; column-gap: 2.5rem; } }
