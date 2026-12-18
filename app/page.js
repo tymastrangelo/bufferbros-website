@@ -12,6 +12,7 @@ import Drift from '@/components/ui/Drift';
 import Compare from '@/components/ui/Compare';
 import Reviews from '@/components/ui/Reviews';
 import Gallery from '@/components/ui/Gallery';
+import LoopVideo from '@/components/ui/LoopVideo';
 import Faq from '@/components/ui/Faq';
 import { IconAnchor, IconCheck } from '@/components/Icons';
 import { OG } from '@/lib/meta';
@@ -61,8 +62,9 @@ const HERO = [
 const STATEMENT = 'We’re local to Marco Island and Naples. We pull up with our own gear and power, and a few hours later your car looks like the day you bought it.';
 
 const PAIRS = [
-  { id: 'ram-interior-04', label: 'RAM 1500, driver door panel' },
-  { id: 'ram-interior-02', label: 'RAM 1500, rear door panel' },
+  { id: 'genesis-interior-02', label: 'Genesis, middle rear seat' },
+  { id: 'lexus-interior-05', label: 'Lexus RX, cargo area' },
+  { id: 'boat-bow-03', label: 'NauticStar deck boat, bow' },
 ];
 
 // Recent work: [photo, caption], in the order that balances the three desktop columns (checked at
@@ -75,8 +77,8 @@ const GALLERY = [
   ['ram-interior-after-03', 'RAM 1500, driver footwell'],
   ['boat-bow-02', 'NauticStar deck boat, bow'],
   ['bentley-interior-02', 'Bentley Continental GTC, front seats'],
-  ['lexus-interior-after-04', 'Lexus RX, rear seat'],
-  ['lexus-interior-after-03', 'Lexus RX, centre console'],
+  ['genesis-interior-after-01', 'Genesis, rear seats'],
+  ['genesis-interior-after-02', 'Genesis, cargo area'],
   ['boat-outboard-02', 'NauticStar deck boat, outboard'],
   ['bentley-interior-01', 'Bentley Continental GTC, interior'],
 ];
@@ -113,8 +115,8 @@ export default async function HomePage() {
   const slides = HERO.map(({ name, focus, origin, grade }) => ({ ...tile(name), focus, origin, grade }));
   const pairs = PAIRS.map((p) => ({
     ...p,
-    before: photo(p.id.replace('interior-', 'interior-before-') + '-aligned'),
-    after: photo(p.id.replace('interior-', 'interior-after-') + '-aligned'),
+    before: photo(p.id.replace(/-(\d+)$/, '-before-$1-aligned')),
+    after: photo(p.id.replace(/-(\d+)$/, '-after-$1-aligned')),
   }));
 
   return (
@@ -205,6 +207,7 @@ export default async function HomePage() {
                 <p>Card, Zelle, Venmo or cash.</p>
               </li>
             </ol>
+            <LoopVideo className="mt-9" src="/work/video/genesis-hood-wash-01.mp4" poster="/work/video/genesis-hood-wash-01-poster.jpg" width={1280} height={720} label="A Buffer Bros detailer hand washing the foamed hood of a white Genesis." />
             {mint && (
               <figure className="quote">
                 <blockquote>&ldquo;Come right to the house on time. Even left the mint on the console.&rdquo;</blockquote>

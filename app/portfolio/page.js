@@ -24,16 +24,17 @@ export const metadata = {
 // interiors). defender-exterior-01 opens the page. The order balances the three columns at 1440 and
 // 1024 and the two on phones (checked in the browser), with no car twice in a row in a column.
 const GALLERY = [
-  'mini-exterior-01', 'boat-outboard-02', 'lexus-interior-after-04', 'audi-exterior-01',
+  'mini-exterior-01', 'boat-outboard-02', 'genesis-interior-after-01', 'audi-exterior-01',
   'mercedes-exterior-03', 'bentley-interior-01', 'ram-interior-after-03', 'lexus-interior-after-02',
   'mercedes-interior-01', 'boat-bow-02', 'bentley-interior-02', 'aston-exterior-03',
-  'lexus-interior-after-03', 'defender-foam-01',
+  'genesis-interior-after-02', 'defender-foam-01',
 ];
 
 // True before/after pairs. Only pairs whose two photos line up under the slider go here.
 const PAIRS = [
-  { id: 'ram-interior-04', label: 'RAM 1500, driver door panel' },
-  { id: 'ram-interior-02', label: 'RAM 1500, rear door panel' },
+  { id: 'genesis-interior-02', label: 'Genesis, middle rear seat' },
+  { id: 'lexus-interior-05', label: 'Lexus RX, cargo area' },
+  { id: 'boat-bow-03', label: 'NauticStar deck boat, bow' },
 ];
 
 const tile = (name) => {
@@ -44,8 +45,8 @@ const tile = (name) => {
 export default function PortfolioPage() {
   const pairs = PAIRS.map((p) => ({
     ...p,
-    before: photo(p.id.replace('interior-', 'interior-before-') + '-aligned'),
-    after: photo(p.id.replace('interior-', 'interior-after-') + '-aligned'),
+    before: photo(p.id.replace(/-(\d+)$/, '-before-$1-aligned')),
+    after: photo(p.id.replace(/-(\d+)$/, '-after-$1-aligned')),
   }));
 
   return (
