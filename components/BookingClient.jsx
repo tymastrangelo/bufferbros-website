@@ -80,15 +80,6 @@ const openPicker = (el, always = false) => {
   if (!always && !window.matchMedia('(pointer: fine)').matches) return;
   try { el.showPicker?.(); } catch { /* not allowed here (e.g. a cross-origin frame): the field still works */ }
 };
-// Scroll a step into view unless its top is already on screen.
-const bringIntoView = (id) => requestAnimationFrame(() => {
-  const el = document.getElementById(id);
-  if (!el) return;
-  const top = el.getBoundingClientRect().top;
-  if (top > 64 && top < window.innerHeight * 0.5) return;
-  el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
-
 function Step({ n, title, done, active, meta, children, id, error }) {
   return (
     <section id={id} className="bk-step" data-active={active} aria-labelledby={`${id}-title`} tabIndex={-1}>
@@ -167,7 +158,6 @@ export default function BookingClient({ catalog: S, photo }) {
     return () => window.removeEventListener('bb:offer-claimed', sync);
   }, [S.offer]);
   const slotLoad = useRef(0);
-  const pointerAt = useRef(0); // last pointer press on a size: only a tap or click moves the page on
 
   const addonQuote = useCallback((a) => (a.pricing && a.pricing[sizeId]) || a, [sizeId]);
   const isPlan = freq !== 'onetime';
@@ -362,9 +352,9 @@ export default function BookingClient({ catalog: S, photo }) {
                   {S.sizes.map((s) => {
                     const p = (S.detail.pricing[s.id] || {}).price;
                     return (
-                      <label key={s.id} className="bk-size" onPointerDown={() => { pointerAt.current = Date.now(); }}>
-                        <input type="radio" name="size" checked={s.id === sizeId}
-                               onChange={() => { setSizeId(s.id); if (!date && Date.now() - pointerAt.current < 1500) bringIntoView('step-time'); }} />
+                      <label key={s.id} className="bk-size">
+                        {/* Picking a car never moves the page: "How often" and the add-ons sit right below it. */}
+                        <input type="radio" name="size" checked={s.id === sizeId} onChange={() => setSizeId(s.id)} />
                         <span className="bk-mark" aria-hidden><IconCheck size={14} weight="bold" /></span>
                         <span className="bk-size-name">{sizeName(s)}</span>
                         <span className="bk-size-note">{s.note}</span>
