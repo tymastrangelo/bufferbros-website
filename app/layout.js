@@ -110,8 +110,9 @@ export default async function RootLayout({ children }) {
           window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);}
           gtag('js', new Date());
-          gtag('config', 'AW-17448688864');
-          gtag('config', 'G-WG9M9W3RL8');
+          var page = { page_location: location.href.replace(/\\/card\\/[^/?#]+/, '/card/') };
+          gtag('config', 'AW-17448688864', page);
+          gtag('config', 'G-WG9M9W3RL8', page);
         `}</Script>
       </body>
     </html>

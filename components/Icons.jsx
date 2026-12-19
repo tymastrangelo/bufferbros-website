@@ -21,4 +21,5 @@ export {
   WarningCircle as IconWarning,
   Car as IconCar,
   Snowflake as IconSnow,
+  Export as IconShare,
 } from '@phosphor-icons/react/dist/ssr';

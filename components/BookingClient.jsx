@@ -11,7 +11,8 @@ import { useSearchParams } from 'next/navigation';
 import { BB } from '@/lib/site';
 import { addonName, addonNote, sentence, sizeName } from '@/lib/format';
 import { getAttribution, trackBooking } from '@/lib/track';
-import { getClaim, welcomeOn } from '@/lib/offer';
+import { clearClaim, getClaim, welcomeOn } from '@/lib/offer';
+import { quote, toggleAddon, oneOfGroup, addonFor, firstVisitPrice as firstVisit } from '@/lib/quote';
 import Wheel from '@/components/Wheel';
 import BookingHead from '@/components/booking/Head';
 import { IconCalendarBlank, IconCheck, IconCheckCircle, IconPlus, IconWarning } from '@/components/Icons';
@@ -43,15 +44,6 @@ const HEARD = ['Google', 'Instagram', 'Facebook', 'Nextdoor', 'A friend or neigh
 
 // Display names as people say them (same as the homepage picker). The payload still sends size.label.
 const SKELETON = Array.from({ length: 10 }, (_, i) => i);
-
-// Add-ons that are either/or: a golf cart is one size or the other, never both (ids start with this).
-const EXCLUSIVE_PREFIX = 'golf-cart';
-const exclusive = (id) => id.startsWith(EXCLUSIVE_PREFIX);
-// Toggle an add-on; picking one of an either/or group drops the others. Also used to clean any list set from outside.
-const toggleAddon = (list, id) => (list.includes(id)
-  ? list.filter((x) => x !== id)
-  : [...(exclusive(id) ? list.filter((x) => !exclusive(x)) : list), id]);
-const oneOfGroup = (list) => list.filter((id, i) => !exclusive(id) || list.findLastIndex(exclusive) === i);
 
 // Error copy. `kind` says what each error is about, so it clears once that is fixed (see the effect below).
 const MSG = {
@@ -121,8 +113,7 @@ function ErrorLine({ error, className = 'bk-error', quiet = false }) {
 export default function BookingClient({ catalog: S, photo }) {
   const params = useSearchParams();
   const cur = S.currency;
-  const disc = (S.plan && S.plan.firstVisitDiscountPct) || 10;
-  const firstVisitPrice = (p) => Math.round(p * (1 - disc / 100));
+  const firstVisitPrice = (p) => firstVisit(S, p);
 
   const FREQS = useMemo(
     () => [{ id: 'onetime', name: 'One-time', desc: 'Just this once' }].concat(S.maintenance.map((m) => ({ id: m.id, name: m.name, desc: m.cadence, note: m.note }))),
@@ -159,28 +150,16 @@ export default function BookingClient({ catalog: S, photo }) {
   }, [S.offer]);
   const slotLoad = useRef(0);
 
-  const addonQuote = useCallback((a) => (a.pricing && a.pricing[sizeId]) || a, [sizeId]);
+  const addonQuote = useCallback((a) => addonFor(a, sizeId), [sizeId]);
   const isPlan = freq !== 'onetime';
   const size = S.sizes.find((s) => s.id === sizeId);
   const planName = (FREQS.find((f) => f.id === freq) || {}).name;
 
-  const totals = useMemo(() => {
-    const detail = sizeId ? S.detail.pricing[sizeId] || {} : {};
-    let price = !sizeId ? 0 : isPlan ? firstVisitPrice(detail.price || 0) : detail.price || 0;
-    let minutes = detail.minutes || 0;
-    for (const id of addons) {
-      const a = S.addons.find((x) => x.id === id);
-      if (a) {
-        const q = addonQuote(a);
-        price += q.price || 0;
-        minutes += q.minutes || 0;
-      }
-    }
-    // welcome offer: one-time details only; a plan's first-visit discount never stacks with it (owner, Dec 2026)
-    const discount = offer && !isPlan ? Math.round((price * offer.pct) / 100) : 0;
-    return { price: price - discount, minutes, discount };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [S, sizeId, isPlan, addons, addonQuote, offer]);
+  // one calculation, shared with /api/book (lib/quote.js): the server recomputes the same total
+  const totals = useMemo(
+    () => quote(S, { sizeId, addonIds: addons, isPlan, welcomePct: offer ? offer.pct : 0 }),
+    [S, sizeId, isPlan, addons, offer],
+  );
 
   /* open times for the chosen day. Times loaded for another day or duration never show: until the
      new ones arrive the list reads as loading (no one-frame flash of the old day). */
@@ -256,6 +235,7 @@ export default function BookingClient({ catalog: S, photo }) {
       address: contact.address.trim(),
       notes: [away && 'Customer will not be home: plan access and payment ahead.', contact.notes.trim()].filter(Boolean).join('\n'),
       packageId: S.detail.id,
+      freq,
       packageName,
       sizeId: size.id,
       sizeLabel: size.label,
@@ -270,6 +250,7 @@ export default function BookingClient({ catalog: S, photo }) {
       agreedTerms: true,
       attribution: { ...(getAttribution() || {}), heard: heard === FRIEND && friend.trim() ? `${heard}: ${friend.trim().slice(0, 80)}` : heard },
       offerCode: offer && totals.discount > 0 ? offer.code : null,
+      offerEmail: offer && totals.discount > 0 ? offer.email : undefined, // the server also tries the email the offer was claimed with
       bb_hp: trap,
     };
 
@@ -281,8 +262,11 @@ export default function BookingClient({ catalog: S, photo }) {
       const res = await fetch('/api/book', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }).catch(() => null);
       const data = res && (await res.json().catch(() => null));
       if (data && data.ok) {
-        if (data.id) trackBooking({ value: totals.price || 0, id: data.id }); // no id = the honeypot's pretend success
-        setConfirmed({ when: data.when, packageName });
+        const paid = Number.isFinite(data.price) ? data.price : totals.price || 0; // what the server charged
+        if (data.id) trackBooking({ value: paid, id: data.id }); // no id = the honeypot's pretend success
+        if (data.welcomeApplied || data.offerInvalid) clearClaim(); // used up or gone: stop showing it
+        // the page showed a welcome discount the server did not give: show the real total on the confirmation
+        setConfirmed({ when: data.when, packageName, ...(totals.discount > 0 && !data.welcomeApplied && Number.isFinite(data.price) ? { total: data.price } : {}) });
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (res && res.status === 409) {
         setSlotsReload((n) => n + 1); // the slot effect clears the taken time and reloads the day
@@ -312,6 +296,7 @@ export default function BookingClient({ catalog: S, photo }) {
                 ['Vehicle', sizeName(size)],
                 ['Where', contact.address.trim()],
                 ['Confirmation to', contact.email.trim()],
+                ...(confirmed.total != null ? [['Estimated total', `${cur}${confirmed.total}`]] : []),
               ].map(([k, v]) => (
                 <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
               ))}

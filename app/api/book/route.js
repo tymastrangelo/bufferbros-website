@@ -1,6 +1,53 @@
+import { getCatalog } from '@/lib/catalog';
+import { OFFER, welcomeOn } from '@/lib/offer';
+import { quote } from '@/lib/quote';
 import { ok, bad, isValidDate, fmtWhen, sbRpc, sbPatch, sendEmail, escapeHtml, cleanAttribution } from '@/lib/server/util';
 
 export const dynamic = 'force-dynamic';
+
+const MAX_MIN = 720; // longest duration a browser-supplied value can book (12 h)
+
+// Lowercased, trimmed email, or null when it is not a plausible address.
+const cleanEmail = (v) => {
+  const e = String(v ?? '').trim().toLowerCase();
+  return e.length <= 200 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? e : null;
+};
+
+const sbHeaders = () => ({
+  apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+  Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+  'content-type': 'application/json',
+});
+
+/* Claim an email's signup: one conditional PATCH that only matches while redeemed_at is null, so it
+   either wins (true), finds nothing (false) or fails ('error'). Logs the status only (paths hold the email). */
+async function claimSignup(email, at) {
+  try {
+    const res = await fetch(`${process.env.SUPABASE_URL}/rest/v1/email_signups?email=eq.${encodeURIComponent(email)}&redeemed_at=is.null`, {
+      method: 'PATCH',
+      headers: { ...sbHeaders(), Prefer: 'return=representation' },
+      body: JSON.stringify({ redeemed_at: at }),
+      cache: 'no-store',
+    });
+    if (!res.ok) { console.error('book: offer claim', res.status); return 'error'; }
+    const rows = await res.json();
+    return Array.isArray(rows) && rows.length > 0;
+  } catch {
+    console.error('book: offer claim', 'network');
+    return 'error';
+  }
+}
+
+// Give a claim back when the booking did not happen (only the row we claimed, matched by its timestamp).
+async function releaseClaim(claimed) {
+  if (!claimed) return;
+  try {
+    const res = await sbPatch(`email_signups?email=eq.${encodeURIComponent(claimed.email)}&redeemed_at=eq.${encodeURIComponent(claimed.at)}`, { redeemed_at: null });
+    if (!res.ok) console.error('book: offer release', res.status);
+  } catch {
+    console.error('book: offer release', 'network');
+  }
+}
 
 // POST /api/book — create a booking. Supabase (rpc/book_appointment) re-validates the
 // slot under an advisory lock, so double-booking is impossible even if the admin
@@ -11,8 +58,8 @@ export async function POST(request) {
 
   const {
     name, email, phone, address,
-    packageId, packageName, sizeId, sizeLabel,
-    addons = [], date, startMin, durationMin, price = 0, notes = '', agreedTerms, attribution, offerCode,
+    packageId, sizeId, freq,
+    addons = [], date, startMin, durationMin, notes = '', agreedTerms, attribution, offerCode, offerEmail,
     bb_hp,
   } = body || {};
 
@@ -34,37 +81,79 @@ export async function POST(request) {
   if (!agreedTerms) return bad('You must agree to the terms and conditions');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return bad('Invalid email address');
 
+  // --- price, add-ons and duration are ours, never the browser's (lib/quote.js, same math the page shows) ---
+  const S = await getCatalog();
+  if (packageId !== S.detail.id) return bad('Unknown package');
+  const size = S.sizes.find((z) => z.id === sizeId);
+  if (!size) return bad('Unknown vehicle size');
+  const plan = freq && freq !== 'onetime' ? S.maintenance.find((m) => m.id === freq) : null;
+  if (freq && freq !== 'onetime' && !plan) return bad('Unknown plan');
+  const addonIds = Array.isArray(addons) ? addons.map((a) => a && a.id) : [];
+  if (addonIds.some((id) => typeof id !== 'string')) return bad('Unknown add-on');
+
+  // WELCOME5 only while the code works (a live offer can pause it) AND an unredeemed signup exists for the
+  // booking email or the email the browser claimed it with (one row per email; its code may be a seasonal
+  // OFFER-…, they were still told the welcome offer applies). The grant is a conditional PATCH that claims the
+  // row first, so two bookings can never both get it. Any error = full price, the booking still goes through.
+  let welcome = false;
+  let offerInvalid = false; // the claim is definitely gone (no row, or already redeemed): the page should forget it
+  let claimed = null; // { email, at } when this request holds the claim
+  if (offerCode === OFFER.code && !plan && welcomeOn(S.offer)) {
+    const emails = [...new Set([cleanEmail(email), cleanEmail(offerEmail)].filter(Boolean))];
+    let errored = false;
+    for (const e of emails) {
+      const at = new Date().toISOString();
+      const res = await claimSignup(e, at);
+      if (res === 'error') { errored = true; continue; }
+      if (res) { welcome = true; claimed = { email: e, at }; break; }
+    }
+    offerInvalid = !welcome && !errored;
+  }
+  const q = quote(S, { sizeId, addonIds, isPlan: !!plan, welcomePct: welcome ? OFFER.pct : 0 });
+  if (q.unknown.length) { await releaseClaim(claimed); return bad('Unknown add-on'); }
+  const price = q.price;
+  // the server's own minutes; the browser's only if the server has none, capped at 12 hours
+  const duration = q.minutes > 0 ? q.minutes : Math.min(durationMin, MAX_MIN);
+  const packageName = S.detail.name + (plan ? ` (${plan.name} plan)` : '');
+  const staffNotes = [
+    notes,
+    welcome && 'Welcome offer WELCOME5 (5% off, price already reduced)',
+    S.fallback && 'Priced from the backup price list. Check the price.',
+  ].filter(Boolean).join('\n');
+
   let row;
   try {
     const res = await sbRpc('book_appointment', {
       p_date: date,
       p_start_min: startMin,
-      p_duration_min: durationMin,
+      p_duration_min: duration,
       p_name: name,
       p_email: email,
       p_phone: phone,
       p_address: address,
       p_size_id: sizeId,
-      p_size_label: sizeLabel || sizeId,
-      p_service_name: packageName || packageId,
-      p_addons: Array.isArray(addons) ? addons : [],
-      p_price: price | 0,
-      p_notes: offerCode === 'WELCOME5' ? `${notes ? `${notes}\n` : ''}Welcome offer WELCOME5 (5% off, price already reduced)` : notes,
+      p_size_label: size.label,
+      p_service_name: packageName,
+      p_addons: q.addons,
+      p_price: price,
+      p_notes: staffNotes,
     });
 
     if (!res.ok) {
       let message = '';
       try { message = (await res.json()).message || ''; } catch { /* non-JSON error body */ }
       if (message === 'slot_taken') {
+        await releaseClaim(claimed);
         return bad('Sorry, that time was just taken. Please pick another slot.', 409);
       }
-      throw new Error(`book_appointment ${res.status} ${message}`);
+      throw Object.assign(new Error('rpc'), { status: res.status });
     }
 
     const inserted = await res.json();
     row = Array.isArray(inserted) ? inserted[0] : inserted;
   } catch (err) {
-    console.error('book:', err.message);
+    console.error('book: rpc failed', err.status ?? 'network'); // status only: the request holds the customer's details
+    await releaseClaim(claimed); // the booking did not happen: do not burn their offer
     return bad('We could not complete the booking. Please call (239) 293-8511.', 500);
   }
 
@@ -75,41 +164,38 @@ export async function POST(request) {
     if (!res.ok) console.error('book: attribution', res.status);
   }
   const source = describeSource(attr);
-  // welcome offer: mark the signup redeemed against this booking
-  if (offerCode === 'WELCOME5' && row?.id) {
-    const res = await sbPatch(`email_signups?email=eq.${encodeURIComponent(String(email).trim().toLowerCase())}&redeemed_at=is.null`, {
-      redeemed_at: new Date().toISOString(),
-      appointment_id: row.id,
-    });
-    if (!res.ok) console.error('book: offer redeem', res.status);
+  // welcome offer: tie the claimed signup to this booking
+  if (claimed && row?.id) {
+    const res = await sbPatch(`email_signups?email=eq.${encodeURIComponent(claimed.email)}`, { appointment_id: row.id });
+    if (!res.ok) console.error('book: offer attach', res.status);
   }
 
   // --- emails (best effort; booking is saved regardless) ---
   const when = fmtWhen(date, startMin);
-  const addonList = (Array.isArray(addons) ? addons : []).map((a) => a.name).join(', ') || 'None';
+  const addonList = q.addons.map((a) => a.name).join(', ') || 'None';
   const ownerEmail = process.env.OWNER_EMAIL;
 
   const ownerHtml = `
     <h2>New booking</h2>
-    <p><strong>${escapeHtml(packageName || packageId)}</strong> (${escapeHtml(sizeLabel || sizeId)})</p>
-    <p><strong>When:</strong> ${escapeHtml(when)} (about ${durationMin} min)</p>
+    <p><strong>${escapeHtml(packageName)}</strong> (${escapeHtml(size.label)})</p>
+    <p><strong>When:</strong> ${escapeHtml(when)} (about ${duration} min)</p>
     <p><strong>Name:</strong> ${escapeHtml(name)}<br>
        <strong>Phone:</strong> ${escapeHtml(phone)}<br>
        <strong>Email:</strong> ${escapeHtml(email)}<br>
        <strong>Address:</strong> ${escapeHtml(address)}</p>
     <p><strong>Add-ons:</strong> ${escapeHtml(addonList)}</p>
-    <p><strong>Est. price:</strong> $${price | 0}</p>
+    <p><strong>Est. price:</strong> $${price}</p>
     <p><strong>Notes:</strong> ${escapeHtml(notes) || '-'}</p>
     <p><strong>Found us:</strong> ${escapeHtml(source)}</p>
-    ${offerCode === 'WELCOME5' ? '<p><strong>Welcome offer:</strong> WELCOME5, 5% off (already in the price)</p>' : ''}`;
+    ${welcome ? '<p><strong>Welcome offer:</strong> WELCOME5, 5% off (already in the price)</p>' : ''}`;
 
   const customerHtml = `
     <h2>Your Buffer Bros appointment is booked</h2>
     <p>Thanks ${escapeHtml(name.split(' ')[0])}! Here are your details:</p>
-    <p><strong>${escapeHtml(packageName || packageId)}</strong> (${escapeHtml(sizeLabel || sizeId)})<br>
+    <p><strong>${escapeHtml(packageName)}</strong> (${escapeHtml(size.label)})<br>
        <strong>When:</strong> ${escapeHtml(when)}<br>
        <strong>Where:</strong> ${escapeHtml(address)}</p>
-    <p>Add-ons: ${escapeHtml(addonList)}<br>Estimated total: $${price | 0}</p>
+    <p>Add-ons: ${escapeHtml(addonList)}<br>Estimated total: $${price}</p>
     <p>The time given may be an arrival window. Final pricing is confirmed on site and may change if the vehicle needs more work than its package covers. Need to change anything? Call or text us at (239) 293-8511.</p>
     <p>See you soon,<br>Buffer Bros</p>`;
 
@@ -117,7 +203,7 @@ export async function POST(request) {
   if (ownerEmail) emailResults.owner = await sendEmail({ to: ownerEmail, subject: `New booking: ${name} on ${when}`, html: ownerHtml, replyTo: email });
   emailResults.customer = await sendEmail({ to: email, subject: 'Your Buffer Bros appointment is confirmed', html: customerHtml });
 
-  return ok({ id: row.id, when, emailResults });
+  return ok({ id: row.id, when, emailResults, price, welcomeApplied: welcome, offerInvalid });
 }
 
 /* "Google Ads (summer-promo)", "Instagram", "Referral code JANET", "They said: A friend". */

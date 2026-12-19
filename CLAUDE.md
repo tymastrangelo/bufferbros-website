@@ -133,6 +133,17 @@ this section and `docs/design-system.md`.
   banner" and "no loops" rules below. Outside a season those rules stand.
 - Tyler's rule: if a package does it, install it rather than hand-writing it.
 
+## Booking math and loyalty pages
+
+- **`/api/book` recomputes price, add-ons and duration on the server** from the live catalog with
+  `lib/quote.js`; numbers sent by the browser are ignored. `BookingClient` uses the same function,
+  so change pricing math there only. `node lib/quote.check.mjs` covers it.
+- **`/card/[token]` and `/r/[code]`** are noindex pages that read the `loyalty_card` and
+  `referral_landing` RPCs with the service role (`lib/loyalty.js`). They render nothing (404 for a
+  card, redirect home for a referral link) when loyalty is off or the token is unknown. The card
+  token is redacted from analytics and attribution (`lib/track.js`, `app/layout.js`). `LOYALTY_OVERRIDE`
+  is a dev-only fixture env (ignored in production builds). `ActionBar` is hidden on both pages.
+
 ## Copy and facts
 
 - No em dashes in user-facing text (periods, commas, or `·` in short labels). Plain, human

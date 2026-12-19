@@ -21,7 +21,7 @@ export default function OfferPopup({ offer, photo }) {
   const [state, setState] = useState('idle'); // idle | sending | done | error
   const [error, setError] = useState('');
   const input = useRef(null);
-  const quiet = pathname === '/booking' || pathname === '/connect';
+  const quiet = pathname === '/booking' || pathname === '/connect' || pathname.startsWith('/card/') || pathname.startsWith('/r/');
   // Which popup, checked against today's date each time: the live offer's, else the welcome one, else none.
   const mode = useCallback(() => (offerOn(offer) && offer.popup ? 'offer' : welcomeOn(offer) ? 'welcome' : null), [offer]);
   const season = mode() === 'offer';
