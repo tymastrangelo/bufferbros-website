@@ -86,7 +86,7 @@ const newYorkYear = () => new Intl.DateTimeFormat('en-US', { year: 'numeric', ti
 
 export default async function RootLayout({ children }) {
   // The live offer from the dashboard (Marketing → Offers), already filled with the plan discount the booking page charges.
-  const { offer, hours } = await getCatalog();
+  const { offer, hours, loyaltyOn } = await getCatalog();
   return (
     <html lang="en" className={`${serif.variable} ${sans.variable}`}>
       <head>
@@ -102,7 +102,7 @@ export default async function RootLayout({ children }) {
         <Footer hours={hours?.summary} year={newYorkYear()} />
         <ActionBar />
         <Attribution />
-        <OfferPopup offer={offer} photo={photo('defender-exterior-03', '22rem')} />
+        <OfferPopup offer={offer} loyaltyOn={loyaltyOn} photo={photo('defender-exterior-03', '22rem')} />
         {/* Load the library off the Ads ID: the GA4 id's loader (gtag/js?id=G-WG9M9W3RL8) 404s, which
             broke the whole tag. The GA4 destination config still serves, so both are configured below. */}
         <Script src="https://www.googletagmanager.com/gtag/js?id=AW-17448688864" strategy="afterInteractive" />

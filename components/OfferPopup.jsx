@@ -9,12 +9,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { OFFER, getClaim, markSeen, offerOn, setClaim, shouldAutoOpen, welcomeOn } from '@/lib/offer';
+import { OFFER, getClaim, markSeen, offerOn, setClaim, shouldAutoOpen, welcomeFor } from '@/lib/offer';
 import { getAttribution } from '@/lib/track';
 import { IconCheck, IconWarning, IconX } from '@/components/Icons';
 import Wheel from '@/components/Wheel';
 
-export default function OfferPopup({ offer, photo }) {
+export default function OfferPopup({ offer, loyaltyOn, photo }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('');
@@ -23,7 +23,8 @@ export default function OfferPopup({ offer, photo }) {
   const input = useRef(null);
   const quiet = pathname === '/booking' || pathname === '/connect' || pathname.startsWith('/card/') || pathname.startsWith('/r/');
   // Which popup, checked against today's date each time: the live offer's, else the welcome one, else none.
-  const mode = useCallback(() => (offerOn(offer) && offer.popup ? 'offer' : welcomeOn(offer) ? 'welcome' : null), [offer]);
+  // No welcome one for a referred friend: they get the $20 referral credit instead of the 5%.
+  const mode = useCallback(() => (offerOn(offer) && offer.popup ? 'offer' : welcomeFor({ offer, loyaltyOn }, getAttribution()) ? 'welcome' : null), [offer, loyaltyOn]);
   const season = mode() === 'offer';
 
   // on-demand opening (promo bar, links)

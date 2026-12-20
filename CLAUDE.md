@@ -143,6 +143,11 @@ this section and `docs/design-system.md`.
   card, redirect home for a referral link) when loyalty is off or the token is unknown. The card
   token is redacted from analytics and attribution (`lib/track.js`, `app/layout.js`). `LOYALTY_OVERRIDE`
   is a dev-only fixture env (ignored in production builds). `ActionBar` is hidden on both pages.
+- **WELCOME5 rules (Tyler, 2026-12-19):** a referred friend gets the $20 referral credit instead of
+  the 5%, never both: while `settings.loyalty_on` is true (`S.loyaltyOn`), a booking whose attribution
+  carries a referral code (`last.ref`, else `first.ref`, as the DB trigger reads it) gets no WELCOME5
+  and sees no welcome popup (`welcomeFor()` in `lib/offer.js`; `/api/book` is the authority). The
+  claim is tried for the booking email only.
 
 ## Copy and facts
 

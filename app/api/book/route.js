@@ -1,5 +1,5 @@
 import { getCatalog } from '@/lib/catalog';
-import { OFFER, welcomeOn } from '@/lib/offer';
+import { OFFER, welcomeFor } from '@/lib/offer';
 import { quote } from '@/lib/quote';
 import { ok, bad, isValidDate, fmtWhen, sbRpc, sbPatch, sendEmail, escapeHtml, cleanAttribution } from '@/lib/server/util';
 
@@ -59,7 +59,7 @@ export async function POST(request) {
   const {
     name, email, phone, address,
     packageId, sizeId, freq,
-    addons = [], date, startMin, durationMin, notes = '', agreedTerms, attribution, offerCode, offerEmail,
+    addons = [], date, startMin, durationMin, notes = '', agreedTerms, attribution, offerCode,
     bb_hp,
   } = body || {};
 
@@ -91,23 +91,21 @@ export async function POST(request) {
   const addonIds = Array.isArray(addons) ? addons.map((a) => a && a.id) : [];
   if (addonIds.some((id) => typeof id !== 'string')) return bad('Unknown add-on');
 
-  // WELCOME5 only while the code works (a live offer can pause it) AND an unredeemed signup exists for the
-  // booking email or the email the browser claimed it with (one row per email; its code may be a seasonal
-  // OFFER-…, they were still told the welcome offer applies). The grant is a conditional PATCH that claims the
-  // row first, so two bookings can never both get it. Any error = full price, the booking still goes through.
+  const attr = cleanAttribution(attribution); // what the appointment stores; the referral trigger reads its ref
+  // WELCOME5 only while the code works (a live offer can pause it), the booking is not a referred friend's
+  // (referred friends get the $20 referral credit instead of the 5%, never both: lib/offer.js welcomeFor) AND an
+  // unredeemed signup exists for the booking email, and only that email (one row per email; its code may be a
+  // seasonal OFFER-…, they were still told the welcome offer applies). The grant is a conditional PATCH that
+  // claims the row first, so two bookings can never both get it. Any error = full price, the booking still goes through.
   let welcome = false;
   let offerInvalid = false; // the claim is definitely gone (no row, or already redeemed): the page should forget it
   let claimed = null; // { email, at } when this request holds the claim
-  if (offerCode === OFFER.code && !plan && welcomeOn(S.offer)) {
-    const emails = [...new Set([cleanEmail(email), cleanEmail(offerEmail)].filter(Boolean))];
-    let errored = false;
-    for (const e of emails) {
-      const at = new Date().toISOString();
-      const res = await claimSignup(e, at);
-      if (res === 'error') { errored = true; continue; }
-      if (res) { welcome = true; claimed = { email: e, at }; break; }
-    }
-    offerInvalid = !welcome && !errored;
+  if (offerCode === OFFER.code && !plan && welcomeFor(S, attr)) {
+    const e = cleanEmail(email);
+    const at = new Date().toISOString();
+    const res = e ? await claimSignup(e, at) : false;
+    if (res === true) { welcome = true; claimed = { email: e, at }; }
+    offerInvalid = res === false;
   }
   const q = quote(S, { sizeId, addonIds, isPlan: !!plan, welcomePct: welcome ? OFFER.pct : 0 });
   if (q.unknown.length) { await releaseClaim(claimed); return bad('Unknown add-on'); }
@@ -158,7 +156,6 @@ export async function POST(request) {
   }
 
   // --- where they came from (best effort; never blocks the booking) ---
-  const attr = cleanAttribution(attribution);
   if (attr && row?.id) {
     const res = await sbPatch(`appointments?id=eq.${row.id}`, { attribution: attr });
     if (!res.ok) console.error('book: attribution', res.status);

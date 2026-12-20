@@ -72,7 +72,7 @@ export default async function CardPage({ params }) {
           {banked > 0 && <Block title={`${money(banked)} on your account`}>It comes off your next detail.</Block>}
 
           {s.plan_pitch && (
-            <Block title="Keep it that way" action={<a href="/packages#plans" className="btn btn-outline">See plans</a>}>
+            <Block title="Maintenance plans" action={<a href="/packages#plans" className="btn btn-outline">See plans</a>}>
               A maintenance plan puts you on a weekly, bi-weekly or monthly schedule at a lower price per visit. Your first plan detail is {s.plan_pitch.pct}% off.
             </Block>
           )}

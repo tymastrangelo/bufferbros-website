@@ -11,7 +11,7 @@ import { useSearchParams } from 'next/navigation';
 import { BB } from '@/lib/site';
 import { addonName, addonNote, sentence, sizeName } from '@/lib/format';
 import { getAttribution, trackBooking } from '@/lib/track';
-import { clearClaim, getClaim, welcomeOn } from '@/lib/offer';
+import { clearClaim, getClaim, welcomeFor } from '@/lib/offer';
 import { quote, toggleAddon, oneOfGroup, addonFor, firstVisitPrice as firstVisit } from '@/lib/quote';
 import Wheel from '@/components/Wheel';
 import BookingHead from '@/components/booking/Head';
@@ -143,11 +143,12 @@ export default function BookingClient({ catalog: S, photo }) {
   const openedAt = useRef(null); // performance.now() when the form mounted: a submit under 3s after waits out the rest (bot trap)
   useEffect(() => { openedAt.current = performance.now(); }, []);
   useEffect(() => {
-    const sync = () => setOffer(welcomeOn(S.offer) ? getClaim() : null); // a live offer that pauses the welcome code: they never stack
+    // no 5% while a live offer pauses the welcome code, or for a referred friend (they get the $20 referral credit instead)
+    const sync = () => setOffer(welcomeFor(S, getAttribution()) ? getClaim() : null);
     sync();
     window.addEventListener('bb:offer-claimed', sync);
     return () => window.removeEventListener('bb:offer-claimed', sync);
-  }, [S.offer]);
+  }, [S]);
   const slotLoad = useRef(0);
 
   const addonQuote = useCallback((a) => addonFor(a, sizeId), [sizeId]);
@@ -249,8 +250,7 @@ export default function BookingClient({ catalog: S, photo }) {
       price: totals.price || 0,
       agreedTerms: true,
       attribution: { ...(getAttribution() || {}), heard: heard === FRIEND && friend.trim() ? `${heard}: ${friend.trim().slice(0, 80)}` : heard },
-      offerCode: offer && totals.discount > 0 ? offer.code : null,
-      offerEmail: offer && totals.discount > 0 ? offer.email : undefined, // the server also tries the email the offer was claimed with
+      offerCode: offer && totals.discount > 0 ? offer.code : null, // the server claims it for the booking email only
       bb_hp: trap,
     };
 
