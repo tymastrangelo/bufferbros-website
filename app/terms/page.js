@@ -1,10 +1,12 @@
+import { OG } from '@/lib/meta';
 import { BB } from '@/lib/site';
 import './legal.css';
 
 export const metadata = {
   title: 'Terms & Conditions',
-  description: 'Buffer Bros Mobile Detailing terms and conditions of service.',
+  description: 'Terms for booking Buffer Bros Mobile Detailing: pricing, maintenance plans, inspections, water and power at your address, scheduling and payment.',
   alternates: { canonical: '/terms' },
+  openGraph: { ...OG, title: 'Terms & Conditions | Buffer Bros Mobile Detailing', url: '/terms' },
 };
 
 export default function TermsPage() {

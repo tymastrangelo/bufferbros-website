@@ -29,13 +29,13 @@ import { OG } from '@/lib/meta';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Mobile Car Detailing in Naples & Marco Island, FL | Buffer Bros',
-  description: 'Mobile car detailing in Naples and Marco Island, FL. We come to your driveway, garage or condo lot. One complete detail, priced by vehicle size.',
+  title: { absolute: 'Mobile Car Detailing in Marco Island & Naples | Buffer Bros' },
+  description: 'Mobile car detailing on Marco Island and in south Naples, FL. We come to your driveway, garage or condo lot. One complete detail, priced by vehicle size.',
   alternates: { canonical: '/' },
   openGraph: {
     ...OG,
-    title: 'Mobile Car Detailing in Naples & Marco Island, FL | Buffer Bros',
-    description: 'We come to your driveway, garage or condo lot in Naples and Marco Island. One complete detail, priced by vehicle size, paid after.',
+    title: 'Mobile Car Detailing in Marco Island & Naples | Buffer Bros',
+    description: 'We come to your driveway, garage or condo lot on Marco Island and in south Naples. One complete detail, priced by vehicle size, paid after.',
     url: '/',
   },
 };

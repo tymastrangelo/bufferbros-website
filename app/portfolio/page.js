@@ -9,10 +9,10 @@ import './portfolio.css';
 import { OG } from '@/lib/meta';
 
 export const metadata = {
-  title: 'Our Work | Mobile Detailing in Marco Island & Naples',
-  description: 'Client cars Buffer Bros has detailed in Marco Island and Naples, FL: exteriors, interiors, foam washes and before and after interiors.',
+  title: { absolute: 'Our Work | Car and Boat Detailing Photos | Buffer Bros' },
+  description: 'Photos of client cars and boats Buffer Bros has detailed on Marco Island and in Naples, FL: exteriors, interiors, foam washes and before and after interiors.',
   alternates: { canonical: '/portfolio' },
-  openGraph: { ...OG, title: 'Our Work | Buffer Bros Mobile Detailing', description: 'Client cars and boats we have detailed in Marco Island and Naples: exteriors, interiors, foam washes and before and after photos.', url: '/portfolio' },
+  openGraph: { ...OG, title: 'Our Work | Buffer Bros Mobile Detailing', description: 'Client cars and boats we have detailed on Marco Island and in Naples: exteriors, interiors, foam washes and before and after photos.', url: '/portfolio' },
 };
 
 // Client cars only (the GMC photos are a crew member's truck). Every tile is shown whole (the

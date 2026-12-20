@@ -2,7 +2,11 @@ import Link from 'next/link';
 import { BB } from '@/lib/site';
 import Photo from '@/components/ui/Photo';
 
-export const metadata = { title: 'Thank you', robots: { index: false } };
+export const metadata = {
+  title: 'Thank You',
+  description: 'If you booked online with Buffer Bros Mobile Detailing, a confirmation is on its way to your email. Text (239) 293-8511 to change a booking.',
+  robots: { index: false },
+};
 
 // Nothing in the app links here (the booking page shows its own confirmation, boat quotes show theirs);
 // only old links and ad conversion URLs from the earlier site's booking form land here, and a booking

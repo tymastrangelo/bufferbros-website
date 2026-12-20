@@ -4,8 +4,8 @@ import './connect.css';
 import { IconCalendar, IconCar, IconInstagram, IconPhone, IconStar, IconText } from '@/components/Icons';
 
 export const metadata = {
-  title: 'Connect with Buffer Bros',
-  description: 'Book, call, text, or follow Buffer Bros Mobile Detailing in Marco Island and Naples, FL.',
+  title: 'Book, Call or Text',
+  description: 'Book a mobile detail online, call or text (239) 293-8511, leave a Google review or follow Buffer Bros on Instagram.',
   alternates: { canonical: '/connect' },
   robots: { index: false },
 };

@@ -2,7 +2,7 @@ import { BB } from '@/lib/site';
 import Section from '@/components/ui/Section';
 
 export const metadata = {
-  title: 'Buffer Bros card',
+  title: { absolute: 'The Buffer Bros Card' },
   description: 'The Buffer Bros card keeps your credit, your referral link and your next offer, and goes in Apple Wallet.',
   robots: { index: false, follow: false },
 };

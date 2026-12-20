@@ -11,10 +11,10 @@ import { OG } from '@/lib/meta';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'About Us | Local Mobile Detailers in Marco Island & Naples',
-  description: 'Buffer Bros is a mobile detailing business in Marco Island and Naples, FL, started in 2023 by Tyler and Gabe. We work seven days a week.',
+  title: { absolute: 'About Buffer Bros | Mobile Detailing on Marco Island' },
+  description: 'Buffer Bros is a mobile car and boat detailing business on Marco Island and in south Naples, FL, started in 2023 by Tyler and Gabe. Open seven days a week.',
   alternates: { canonical: '/about' },
-  openGraph: { ...OG, title: 'About | Buffer Bros Mobile Detailing', description: 'Started in 2023 by Tyler and Gabe. Mobile car detailing at your driveway, garage or condo lot in Marco Island and Naples.', url: '/about' },
+  openGraph: { ...OG, title: 'About Buffer Bros', description: 'Started in 2023 by Tyler and Gabe. Mobile car detailing at your driveway, garage or condo lot on Marco Island and in south Naples.', url: '/about' },
 };
 
 // Every line is a fact Tyler confirmed (start year, area, seven days, size pricing, the walk-through,

@@ -1,10 +1,12 @@
+import { OG } from '@/lib/meta';
 import { BB } from '@/lib/site';
 import '../terms/legal.css';
 
 export const metadata = {
   title: 'Privacy Policy',
-  description: 'How Buffer Bros Mobile Detailing collects and uses your information.',
+  description: 'How Buffer Bros Mobile Detailing collects, uses and shares what you give us when you book, ask for a boat quote or join our email list. We never sell it.',
   alternates: { canonical: '/privacy' },
+  openGraph: { ...OG, title: 'Privacy Policy | Buffer Bros Mobile Detailing', url: '/privacy' },
 };
 
 export default function PrivacyPage() {
