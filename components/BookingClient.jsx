@@ -576,6 +576,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
                 {confirmLabel}
               </button>
               <p className="bk-pay">By booking you agree to our <Link href="/terms" target="_blank" className="link">terms</Link>.</p>
+              <p className="bk-terms-note">{"We inspect the car before and after. We aren't liable for damage that was already there, and the price can change if the car needs more than the detail covers."}</p>
               {review && (
                 <figure className="m-0 mt-6 pt-5 border-t border-line">
                   <span className="stars" aria-hidden>{[0, 1, 2, 3, 4].map((n) => <IconStar key={n} size={13} weight="fill" />)}</span>
