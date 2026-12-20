@@ -91,7 +91,7 @@ export default function PackagesClient({ catalog: S, hero, inside, close }) {
           </div>
           <div className="hero-aside">
             <motion.p className="lede" {...rise(0.8)}>
-              We come to you in Marco Island and Naples. Every car gets the same complete detail, priced by its size and nothing else.
+              We come to you on Marco Island and in south Naples. Every car gets the same complete detail, priced by its size and nothing else.
             </motion.p>
             <motion.p className="hero-rating" {...rise(0.9)}>
               <span className="stars" aria-hidden>

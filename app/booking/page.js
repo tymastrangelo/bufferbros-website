@@ -11,8 +11,8 @@ import { OG } from '@/lib/meta';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Book Mobile Detailing in Marco Island & Naples',
-  description: 'Book mobile car detailing in Marco Island and Naples, FL. Choose your vehicle size and a time, and we come to you. Pay after the detail.',
+  title: { absolute: 'Book Mobile Detailing in Marco Island & Naples | Buffer Bros' },
+  description: 'Book mobile car detailing on Marco Island and in south Naples, FL. Pick your vehicle size and a time, and we come to you. Pay after the detail.',
   alternates: { canonical: '/booking' },
   openGraph: {
     ...OG,

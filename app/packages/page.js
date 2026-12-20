@@ -12,8 +12,8 @@ import { OG } from '@/lib/meta';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'The Detail & Pricing | Mobile Car Detailing',
-  description: 'One complete detail, inside and out, priced by vehicle size, for cars, SUVs and trucks in Marco Island and Naples, FL. Extras and maintenance plans.',
+  title: { absolute: 'Car Detailing Prices, Marco Island & Naples | Buffer Bros' },
+  description: 'One complete detail, inside and out, priced by vehicle size, for cars, SUVs and trucks on Marco Island and in south Naples, FL. Extras and maintenance plans.',
   alternates: { canonical: '/packages' },
   openGraph: {
     ...OG,
