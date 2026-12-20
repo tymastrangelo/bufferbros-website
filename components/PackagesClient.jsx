@@ -16,7 +16,9 @@ import ScrollPhoto from '@/components/ui/ScrollPhoto';
 import Drift from '@/components/ui/Drift';
 import TextEffect from '@/components/ui/TextEffect';
 import OfferNote from '@/components/OfferNote';
-import { IconCaretRight, IconCheck } from '@/components/Icons';
+import { Bar } from '@/components/ActionBar';
+import { firstVisitPrice, planPct } from '@/lib/quote';
+import { IconCaretRight, IconCheck, IconStar } from '@/components/Icons';
 
 const EASE = [0.22, 1, 0.36, 1];
 const TINY = { sedan: 'Car', midsize: 'Midsize', large: 'Large' };
@@ -57,9 +59,9 @@ function Sizes({ sizes, size, setSize, label, labelledby, compact = false, class
 export default function PackagesClient({ catalog: S, hero, inside, close }) {
   const [size, setSize] = useState(S.sizes[0].id);
   const cur = S.currency;
-  const disc = (S.plan && S.plan.firstVisitDiscountPct) || 10;
+  const disc = planPct(S); // the live offer's plan discount while one runs, else the base setting
   const tier = (id) => S.detail.pricing[id] || {};
-  const first = (id) => Math.round((tier(id).price || 0) * (1 - disc / 100)); // same rounding as /booking
+  const first = (id) => firstVisitPrice(S, tier(id).price || 0); // the same function /booking charges with
   const oneTime = S.sizes.map((s) => ({ ...s, shown: `${cur}${tier(s.id).price}`, time: hours(tier(s.id).minutes) }));
   const onPlan = S.sizes.map((s) => ({ ...s, shown: `${cur}${first(s.id)}` }));
   const ids = S.sizes.map((s) => s.id);
@@ -89,7 +91,13 @@ export default function PackagesClient({ catalog: S, hero, inside, close }) {
           </div>
           <div className="hero-aside">
             <motion.p className="lede" {...rise(0.8)}>
-              Every car gets the same complete detail, inside and out. The price changes with the size of the vehicle and nothing else.
+              We come to you in Marco Island and Naples. Every car gets the same complete detail, priced by its size and nothing else.
+            </motion.p>
+            <motion.p className="hero-rating" {...rise(0.9)}>
+              <span className="stars" aria-hidden>
+                {[0, 1, 2, 3, 4].map((n) => <IconStar key={n} size={15} weight="fill" />)}
+              </span>
+              <span className="num">{S.google.rating} on Google</span>
             </motion.p>
           </div>
           <motion.div className="picker-wrap" {...rise(1)}>
@@ -209,6 +217,9 @@ export default function PackagesClient({ catalog: S, hero, inside, close }) {
           </div>
         </div>
       </section>
+
+      {/* phones: Text and Book stay in reach; Book carries the size picked above (the site-wide ActionBar keeps only its spacer here) */}
+      <Bar href={`/booking?size=${size}`} label={`Book a ${cur}${tier(size).price} detail`} />
     </>
   );
 }

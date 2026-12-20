@@ -17,7 +17,7 @@ import { clearClaim, getClaim, welcomeFor } from '@/lib/offer';
 import { quote, toggleAddon, oneOfGroup, addonFor, planPct, standaloneFor, firstVisitPrice as firstVisit } from '@/lib/quote';
 import Wheel from '@/components/Wheel';
 import BookingHead from '@/components/booking/Head';
-import { IconCalendarBlank, IconCheck, IconCheckCircle, IconPlus, IconWarning } from '@/components/Icons';
+import { IconCalendarBlank, IconCheck, IconCheckCircle, IconPlus, IconStar, IconWarning } from '@/components/Icons';
 
 const fmtDur = (min) => {
   const h = Math.floor(min / 60), m = min % 60;
@@ -112,8 +112,10 @@ function ErrorLine({ error, className = 'bk-error', quiet = false }) {
   );
 }
 
-export default function BookingClient({ catalog: S, photo }) {
+export default function BookingClient({ catalog: S, photo, review }) {
   const params = useSearchParams();
+  // arrived from a Google ad click: the title block restates the ad (place, pay after)
+  const fromAd = ['gclid', 'gbraid', 'wbraid'].some((k) => params.has(k)) || params.get('utm_source') === 'google';
   const cur = S.currency;
   const firstVisitPrice = (p) => firstVisit(S, p);
 
@@ -330,7 +332,24 @@ export default function BookingClient({ catalog: S, photo }) {
     <div className="bk-app">
       <section className="section bk">
         <div className="container">
-          <BookingHead />
+          {fromAd ? (
+            <>
+              <h1 className="display">Book a detail</h1>
+              <span className="rule" aria-hidden />
+              <p className="lede">Mobile detailing in Marco Island and East Naples, seven days a week. Pay after the detail.</p>
+            </>
+          ) : <BookingHead />}
+          <p className="flex flex-wrap items-center gap-x-5 mt-3 text-[0.9375rem] leading-snug text-fg">
+            <span className="inline-flex items-center gap-2.5">
+              <span className="stars" aria-hidden>{[0, 1, 2, 3, 4].map((n) => <IconStar key={n} size={15} weight="fill" />)}</span>
+              <span className="num">{S.google.rating} on Google</span>
+            </span>
+            <span className="num">
+              {/* phones: one line with the rating (the number shows from 640px) */}
+              <a href={BB.phoneHref} className="link px-2.5 -mx-2.5" aria-label={`Call ${BB.phone}`}>Call</a> or{' '}
+              <a href={BB.smsHref} className="link px-2.5 -mx-2.5" aria-label={`Text ${BB.phone}`}>text<span className="hidden sm:inline"> {BB.phone}</span></a>
+            </span>
+          </p>
 
           <form onSubmit={submit} className="bk-grid">
             {/* honeypot: off-screen, not display:none, so a bot that reads the markup fills it */}
@@ -465,7 +484,11 @@ export default function BookingClient({ catalog: S, photo }) {
                     <div className="bk-times bk-in" role="group" aria-labelledby="times-label">
                       {slots.map((s) => (
                         <button key={s.min} type="button" className="bk-time" aria-pressed={startMin === s.min}
-                                onClick={() => { setStartMin(s.min); scrollTo('step-you'); }}>
+                                onClick={() => {
+                                  setStartMin(s.min);
+                                  scrollTo('step-you');
+                                  if (!contact.name) document.getElementById('f-name')?.focus({ preventScroll: true }); // same tap: a phone opens its keyboard on the next field
+                                }}>
                           {startMin === s.min && <IconCheck size={14} weight="bold" aria-hidden />}
                           {s.label}
                         </button>
@@ -480,15 +503,15 @@ export default function BookingClient({ catalog: S, photo }) {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-5">
                   <div>
                     <label className="label" htmlFor="f-name">Name</label>
-                    <input id="f-name" name="name" className="field" autoComplete="name" value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} />
+                    <input id="f-name" name="name" className="field" autoComplete="name" enterKeyHint="next" value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} />
                   </div>
                   <div>
                     <label className="label" htmlFor="f-phone">Mobile number</label>
-                    <input id="f-phone" name="phone" type="tel" inputMode="tel" className="field" autoComplete="tel" value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} />
+                    <input id="f-phone" name="phone" type="tel" inputMode="tel" className="field" autoComplete="tel" enterKeyHint="next" value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} />
                   </div>
                   <div className="sm:col-span-2">
                     <label className="label" htmlFor="f-email">Email <span className="bk-hint">for the confirmation</span></label>
-                    <input id="f-email" name="email" type="email" inputMode="email" className="field" autoComplete="email" value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
+                    <input id="f-email" name="email" type="email" inputMode="email" className="field" autoComplete="email" autoCapitalize="off" spellCheck={false} enterKeyHint="next" value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
                   </div>
                   <div className="sm:col-span-2">
                     <label className="label" htmlFor="f-address">Where is the car?</label>
@@ -558,11 +581,18 @@ export default function BookingClient({ catalog: S, photo }) {
                 <span>{isPlan ? 'First visit' : 'Total'}</span>
                 <span className="bk-total">{priceText}</span>
               </div>
-              <p className="bk-pay">Pay after the detail. Card, Zelle, Venmo or cash.</p>
+              <p className="bk-pay">Nothing is charged now. Pay after the detail by card, Zelle, Venmo or cash.</p>
               <ErrorLine error={error?.msg} />
               <button type="submit" disabled={submitting} className="btn btn-primary btn-block bk-confirm">
                 {confirmLabel}
               </button>
+              {review && (
+                <figure className="m-0 mt-6 pt-5 border-t border-line">
+                  <span className="stars" aria-hidden>{[0, 1, 2, 3, 4].map((n) => <IconStar key={n} size={13} weight="fill" />)}</span>
+                  <blockquote className="m-0 mt-2 text-[0.9375rem] leading-normal text-fg">{review.body}</blockquote>
+                  <figcaption className="mt-1.5">{review.author}, on Google</figcaption>
+                </figure>
+              )}
             </aside>
           </form>
         </div>
@@ -570,6 +600,12 @@ export default function BookingClient({ catalog: S, photo }) {
 
       {/* PRICE BAR (phone) */}
       <div className="lg:hidden action-bar bk-bar">
+        {/* the three steps as thirds of the bar's top edge: blue once done */}
+        <div className="absolute inset-x-0 -top-px flex gap-0.5" aria-hidden>
+          {[ready, startMin != null, detailsFilled && agreed].map((d, i) => (
+            <span key={i} className={`h-0.5 flex-1 transition-colors duration-300 ${d ? 'bg-accent' : 'bg-line-strong'}`} />
+          ))}
+        </div>
         <ErrorLine error={error?.msg} quiet={!!error?.at} />
         <div className="bk-bar-row">
           <div className="leading-tight min-w-0">

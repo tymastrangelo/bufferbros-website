@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { getCatalog } from '@/lib/catalog';
+import { getReviews } from '@/lib/reviews';
 import { carName } from '@/lib/photos';
 import { NoJs } from './loading';
 import BookingClient from '@/components/BookingClient';
@@ -25,11 +26,14 @@ export const metadata = {
 const DONE_PHOTO = 'traverse-exterior-01';
 
 export default async function BookingPage() {
-  const catalog = await getCatalog();
+  const [catalog, reviews] = await Promise.all([getCatalog(), getReviews()]);
+  // One short five-star Google review, whole and word for word (newest first), beside the Confirm button.
+  const r = reviews.find((x) => x.rating >= 5 && x.body.trim().length <= 160);
+  const review = r ? { author: r.author, body: r.body.replace(/\s+/g, ' ').trim() } : null;
   return (
     <>
       <Suspense fallback={<NoJs />}>
-        <BookingClient catalog={catalog} photo={
+        <BookingClient catalog={catalog} review={review} photo={
           <figure className="m-0">
             <Photo name={DONE_PHOTO} sizes="(min-width: 960px) 36rem, 330px" />
             <figcaption className="mt-2.5">{carName(DONE_PHOTO)}, finished</figcaption>

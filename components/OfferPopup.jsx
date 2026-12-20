@@ -2,8 +2,8 @@
 
 /* "Get 5% off your first detail" email capture. Opens once per visitor after ~12s,
    half a page of scroll, or (desktop) when the cursor heads for the tab bar; any
-   "Get the code" link opens it on demand. Never interrupts booking or the
-   link-in-bio page. Esc, the scrim, and "No thanks" all close it.
+   "Get the code" link opens it on demand. Never interrupts booking, the
+   link-in-bio page, or a landing from a paid ad click. Esc, the scrim, and "No thanks" all close it.
    While a live offer (dashboard, Marketing → Offers) has its popup on, the popup carries that
    offer instead, once per offer; an offer that pauses the welcome code turns the 5% one off. */
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -39,11 +39,12 @@ export default function OfferPopup({ offer, loyaltyOn, photo }) {
     return () => window.removeEventListener('bb:offer-open', show);
   }, [mode]);
 
-  // automatic opening, once
+  // automatic opening, once. Never on a page opened from a paid ad click: that visitor came to see prices or book.
   useEffect(() => {
     const m = mode();
     const seenKey = m === 'offer' ? offer.id : null;
-    if (quiet || !m || !shouldAutoOpen(seenKey)) return;
+    const paid = /[?&](gclid|gbraid|wbraid)=|[?&]utm_medium=(cpc|ppc|paid)\b/i.test(window.location.search);
+    if (quiet || paid || !m || !shouldAutoOpen(seenKey)) return;
     let fired = false;
     const fire = () => {
       if (fired) return;
