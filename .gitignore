@@ -29,3 +29,6 @@ next-env.d.ts
 .claude/
 graphify-out/
 .playwright-mcp/
+
+# tool state
+.serena/
