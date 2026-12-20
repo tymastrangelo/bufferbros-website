@@ -16,7 +16,7 @@ import './globals.css';
 
 // Ibarra Real Nova for headings (roman, and the italic for the second line of the two-line headline
 // device), Hanken Grotesk for everything else (globals.css --serif / --sans).
-const serif = Ibarra_Real_Nova({ subsets: ['latin'], weight: ['400', '500', '600'], style: ['normal', 'italic'], variable: '--font-ibarra', display: 'swap', preload: false });
+const serif = Ibarra_Real_Nova({ subsets: ['latin'], weight: ['400', '500', '600'], style: ['normal', 'italic'], variable: '--font-ibarra', display: 'swap', preload: true, adjustFontFallback: true });
 const sans = Hanken_Grotesk({ subsets: ['latin'], variable: '--font-hanken', display: 'swap' });
 
 /* Structured data on every page: the business (AutoWash) and the site (WebSite, for the site name in
@@ -25,7 +25,7 @@ const sans = Hanken_Grotesk({ subsets: ['latin'], variable: '--font-hanken', dis
    a bare LocalBusiness. Kept.
    - Mobile business: no street address (region only) and `geo` is the Marco Island centroid, not a
      premises. areaServed is the service area: Marco Island, Goodland, Isles of Capri and south Naples
-     to Fiddler's Creek (ZIP 34145, 34140, 34113, 34114). Not north Naples.
+     to Fiddler's Creek (ZIP 34145, 34140, 34114). Not north Naples.
    - Live data only: opening hours from the Google listing (S.hours.spec, left out when unknown), The
      Detail's price per vehicle size and the standalone services' prices from getCatalog().
    - No aggregateRating: Google's review-snippet rules forbid marking up ratings collected on another
@@ -56,12 +56,12 @@ const jsonLd = (S) => ({
       areaServed: [
         { '@type': 'City', name: 'Marco Island', sameAs: wiki('Marco_Island,_Florida'), address: postal('Marco Island', '34145') },
         { '@type': 'Place', name: 'Goodland', sameAs: wiki('Goodland,_Florida'), address: postal('Goodland', '34140') },
-        { '@type': 'Place', name: 'Isles of Capri', sameAs: wiki('Isles_of_Capri,_Florida'), address: postal('Naples', '34113') },
+        { '@type': 'Place', name: 'Isles of Capri', sameAs: wiki('Isles_of_Capri,_Florida'), address: postal('Isles of Capri') },
         {
           '@type': 'Place',
-          name: 'South Naples, up to Fiddler\u2019s Creek',
+          name: 'South Naples, to Fiddler\u2019s Creek',
           containedInPlace: { '@type': 'City', name: 'Naples', sameAs: wiki('Naples,_Florida') },
-          address: [postal('Naples', '34113'), postal('Naples', '34114')],
+          address: postal('Naples', '34114'),
         },
       ],
       sameAs: [BB.instagram, BB.facebook, BB.reviews],
