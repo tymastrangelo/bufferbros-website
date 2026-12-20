@@ -53,8 +53,9 @@ Supabase database this site reads and writes. Full deploy guide: DEPLOY.md.
 
 Env var names (values live in Cloudflare and `.env.local`, never print them): `SUPABASE_URL`,
 `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `FROM_EMAIL`, `OWNER_EMAIL`,
-`NEXT_PUBLIC_GADS_BOOKING_LABEL`, `NEXT_PUBLIC_GADS_CALL_LABEL` (the two Ads labels aren't set
-yet; conversions don't fire until they are).
+`NEXT_PUBLIC_GADS_BOOKING_LABEL`, `NEXT_PUBLIC_GADS_CALL_LABEL` (the two Ads labels are set
+as Cloudflare secrets and in `.env.local`; `lib/track.js` keeps the same values as fallbacks. They are inlined at build
+time, so they must be in `.env.local` when `npm run deploy` builds).
 
 ## Overhaul in progress (started Dec 2026) — read this before any design work
 

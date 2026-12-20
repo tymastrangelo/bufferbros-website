@@ -9,6 +9,7 @@ const nextConfig = {
       { source: '/index.html', destination: '/', permanent: true },
       { source: '/quote.html', destination: '/booking', permanent: true },
       { source: '/quote', destination: '/booking', permanent: true },
+      { source: '/book', destination: '/booking', permanent: true }, // the old Google ad's final URL
       ...pages.map((p) => ({ source: `/${p}.html`, destination: `/${p}`, permanent: true })),
     ];
   },
