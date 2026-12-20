@@ -209,7 +209,7 @@ export default function Hero({ sizes, currency, rating, slides, snow }) {
         </div>
         <div className="hero-aside">
           <motion.p className="lede" {...rise(0.95, 10)}>
-            One complete detail, inside and out. Marco Island and Naples, seven days a week.
+            One complete detail, inside and out. Marco Island and south Naples, seven days a week.
           </motion.p>
           <motion.p className="hero-rating" {...rise(1.05, 10)}>
             <span className="stars" aria-hidden>
