@@ -61,7 +61,7 @@ function Slides({ slides, snow, i, setI }) {
   const [loaded, setLoaded] = useState([true]);
   const [painted, setPainted] = useState(false);
 
-  useEffect(() => { const t = setTimeout(() => setPainted(true), 1500); return () => clearTimeout(t); }, []);
+  useEffect(() => { const t = setTimeout(() => setPainted(true), 8000); return () => clearTimeout(t); }, []);
   // keep one slide ahead in the DOM so it is decoded before its turn
   useEffect(() => {
     if (reduce || !painted) return;
