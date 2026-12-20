@@ -225,6 +225,7 @@ body:has(.season-strip) { --strip-h: 2.75rem; }
   /* A frame of the photo's own shape (set aspect-ratio inline; <Photo> does it), square corners,
      the site grade, a hairline of light just inside the edge like a print catching the light. */
   .photo { position: relative; overflow: hidden; background: var(--surface-2); }
+  .photo picture, .gal-btn picture, .cmp picture { display: contents; }
   .photo img, .photo video { display: block; width: 100%; height: 100%; object-fit: cover; filter: var(--grade); }
   .photo::after, .gal-btn::after {
     content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
@@ -554,7 +555,15 @@ body:has(.season-strip) { --strip-h: 2.75rem; }
 
   /* CSS motion for page entrances: a small rise, ease-out, no bounce. */
   .page-enter { animation: page-enter 360ms var(--ease); }
-  @keyframes page-enter { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes page-enter { from { transform: translateY(6px); } }
+  /* TextEffect words: fade up out of a blur, staggered by --d (set per word), no JS needed */
+  .te-w { animation: te-in var(--t, 0.7s) cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: var(--d, 0s); }
+  @keyframes te-in { from { opacity: 0; transform: translateY(20px); filter: blur(12px); } }
+  /* The hero photo lights up out of its dark backdrop: a backdrop-coloured veil fades away over the photo
+     (same blend as fading the photo in, but the photo is painted from the first frame, so it counts as the
+     LCP as soon as it loads, and no JS has to hydrate first). Under the gradient (::after, z 2). */
+  .hero-media::before { content: ''; position: absolute; inset: 0; z-index: 1; background: var(--surface); pointer-events: none; animation: hero-lit 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  @keyframes hero-lit { to { opacity: 0; visibility: hidden; } }
   .rise { animation: rise 420ms var(--ease) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
   @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 
@@ -563,6 +572,8 @@ body:has(.season-strip) { --strip-h: 2.75rem; }
     .hero-frame { opacity: 1 !important; clip-path: none !important; }
     .photo img, .hero-slide, [data-parallax] { transform: none !important; }
     .reveal-word { opacity: 1 !important; }
+    .te-w { animation: none; }
+    .hero-media::before { display: none; }
     .gal-btn:hover img { transform: none; }
     .rule { transform: none !important; }
   }

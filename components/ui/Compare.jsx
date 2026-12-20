@@ -8,6 +8,7 @@
    before the slider scrolls into view (not at page load); a <noscript> copy covers scripts off. */
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, useInView, useReducedMotion } from 'motion/react';
+import { avifSet } from '@/lib/photos';
 import { ReactCompareSlider, ReactCompareSliderHandle, ReactCompareSliderImage, useReactCompareSliderContext } from 'react-compare-slider';
 
 const EASE = [0.22, 1, 0.36, 1];
@@ -64,14 +65,21 @@ export default function Compare({ pairs, children }) {
   const load = (x) => {
     if (!done.current.has(x.id)) {
       done.current.set(x.id, Promise.all([x.before, x.after].map((ph) => new Promise((res) => {
-        const im = new Image();
+        // a <picture> so the preload picks the same AVIF the slider will show (a bare Image() would fetch the JPEG)
+        const pic = document.createElement('picture');
+        const so = document.createElement('source');
+        so.type = 'image/avif'; so.sizes = SIZES; so.srcset = avifSet(ph.srcSet);
+        const im = document.createElement('img');
+        pic.append(so, im);
         im.sizes = SIZES; im.srcset = ph.srcSet || ''; im.src = ph.src;
         im.onload = im.onerror = res;
       }))));
     }
     return done.current.get(x.id);
   };
-  useEffect(() => { if (near) pairs.forEach(load); }, [near]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Perf: only the first pair loads when the stage nears the viewport; the others wait for a hover, focus or tap on
+  // their button (6 photos at once was ~800 KB competing with the page's LCP photo on /portfolio).
+  useEffect(() => { if (near) load(pairs[0]); }, [near]); // eslint-disable-line react-hooks/exhaustive-deps
   const want = useRef(0);
   const pick = (n) => {
     setIntroDone(true); setI(n); want.current = n;
@@ -92,7 +100,8 @@ export default function Compare({ pairs, children }) {
       <ul className="cmp-pairs" aria-label="Before and after pairs">
         {pairs.map((x, n) => (
           <li key={x.id}>
-            <button type="button" className="cmp-pair" aria-pressed={n === i} onClick={() => pick(n)}>
+            <button type="button" className="cmp-pair" aria-pressed={n === i} onClick={() => pick(n)}
+                    onPointerEnter={() => load(x)} onFocus={() => load(x)}>
               {x.label}
             </button>
           </li>
@@ -108,8 +117,8 @@ export default function Compare({ pairs, children }) {
               <ReactCompareSlider
                 style={{ aspectRatio: '3 / 4', width: '100%', height: '100%' }}
                 handle={<IntroHandle play={play} stopRef={stopRef} />}
-                itemOne={<ReactCompareSliderImage src={p.before.src} srcSet={p.before.srcSet} sizes={SIZES} width={p.before.width} height={p.before.height} alt={`Before: ${p.before.alt}`} decoding="async" />}
-                itemTwo={<ReactCompareSliderImage src={p.after.src} srcSet={p.after.srcSet} sizes={SIZES} width={p.after.width} height={p.after.height} alt={`After: ${p.after.alt}`} decoding="async" />}
+                itemOne={<picture><source type="image/avif" srcSet={avifSet(p.before.srcSet)} sizes={SIZES} /><ReactCompareSliderImage src={p.before.src} srcSet={p.before.srcSet} sizes={SIZES} width={p.before.width} height={p.before.height} alt={`Before: ${p.before.alt}`} decoding="async" /></picture>}
+                itemTwo={<picture><source type="image/avif" srcSet={avifSet(p.after.srcSet)} sizes={SIZES} /><ReactCompareSliderImage src={p.after.src} srcSet={p.after.srcSet} sizes={SIZES} width={p.after.width} height={p.after.height} alt={`After: ${p.after.alt}`} decoding="async" /></picture>}
               />
             ) : (
               <noscript>

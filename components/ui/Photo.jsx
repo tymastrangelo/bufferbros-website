@@ -5,6 +5,7 @@
    <Photo name="audi-foam-01" sizes="(min-width: 960px) 36rem, 330px" className="lift" /> */
 import { entry, photo } from '@/lib/photos';
 import ScrollPhoto from './ScrollPhoto';
+import Pic from './Pic';
 
 const MIN_VISIBLE = 0.85;
 
@@ -25,7 +26,7 @@ export default function Photo({ name, sizes = '(min-width: 960px) 36rem, 330px',
   if (scroll) return <ScrollPhoto img={img} className={className} style={frame} />;
   return (
     <div className={`photo ${className}`} style={frame}>
-      <img {...img} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} decoding="async" />
+      <Pic {...img} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} decoding="async" />
     </div>
   );
 }

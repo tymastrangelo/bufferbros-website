@@ -13,12 +13,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import Snowfall from '@/components/Snowfall';
+import dynamic from 'next/dynamic';
 import { BB } from '@/lib/site';
 import { sizeName } from '@/lib/format';
+import { avifSet } from '@/lib/photos';
 import { IconStar } from '@/components/Icons';
 import TextEffect from '@/components/ui/TextEffect';
 
+const Snowfall = dynamic(() => import('@/components/Snowfall'), { ssr: false }); // only while the offer's snow switch is on
 const EASE = [0.22, 1, 0.36, 1];
 const SHOW_MS = 6000;
 const FADE_S = 1.6;
@@ -26,14 +28,20 @@ const PHONE = '(max-width: 767px)';
 // full-bleed: the viewport's width, so 2x laptops take the 2000px originals and phones the 1000px copy
 const SIZES = '100vw';
 
+// phones: the 750px AVIF for screens up to 1.9x, the 1000px one beyond (scripts/work-avif.mjs makes xs/)
+const xs = (s) => `${s.sm.replace('/sm/', '/xs/').replace(/\.jpg$/, '.avif')} 750w, ${avifSet(s.sm)} 1000w`;
+
 function Slide({ s, active, first, reduce, onLoad }) {
   return (
     <picture>
       {/* React does not preload an <img> inside <picture>: the first slide gets one link per source */}
-      {first && <link rel="preload" as="image" fetchPriority="high" media={PHONE} href={s.sm} />}
-      {first && <link rel="preload" as="image" fetchPriority="high" media="(min-width: 768px)" imageSrcSet={s.srcSet} imageSizes={SIZES} />}
+      {/* AVIF only: a browser that cannot decode it skips the preload and fetches the JPEG when the <img> is parsed */}
+      {first && <link rel="preload" as="image" type="image/avif" fetchPriority="high" media={PHONE} imageSrcSet={xs(s)} imageSizes={SIZES} />}
+      {first && <link rel="preload" as="image" type="image/avif" fetchPriority="high" media="(min-width: 768px)" imageSrcSet={avifSet(s.srcSet)} imageSizes={SIZES} />}
       {/* phones get the 1000px copy (≈2.6x at 390px wide); larger screens choose from srcset */}
+      <source media={PHONE} type="image/avif" srcSet={xs(s)} sizes={SIZES} />
       <source media={PHONE} srcSet={s.sm} />
+      <source type="image/avif" srcSet={avifSet(s.srcSet)} sizes={SIZES} />
       <motion.img src={s.sm} srcSet={s.srcSet} sizes={SIZES} width={s.width} height={s.height} alt={s.alt}
                   className="hero-slide" style={{ objectPosition: s.focus, transformOrigin: s.origin, filter: s.grade }}
                   decoding="async" fetchPriority={first ? 'high' : 'low'} onLoad={onLoad}
@@ -77,11 +85,11 @@ function Slides({ slides, snow, i, setI }) {
   return (
     <div className="hero-media">
       {/* the photo lights up out of black (opacity only; the slow drift is the slide's own) */}
-      <motion.div className="hero-frame" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.4, ease: EASE }}>
+      <div className="hero-frame">
         {slides.slice(0, mounted).map((s, n) => (
           <Slide key={s.src} s={s} active={n === i} first={n === 0} reduce={reduce} onLoad={markLoaded(n)} />
         ))}
-      </motion.div>
+      </div>
       {snow && <div className="hero-snow" aria-hidden><Snowfall layer="photo" /></div>}
       <div className="container hero-cap" aria-hidden>
         <AnimatePresence mode="wait" initial={false}>

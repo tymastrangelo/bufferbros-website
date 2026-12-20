@@ -1,7 +1,7 @@
 /* /about only. Everything else comes from globals.css and components/ui. */
 /* the opening photo rises in after the title and text (CSS, so it shows with scripts off) */
-@keyframes ab-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
-.ab-photo { animation: ab-rise 900ms var(--ease) 700ms backwards; }
+@keyframes ab-rise { from { transform: translateY(24px); } to { transform: none; } }
+.ab-photo { animation: ab-rise 600ms var(--ease) backwards; }
 @media (prefers-reduced-motion: reduce) { .ab-photo { animation: none; } }
 
 /* facts: a serif term over its line, two columns, one hairline per row */

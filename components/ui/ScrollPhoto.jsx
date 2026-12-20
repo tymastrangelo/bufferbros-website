@@ -6,6 +6,7 @@
    use it directly from a client component with `img={photo(name, sizes)}` from lib/photos. */
 import { useRef } from 'react';
 import { motion, useScroll, useTransform } from 'motion/react';
+import { AvifSource } from './Pic';
 
 export default function ScrollPhoto({ img, className = '', style }) {
   const ref = useRef(null);
@@ -13,7 +14,10 @@ export default function ScrollPhoto({ img, className = '', style }) {
   const scale = useTransform(scrollYProgress, [0, 1], [1.06, 1]);
   return (
     <div ref={ref} className={`photo ${className}`} style={{ aspectRatio: `${img.width} / ${img.height}`, ...style }}>
-      <motion.img {...img} loading="lazy" decoding="async" style={{ scale }} />
+      <picture>
+        <AvifSource srcSet={img.srcSet} sizes={img.sizes} />
+        <motion.img {...img} loading="lazy" decoding="async" style={{ scale }} />
+      </picture>
     </div>
   );
 }

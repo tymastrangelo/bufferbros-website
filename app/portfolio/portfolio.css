@@ -1,5 +1,5 @@
 /* /portfolio only. Everything else comes from globals.css and components/ui. */
-@keyframes pf-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
-.pf-open { animation: pf-rise 900ms var(--ease) 500ms backwards; }
+@keyframes pf-rise { from { transform: translateY(24px); } to { transform: none; } } /* rise only, no fade: a fading photo is not the LCP until the fade ends */
+.pf-open { animation: pf-rise 600ms var(--ease) backwards; /* no delay: a delayed fade held the opener photo (the LCP) back ~1.4 s */ }
 @media (prefers-reduced-motion: reduce) { .pf-open { animation: none; } }
 .pf-gallery { padding-top: 0; }

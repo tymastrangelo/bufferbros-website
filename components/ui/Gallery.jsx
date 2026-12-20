@@ -12,8 +12,12 @@
    switched by CSS, so there is no reflow after load. */
 import { useEffect, useRef, useState } from 'react';
 import { motion, useInView, useReducedMotion } from 'motion/react';
-import Lightbox from 'yet-another-react-lightbox';
+import dynamic from 'next/dynamic';
+import { AvifSource } from './Pic';
 import 'yet-another-react-lightbox/styles.css';
+
+// the viewer is only needed on the first tap, so its code loads then (perf)
+const Lightbox = dynamic(() => import('yet-another-react-lightbox'), { ssr: false });
 
 // Tiles are ~390px wide at 1440; 25rem lets a 2x screen take the 1000px copies where they suffice.
 const SIZES = '(min-width: 1280px) 25rem, (min-width: 900px) 31vw, calc(50vw - 1.5rem)';
@@ -29,8 +33,11 @@ function Tile({ p, onOpen }) {
     return () => io.disconnect();
   }, [near]);
   const img = (loading) => (
-    <img src={p.sm} srcSet={p.srcSet} sizes={SIZES} width={p.width} height={p.height} alt=""
-         loading={loading} decoding="async" style={{ aspectRatio: `${p.width} / ${p.height}` }} />
+    <picture>
+      <AvifSource srcSet={p.srcSet} sizes={SIZES} />
+      <img src={p.sm} srcSet={p.srcSet} sizes={SIZES} width={p.width} height={p.height} alt=""
+           loading={loading} decoding="async" style={{ aspectRatio: `${p.width} / ${p.height}` }} />
+    </picture>
   );
   return (
     <button ref={btn} type="button" className="gal-btn" onClick={onOpen} aria-label={`View larger: ${p.alt}`}>
@@ -58,6 +65,7 @@ function columns(items, n) {
 
 export default function Gallery({ items }) {
   const [index, setIndex] = useState(-1);
+  const [opened, setOpened] = useState(false); // mount the viewer from the first tap on
   const grid = useRef(null);
   const reduce = useReducedMotion();
   const inView = useInView(grid, { once: true, amount: 0.15 });
@@ -86,7 +94,7 @@ export default function Gallery({ items }) {
                                    initial={false}
                                    animate={hidden ? { opacity: 0, y: 24 } : { opacity: 1, y: 0 }}
                                    transition={hidden ? { duration: 0 } : { duration: 0.7, delay: (row * n + c) % 6 * 0.07, ease: EASE }}>
-                      <Tile p={p} onOpen={() => setIndex(i)} />
+                      <Tile p={p} onOpen={() => { setOpened(true); setIndex(i); }} />
                       <figcaption>{p.car}</figcaption>
                     </motion.figure>
                   );
@@ -96,14 +104,14 @@ export default function Gallery({ items }) {
           </div>
         ))}
       </div>
-      <Lightbox
+      {opened && <Lightbox
         open={index >= 0}
         index={index}
         close={() => setIndex(-1)}
         slides={items.map((p) => ({ src: p.src, alt: p.alt, width: p.width, height: p.height }))}
         styles={{ container: { backgroundColor: 'var(--page)' } }}
         controller={{ closeOnBackdropClick: true }}
-      />
+      />}
     </>
   );
 }
