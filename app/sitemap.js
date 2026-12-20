@@ -14,6 +14,8 @@ const PAGES = [
   ['', 1, 'weekly', ['app/page.js', 'components/home']],
   ['/booking', 0.9, 'weekly', ['app/booking', 'components/BookingClient.jsx', 'components/booking']],
   ['/packages', 0.9, 'weekly', ['app/packages', 'components/PackagesClient.jsx']],
+  ['/marco-island', 0.8, 'monthly', ['app/marco-island', 'components/AreaPage.jsx']],
+  ['/naples', 0.8, 'monthly', ['app/naples', 'components/AreaPage.jsx']],
   ['/boats', 0.8, 'monthly', ['app/boats', 'components/BoatInquiry.jsx']],
   ['/about', 0.7, 'monthly', ['app/about']],
   ['/portfolio', 0.6, 'monthly', ['app/portfolio']],

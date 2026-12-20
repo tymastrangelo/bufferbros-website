@@ -22,7 +22,7 @@ export default function Footer({ hours, year }) {
             <img src="/images/logo-600.webp" srcSet="/images/logo-600.webp 600w, /images/logo-1200.webp 1200w" sizes="282px"
                  width="600" height="187" alt="Buffer Bros" loading="lazy" className="h-[5.5rem] w-auto mb-6" />
             <p className="text-[0.9375rem] leading-relaxed max-w-xs">
-              Mobile detailing in {BB.area}. We come to your driveway, dock or garage.
+              Mobile detailing on <Link href="/marco-island" className="link">Marco Island</Link> and in <Link href="/naples" className="link">south Naples</Link>, FL. We come to your driveway, dock or garage.
             </p>
             <p className="text-fg font-semibold mt-5 num">
               <a href={BB.phoneHref} className="link">{BB.phone}</a>
