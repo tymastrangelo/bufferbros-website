@@ -16,7 +16,7 @@ import './globals.css';
 
 // Ibarra Real Nova for headings (roman, and the italic for the second line of the two-line headline
 // device), Hanken Grotesk for everything else (globals.css --serif / --sans).
-const serif = Ibarra_Real_Nova({ subsets: ['latin'], weight: ['400', '500', '600'], style: ['normal', 'italic'], variable: '--font-ibarra', display: 'swap' });
+const serif = Ibarra_Real_Nova({ subsets: ['latin'], weight: ['400', '500', '600'], style: ['normal', 'italic'], variable: '--font-ibarra', display: 'swap', preload: false });
 const sans = Hanken_Grotesk({ subsets: ['latin'], variable: '--font-hanken', display: 'swap' });
 
 /* Structured data on every page: the business (AutoWash) and the site (WebSite, for the site name in
@@ -147,7 +147,7 @@ export default async function RootLayout({ children }) {
         <OfferPopup offer={offer} loyaltyOn={loyaltyOn} photo={photo('defender-exterior-03', '22rem')} />
         {/* Load the library off the Ads ID: the GA4 id's loader (gtag/js?id=G-WG9M9W3RL8) 404s, which
             broke the whole tag. The GA4 destination config still serves, so both are configured below. */}
-        <Script src="https://www.googletagmanager.com/gtag/js?id=AW-17448688864" strategy="afterInteractive" />
+        <Script src="https://www.googletagmanager.com/gtag/js?id=AW-17448688864" strategy="lazyOnload" />
         <Script id="gtag-init" strategy="afterInteractive">{`
           window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);}

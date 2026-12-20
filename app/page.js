@@ -221,7 +221,7 @@ export default async function HomePage() {
                 <p>Card, Zelle, Venmo or cash.</p>
               </li>
             </ol>
-            <LoopVideo className="mt-9" src="/work/video/genesis-hood-wash-01.mp4" poster="/work/video/genesis-hood-wash-01-poster.jpg" width={1280} height={720} label="A Buffer Bros detailer hand washing the foamed hood of a white Genesis." />
+            <LoopVideo className="mt-9" src="/work/video/genesis-hood-wash-01.mp4" poster="/work/video/genesis-hood-wash-01-poster.webp" width={1280} height={720} label="A Buffer Bros detailer hand washing the foamed hood of a white Genesis." />
             {mint && (
               <figure className="quote">
                 <blockquote>&ldquo;Come right to the house on time. Even left the mint on the console.&rdquo;</blockquote>

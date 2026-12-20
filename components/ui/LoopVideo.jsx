@@ -9,16 +9,17 @@ import { useEffect, useRef, useState } from 'react';
 export default function LoopVideo({ src, poster, width, height, label, className = '' }) {
   const box = useRef(null);
   const [live, setLive] = useState(false);
+  const [near, setNear] = useState(false); // the poster is only requested near the viewport, so it never competes with the hero image
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setLive(true); io.disconnect(); } }, { rootMargin: '300px' });
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); if (!still) setLive(true); io.disconnect(); } }, { rootMargin: '300px' });
     io.observe(box.current);
     return () => io.disconnect();
   }, []);
   return (
     <div ref={box} className={`photo ${className}`} style={{ aspectRatio: `${width} / ${height}` }}>
-      <video src={live ? src : undefined} poster={poster} width={width} height={height} aria-label={label}
-        autoPlay muted loop playsInline preload="metadata" />
+      <video src={live ? src : undefined} poster={near ? poster : undefined} width={width} height={height} aria-label={label}
+        autoPlay muted loop playsInline preload="none" />
     </div>
   );
 }
