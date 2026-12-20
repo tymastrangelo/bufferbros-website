@@ -198,7 +198,8 @@ export default function BookingClient({ catalog: S, photo }) {
     });
   }, []);
 
-  const scrollTo = (id) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  // no `behavior`: html's scroll-behavior (smooth, instant under reduced motion) decides
+  const scrollTo = (id) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
   const detailsFilled = ['name', 'phone', 'email', 'address'].every((k) => contact[k].trim());
   const fromPrice = Math.min(...S.sizes.map((s) => (S.detail.pricing[s.id] || {}).price || 0)); // display only, before a size is picked
   const priceText = ready ? (totals.price > 0 ? `${cur}${totals.price}` : 'Quoted on site') : `From ${cur}${isPlan ? firstVisitPrice(fromPrice) : fromPrice}`;
@@ -272,7 +273,7 @@ export default function BookingClient({ catalog: S, photo }) {
         if (data.welcomeApplied || data.offerInvalid) clearClaim(); // used up or gone: stop showing it
         // the page showed a welcome discount the server did not give: show the real total on the confirmation
         setConfirmed({ when: data.when, packageName, ...(totals.discount > 0 && !data.welcomeApplied && Number.isFinite(data.price) ? { total: data.price } : {}) });
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0 });
       } else if (res && res.status === 409) {
         setSlotsReload((n) => n + 1); // the slot effect clears the taken time and reloads the day
         fail('server', MSG.taken, 'step-time', null);
@@ -479,19 +480,19 @@ export default function BookingClient({ catalog: S, photo }) {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-5">
                   <div>
                     <label className="label" htmlFor="f-name">Name</label>
-                    <input id="f-name" className="field" autoComplete="name" value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} />
+                    <input id="f-name" name="name" className="field" autoComplete="name" value={contact.name} onChange={(e) => setContact({ ...contact, name: e.target.value })} />
                   </div>
                   <div>
                     <label className="label" htmlFor="f-phone">Mobile number</label>
-                    <input id="f-phone" type="tel" inputMode="tel" className="field" autoComplete="tel" value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} />
+                    <input id="f-phone" name="phone" type="tel" inputMode="tel" className="field" autoComplete="tel" value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} />
                   </div>
                   <div className="sm:col-span-2">
                     <label className="label" htmlFor="f-email">Email <span className="bk-hint">for the confirmation</span></label>
-                    <input id="f-email" type="email" inputMode="email" className="field" autoComplete="email" value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
+                    <input id="f-email" name="email" type="email" inputMode="email" className="field" autoComplete="email" value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
                   </div>
                   <div className="sm:col-span-2">
                     <label className="label" htmlFor="f-address">Where is the car?</label>
-                    <input id="f-address" className="field" autoComplete="street-address" placeholder="Street address, city" aria-describedby="f-address-water" value={contact.address} onChange={(e) => setContact({ ...contact, address: e.target.value })} />
+                    <input id="f-address" name="address" className="field" autoComplete="street-address" placeholder="Street address, city" aria-describedby="f-address-water" value={contact.address} onChange={(e) => setContact({ ...contact, address: e.target.value })} />
                     {/* Owner, Dec 2026: water is required and never brought; power can be */}
                     <p id="f-address-water" className="bk-fact">
                       We need an outdoor spigot at the address. We bring our own power if there is no outlet.

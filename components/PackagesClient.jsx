@@ -166,7 +166,7 @@ export default function PackagesClient({ catalog: S, hero, inside, close }) {
       </Section>
 
       {/* PLANS: the first detail at the plan discount, never a per-visit price */}
-      <Section id="plans" labelledby="pk-plans" className="scroll-mt-16" inner="split items-start">
+      <Section id="plans" labelledby="pk-plans" inner="split items-start">
         <div>
           <h2 id="pk-plans" className="h2">Maintenance plans</h2>
           <p className="measure mt-5">

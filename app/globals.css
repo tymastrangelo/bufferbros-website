@@ -87,7 +87,10 @@ body:has(.season-strip) { --strip-h: 2.75rem; }
 
 @layer base {
   * { -webkit-tap-highlight-color: transparent; }
-  html { scroll-behavior: smooth; background: var(--page); }
+  /* scroll-padding: a focused control or jump target never lands under the sticky header (WCAG 2.4.11),
+     nor on phones under the fixed ActionBar (/booking pads for its own price bar in booking.css) */
+  html { scroll-behavior: smooth; scroll-padding-top: var(--nav-h); background: var(--page); }
+  @media (max-width: 767.98px) { html:has(.action-bar:not(.bk-bar)) { scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom)); } }
   body {
     font-family: var(--sans); font-size: 1.0625rem; line-height: 1.65;
     color: var(--fg-2); background: var(--page);
@@ -182,6 +185,9 @@ body:has(.season-strip) { --strip-h: 2.75rem; }
   .btn-outline { background: transparent; } /* the quiet second choice (same as .btn) */
   .btn-block { width: 100%; }
   .btn-sm { min-height: 2.75rem; padding: 0 1rem; }
+  /* "Skip to content" (layout.js): parked above the screen until a keyboard focuses it */
+  .skip-link { position: fixed; left: 1rem; top: 1rem; z-index: 100; background: var(--page); transform: translateY(calc(-100% - 2rem)); }
+  .skip-link:focus-visible { transform: none; }
   /* a link that must be a 44px target on phones and tablets (footer lists, inline pairs) */
   .tap { display: inline-flex; align-items: center; }
   @media (max-width: 1023px), (pointer: coarse) { .tap { min-height: 2.75rem; } }
@@ -406,8 +412,8 @@ body:has(.season-strip) { --strip-h: 2.75rem; }
   .times-body { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.5rem; padding: 0 1rem 0.75rem; }
   .chips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; width: 100%; }
   .chip {
-    display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 0.75rem;
-    border: 1px solid var(--line-strong); border-radius: var(--radius); color: var(--fg); font-weight: 600; font-size: 0.875rem; white-space: nowrap;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 0.25em; height: 100%; min-height: 2.75rem; padding: 0.375rem 0.75rem;
+    border: 1px solid var(--line-strong); border-radius: var(--radius); color: var(--fg); font-weight: 600; font-size: 0.875rem; line-height: 1.25; text-align: center;
     transition: background-color 200ms var(--ease), color 200ms var(--ease), border-color 200ms var(--ease), transform 160ms var(--ease);
   }
   .chip:hover { background: var(--fg); border-color: var(--fg); color: var(--page); }
@@ -533,7 +539,7 @@ body:has(.season-strip) { --strip-h: 2.75rem; }
   .season-strip:hover .season-arrow { transform: translateX(3px); }
   /* offer popup */
   .modal-scrim { position: fixed; inset: 0; z-index: 70; background: var(--scrim); animation: fade 200ms ease; }
-  .modal { position: fixed; z-index: 71; inset-inline: 0; bottom: 0; margin-inline: auto; max-width: 52rem; background: var(--surface); border-top: 1px solid var(--line); overflow: hidden; animation: modal-up 380ms var(--ease); padding-bottom: env(safe-area-inset-bottom); }
+  .modal { position: fixed; z-index: 71; inset-inline: 0; bottom: 0; margin-inline: auto; max-width: 52rem; max-height: 100dvh; background: var(--surface); border-top: 1px solid var(--line); overflow: hidden auto; overscroll-behavior: contain; animation: modal-up 380ms var(--ease); padding-bottom: env(safe-area-inset-bottom); }
   @media (min-width: 768px) { .modal { inset: 0; margin: auto; height: fit-content; border: 1px solid var(--line); animation: modal-in 320ms var(--ease); } }
   @keyframes fade { from { opacity: 0; } }
   @keyframes modal-up { from { transform: translateY(40px); opacity: 0; } }

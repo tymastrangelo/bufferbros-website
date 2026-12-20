@@ -10,6 +10,7 @@ import MotionRoot from '@/components/ui/MotionRoot';
 import { getCatalog } from '@/lib/catalog';
 import { addonNote, sentence } from '@/lib/format';
 import { photo } from '@/lib/photos';
+import { OG } from '@/lib/meta';
 import './globals.css';
 
 // Ibarra Real Nova for headings (roman, and the italic for the second line of the two-line headline
@@ -77,10 +78,7 @@ export const metadata = {
   },
   description: 'Mobile car detailing in Marco Island and Naples, FL. We come to your driveway, garage or condo lot. One complete detail, priced by vehicle size. Pay after the detail.',
   icons: { icon: '/images/favicon.png', apple: '/images/apple-touch-icon.png' },
-  openGraph: {
-    siteName: 'Buffer Bros Mobile Detailing',
-    images: [{ url: '/work/defender-exterior-01.jpg', width: 2000, height: 1500, alt: 'Land Rover Defender after a detail in a driveway' }],
-  },
+  openGraph: OG, // the shared fields (og:type included) for pages without their own openGraph
   twitter: { card: 'summary_large_image' },
 };
 
@@ -99,9 +97,11 @@ export default async function RootLayout({ children }) {
         />
       </head>
       <body>
+        {/* keyboard users: the first Tab stop jumps past the strip and the header */}
+        <a href="#main" className="btn btn-outline skip-link">Skip to content</a>
         <SeasonStrip offer={offer} />
         <Nav />
-        <main><MotionRoot>{children}</MotionRoot></main>
+        <main id="main"><MotionRoot>{children}</MotionRoot></main>
         <Footer hours={hours?.summary} year={newYorkYear()} />
         <ActionBar />
         <Attribution />

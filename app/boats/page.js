@@ -96,7 +96,7 @@ export default async function BoatsPage() {
         </div>
       </section>
 
-      <Section tone="raised" id="quote" labelledby="quote-title" className="scroll-mt-20" inner="split items-start bt-quote">
+      <Section tone="raised" id="quote" labelledby="quote-title" className="scroll-mt-4" inner="split items-start bt-quote">
         <div className="sticky">
           <h2 id="quote-title" className="h2">Request a quote.</h2>
           <ul className="facts">

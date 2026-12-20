@@ -114,7 +114,8 @@ function Times({ size, state, retry }) {
       {state.openings.map((o) => (
         <li key={`${o.date}-${o.min}`}>
           <Link href={`/booking?size=${size.id}&date=${o.date}&start=${o.min}`} className="chip num">
-            {o.dayLabel} {o.timeLabel}
+            {/* narrow phones: the time drops under the day instead of spilling past the chip */}
+            <span className="whitespace-nowrap">{o.dayLabel} </span><span className="whitespace-nowrap">{o.timeLabel}</span>
           </Link>
         </li>
       ))}

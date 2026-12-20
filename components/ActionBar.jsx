@@ -26,7 +26,8 @@ export default function ActionBar() {
   return (
     <>
       <div className="h-[calc(4.5rem+env(safe-area-inset-bottom))] md:hidden" aria-hidden />
-      <div className={`action-bar md:hidden flex gap-2.5${tucked ? ' is-tucked' : ''}`}>
+      {/* tucked off screen: out of the tab order too */}
+      <div className={`action-bar md:hidden flex gap-2.5${tucked ? ' is-tucked' : ''}`} inert={tucked}>
         <a href={BB.smsHref} className="btn btn-outline shrink-0 px-4" aria-label="Text us">
           <IconText size={20} /> Text
         </a>

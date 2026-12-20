@@ -233,7 +233,7 @@ export default async function HomePage() {
       </section>
 
       {/* REVIEWS */}
-      <section id="reviews" className="section section-paper scroll-mt-16" aria-labelledby="home-reviews">
+      <section id="reviews" className="section section-paper" aria-labelledby="home-reviews">
         <div className="container rv-head">
           <h2 id="home-reviews" className="h2">
             {Number(G.rating).toFixed(1)} on Google

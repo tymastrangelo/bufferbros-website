@@ -13,7 +13,7 @@ import { IconMenu, IconPhone, IconX } from '@/components/Icons';
 export const NAV_LINKS = [
   { href: '/packages', label: 'The Detail' },
   { href: '/boats', label: 'Boats' },
-  { href: '/portfolio', label: 'Our Work' },
+  { href: '/portfolio', label: 'Our work' },
   { href: '/about', label: 'About' },
 ];
 

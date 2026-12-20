@@ -71,12 +71,14 @@ export default function OfferPopup({ offer, loyaltyOn, photo }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => e.key === 'Escape' && setOpen(false);
+    const back = document.activeElement; // focus goes back here when the dialog closes
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     setTimeout(() => input.current?.focus({ preventScroll: true }), 50);
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
+      back?.focus?.({ preventScroll: true });
     };
   }, [open]);
 
@@ -134,7 +136,7 @@ export default function OfferPopup({ offer, loyaltyOn, photo }) {
                 <Link href={offer.href} onClick={() => setOpen(false)} className="btn btn-primary btn-block mt-6">{offer.popup.button}</Link>
                 <label htmlFor="offer-email" className="label mt-6">Not ready yet? We will email you the details.</label>
                 <div className="flex gap-2">
-                  <input ref={input} id="offer-email" type="email" inputMode="email" autoComplete="email" className="field" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required aria-invalid={error ? true : undefined} aria-describedby={error ? 'offer-error' : undefined} />
+                  <input ref={input} id="offer-email" name="email" type="email" inputMode="email" autoComplete="email" className="field" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required aria-invalid={error ? true : undefined} aria-describedby={error ? 'offer-error' : undefined} />
                   <button type="submit" disabled={state === 'sending'} className="btn shrink-0">
                     {state === 'sending' ? <Wheel size={18} /> : 'Email me'}
                   </button>
@@ -159,7 +161,7 @@ export default function OfferPopup({ offer, loyaltyOn, photo }) {
               <h2 id="offer-title" className="text-3xl sm:text-4xl">Get {OFFER.pct}% off your first detail</h2>
               <p className="mt-3 text-fg-2">Join our email list and we will send your code right now. A few emails a year, mostly seasonal openings. Unsubscribe any time.</p>
               <label htmlFor="offer-email" className="label mt-6">Email</label>
-              <input ref={input} id="offer-email" type="email" inputMode="email" autoComplete="email" className="field" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required aria-invalid={error ? true : undefined} aria-describedby={error ? 'offer-error' : undefined} />
+              <input ref={input} id="offer-email" name="email" type="email" inputMode="email" autoComplete="email" className="field" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required aria-invalid={error ? true : undefined} aria-describedby={error ? 'offer-error' : undefined} />
               {error && <p id="offer-error" role="alert" className="form-error mt-2 flex items-start gap-2"><IconWarning size={18} weight="bold" aria-hidden className="mt-0.5 shrink-0" />{error}</p>}
               <button type="submit" disabled={state === 'sending'} className="btn btn-primary btn-block mt-4">
                 {state === 'sending' ? <><Wheel size={18} /> Sending your code…</> : `Get my ${OFFER.pct}% off`}
