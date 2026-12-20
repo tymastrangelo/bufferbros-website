@@ -24,7 +24,7 @@ export default function Loading() {
   return (
     <section className="section bk">
       <div className="container">
-        <BookingHead />
+        <BookingHead as="p" />
         <div className="bk-wait grid place-items-center min-h-[100svh]">
           <Wheel size={44} />
         </div>
