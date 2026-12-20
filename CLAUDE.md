@@ -149,32 +149,41 @@ this section and `docs/design-system.md`.
   and sees no welcome popup (`welcomeFor()` in `lib/offer.js`; `/api/book` is the authority). The
   claim is tried for the booking email only.
 
-## Apple Wallet pass (built Dec 2026, dark until the Apple certificates exist)
+## Apple Wallet pass (live since 2026-12-20)
 
 - **What:** "Add to Apple Wallet" on `/card/[token]` → `app/api/wallet/pass/[token]` hands out a signed
   `.pkpass` (`lib/wallet.js`: `buildPass`, signed by the `passkit-generator` package). Apple's PassKit
   web service lives under `app/api/wallet/v1/` and `app/api/wallet/notify` pushes updates
   (`lib/wallet-push.js`); tables are admin migration 0058 (`wallet_passes`, `wallet_registrations`,
   read and written through `lib/wallet-db.js`). Check: `node lib/wallet.check.mjs`.
-- **Gate:** `walletConfigured()` needs every `WALLET_*` var below except the passphrase. Until then the
+- **Design:** photo strip from the Aston hero (`public/work/aston-exterior-02-hero.jpg`), graded and faded
+  by `scripts/wallet-images.mjs`; credit is the primary field, the offer (next or first detail) is the
+  header, the name is on the back, background `rgb(11, 11, 11)`. To change the design, edit
+  `buildPass` or rerun `node scripts/wallet-images.mjs`, then deploy (the deploy pushes every pass).
+- **Gate:** `walletConfigured()` needs every `WALLET_*` var below except the passphrase; otherwise the
   button does not render and every wallet route answers 503. Push needs the `APNS_*` vars too.
-- **Env (Cloudflare secrets):** `WALLET_PASS_TYPE_ID`, `WALLET_TEAM_ID`, `WALLET_SIGNER_CERT_PEM`,
-  `WALLET_SIGNER_KEY_PEM`, `WALLET_SIGNER_KEY_PASSPHRASE` (only if the key is encrypted),
-  `WALLET_WWDR_PEM`, `WALLET_AUTH_SECRET` (long random string; never rotate it, it derives every pass
-  serial), `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_AUTH_KEY_PEM`. PEMs can be pasted with real newlines
-  or `\n`.
+- **Env (Cloudflare secrets):** the six `WALLET_*` secrets are set: `WALLET_PASS_TYPE_ID`,
+  `WALLET_TEAM_ID`, `WALLET_SIGNER_CERT_PEM`, `WALLET_SIGNER_KEY_PEM`, `WALLET_WWDR_PEM`,
+  `WALLET_AUTH_SECRET` (long random string; never rotate it, it derives every pass serial), plus
+  `WALLET_SIGNER_KEY_PASSPHRASE` only if the key is encrypted. Push also needs `APNS_KEY_ID`,
+  `APNS_TEAM_ID`, `APNS_AUTH_KEY_PEM` (the .p8 key, its key id and the team id). PEMs can be pasted
+  with real newlines or `\n`. Key material lives in `~/.bufferbros-wallet/` on Tyler's Mac, outside git.
 - **Serial and token:** the serial and the web-service token are HMACs of the card token; the card
   token appears only in the QR (the card URL) and is never logged or put in a REST URL.
-- **Closing the update loop:** a Supabase database webhook on `ledger_entries` (insert, update,
-  delete) → `POST https://bufferbros.org/api/wallet/notify` with header
-  `Authorization: Bearer <WALLET_AUTH_SECRET>`. The 0058 trigger already bumps the pass's
-  `updated_at`; the webhook makes APNs tell the phone to fetch it.
-- **Tyler must get before it works:** Apple Developer Program membership; the Team ID; a Pass Type ID
-  (`pass.org.bufferbros.card`) and its certificate exported as a PEM cert + PEM key; Apple's WWDR G4
-  intermediate as PEM (apple.com/certificateauthority/AppleWWDRCAG4.cer); an APNs auth key (.p8) and
-  its key id. Then migration 0058, the env vars above, a deploy, and the webhook.
-- **Not yet proven on a real iPhone:** Apple's docs describe pass pushes with the Pass Type ID
-  certificate, not a .p8 token; if token pushes don't land, push needs certificate auth instead.
+- **Update loop (DB-driven):** admin migration 0059 `wallet_sync()` keeps a snapshot hash per pass;
+  triggers on `ledger_entries`, `appointments`, `plans`, `customers` and `settings`, plus a daily
+  pg_cron sweep at 09:10 UTC for date-driven changes, bump `wallet_passes.updated_at` when the card
+  changed and pg_net POSTs `{serial}` to `/api/wallet/notify` with the Vault secret
+  `wallet_auth_secret`. No Supabase dashboard webhook is needed.
+- **Notify body:** `{ serial }` or `{ customer_id }` for one pass (the DB's normal call), `{ all: true }`
+  for every pass, `{ bump: true }` to bump every `updated_at` first. A 410 from APNs drops that
+  device's registration.
+- **Deploys:** `npm run deploy` ends with `scripts/wallet-push-all.mjs`, which bumps and pushes every
+  pass so design changes reach phones. It reads `WALLET_AUTH_SECRET` or `~/.bufferbros-wallet/auth.secret`
+  and never fails the deploy.
+- **Proven on a real iPhone (2026-12-20):** token-based APNs (the .p8 key, key id 964H5FUV3N, team scoped) pushes
+  pass updates fine; a ledger change on Tyler's card reached his phone in about 4 seconds via wallet_sync, pg_net and
+  /api/wallet/notify. The .p8 lives in `~/.bufferbros-wallet/`.
 
 ## Copy and facts
 

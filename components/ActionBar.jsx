@@ -22,7 +22,7 @@ export default function ActionBar() {
     return () => io.disconnect();
   }, [pathname]);
 
-  if (pathname === '/booking' || pathname === '/connect' || pathname.startsWith('/card/') || pathname.startsWith('/r/')) return null;
+  if (pathname === '/booking' || pathname === '/connect' || pathname.startsWith('/card') || pathname.startsWith('/r/')) return null;
   return (
     <>
       <div className="h-[calc(4.5rem+env(safe-area-inset-bottom))] md:hidden" aria-hidden />

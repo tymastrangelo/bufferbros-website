@@ -21,7 +21,7 @@ export default function OfferPopup({ offer, loyaltyOn, photo }) {
   const [state, setState] = useState('idle'); // idle | sending | done | error
   const [error, setError] = useState('');
   const input = useRef(null);
-  const quiet = pathname === '/booking' || pathname === '/connect' || pathname.startsWith('/card/') || pathname.startsWith('/r/');
+  const quiet = pathname === '/booking' || pathname === '/connect' || pathname.startsWith('/card') || pathname.startsWith('/r/');
   // Which popup, checked against today's date each time: the live offer's, else the welcome one, else none.
   // No welcome one for a referred friend: they get the $20 referral credit instead of the 5%.
   const mode = useCallback(() => (offerOn(offer) && offer.popup ? 'offer' : welcomeFor({ offer, loyaltyOn }, getAttribution()) ? 'welcome' : null), [offer, loyaltyOn]);

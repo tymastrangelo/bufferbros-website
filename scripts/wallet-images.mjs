@@ -1,4 +1,4 @@
-// Makes the Apple Wallet pass images from the site logo. Run once after a logo change:
+// Makes the Apple Wallet pass images (icon, logo, photo strip). Run after a logo or photo change:
 //   node scripts/wallet-images.mjs
 // Writes public/wallet/*.png (to look at) and lib/wallet-images.js (the same bytes as base64, because
 // the Worker has no file system to read public/ from). sharp comes with Next.js.
@@ -7,14 +7,40 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = new URL('..', import.meta.url);
-const ICON = fileURLToPath(new URL('public/images/favicon.png', ROOT));      // square, black ground
-const LOGO = fileURLToPath(new URL('public/images/logo-head-1200.webp', ROOT)); // car + wordmark, transparent
-// Apple's sizes: icon 29x29 pt, logo up to 160x50 pt, at 1x/2x/3x.
+const file = (p) => fileURLToPath(new URL(p, ROOT));
+const ICON = file('public/images/favicon.png');          // square, black ground
+const LOGO = file('public/images/logo-head-1200.webp');  // car + wordmark, transparent
+const PHOTO = file('public/work/aston-exterior-02-hero.jpg');
+const BG = '#0b0b0b'; // the pass backgroundColor (lib/wallet.js)
+
+// CSS saturate(s) as the colour matrix the browser uses
+const satMatrix = (s) => [[.213 + .787 * s, .715 - .715 * s, .072 - .072 * s],
+  [.213 - .213 * s, .715 + .285 * s, .072 - .072 * s], [.213 - .213 * s, .715 - .715 * s, .072 + .928 * s]];
+
+// Strip: the site's photo grade (brightness .86, contrast 1.15, desaturated), darkened, faded into BG
+// on the left, right edge and bottom so the credit text stays readable. One op per pass: sharp runs
+// ops in its own fixed order, not call order. Returns the finished 1125x432 PNG (@3x).
+async function photoStrip() {
+  const W = 375 * 3, H = 144 * 3;
+  const fade = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs>
+  <linearGradient id="l" x1="0" x2="1"><stop offset="0" stop-color="${BG}" stop-opacity=".94"/><stop offset=".3" stop-color="${BG}" stop-opacity=".72"/><stop offset=".62" stop-color="${BG}" stop-opacity="0"/><stop offset=".86" stop-color="${BG}" stop-opacity="0"/><stop offset="1" stop-color="${BG}" stop-opacity=".45"/></linearGradient>
+  <linearGradient id="v" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${BG}" stop-opacity=".92"/><stop offset=".3" stop-color="${BG}" stop-opacity="0"/><stop offset=".72" stop-color="${BG}" stop-opacity="0"/><stop offset="1" stop-color="${BG}" stop-opacity="1"/></linearGradient>
+  </defs><rect width="100%" height="100%" fill="url(#l)"/><rect width="100%" height="100%" fill="url(#v)"/></svg>`;
+  let b = await sharp(PHOTO).extract({ left: 0, top: 330, width: 1992, height: 765 }).resize(W, H).linear(0.86, 0).toBuffer();
+  b = await sharp(b).linear(1.15, -0.075 * 255).toBuffer();
+  b = await sharp(b).recomb(satMatrix(0.35)).toBuffer();
+  return sharp(b).linear(0.62, 0).composite([{ input: Buffer.from(fade) }]).png().toBuffer();
+}
+
+// Apple's sizes: icon 38x38 pt, logo up to 160x50 pt, strip 375x144 pt, at 1x/2x/3x.
 const out = {};
+const big = await photoStrip();
 for (const s of [1, 2, 3]) {
   const at = s === 1 ? '' : `@${s}x`;
-  out[`icon${at}.png`] = await sharp(ICON).resize(29 * s, 29 * s).png().toBuffer();
+  out[`icon${at}.png`] = await sharp(ICON).resize(38 * s, 38 * s).png().toBuffer();
   out[`logo${at}.png`] = await sharp(LOGO).resize(160 * s, 50 * s, { fit: 'inside' }).png().toBuffer();
+  // palette PNG keeps the photo small; the fade gradients are smooth so 90 quality shows no banding
+  out[`strip${at}.png`] = await sharp(big).resize(375 * s, 144 * s).png({ palette: true, quality: 90, compressionLevel: 9 }).toBuffer();
 }
 
 fs.mkdirSync(new URL('public/wallet/', ROOT), { recursive: true });
