@@ -16,8 +16,8 @@ import './globals.css';
 
 // Ibarra Real Nova for headings (roman, and the italic for the second line of the two-line headline
 // device), Hanken Grotesk for everything else (globals.css --serif / --sans).
-const serif = Ibarra_Real_Nova({ subsets: ['latin'], weight: ['400', '500', '600'], style: ['normal', 'italic'], variable: '--font-ibarra', display: 'swap', preload: true, adjustFontFallback: true });
-const sans = Hanken_Grotesk({ subsets: ['latin'], variable: '--font-hanken', display: 'swap' });
+const serif = Ibarra_Real_Nova({ subsets: ['latin'], weight: ['400', '500', '600'], style: ['normal', 'italic'], variable: '--font-ibarra', display: 'optional', preload: true, adjustFontFallback: true });
+const sans = Hanken_Grotesk({ subsets: ['latin'], variable: '--font-hanken', display: 'optional' });
 
 /* Structured data on every page: the business (AutoWash) and the site (WebSite, for the site name in
    results). AutoWash is schema.org's car-wash type under AutomotiveBusiness > LocalBusiness: the
