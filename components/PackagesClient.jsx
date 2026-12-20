@@ -148,6 +148,21 @@ export default function PackagesClient({ catalog: S, hero, inside, close }) {
             </li>
           ))}
         </ul>
+        {/* standalone services (S.standalone): booked without a detail, one price for any vehicle */}
+        {S.standalone.length > 0 && (
+          <>
+            <h2 id="pk-solo" className="label mt-12">Without a detail</h2>
+            <ul className="pk-xt mt-3" aria-labelledby="pk-solo">
+              {S.standalone.map((s) => (
+                <li key={s.id} className="pk-xrow">
+                  <h3 className="pk-xname">{addonName(s.name)}</h3>
+                  {s.note && <p className="pk-xnote">{addonNote(s.note)}</p>}
+                  <p className="pk-xflat num"><span className="sr-only">All sizes </span>{cur}{s.price}</p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </Section>
 
       {/* PLANS: the first detail at the plan discount, never a per-visit price */}

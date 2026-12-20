@@ -8,6 +8,7 @@ import OfferPopup from '@/components/OfferPopup';
 import SeasonStrip from '@/components/SeasonStrip';
 import MotionRoot from '@/components/ui/MotionRoot';
 import { getCatalog } from '@/lib/catalog';
+import { addonNote, sentence } from '@/lib/format';
 import { photo } from '@/lib/photos';
 import './globals.css';
 
@@ -17,8 +18,9 @@ const serif = Ibarra_Real_Nova({ subsets: ['latin'], weight: ['400', '500', '600
 const sans = Hanken_Grotesk({ subsets: ['latin'], variable: '--font-hanken', display: 'swap' });
 
 /* LocalBusiness structured data — feeds Google's local results and knowledge panel.
-   Opening hours come from the Google listing (S.hours.spec) and are left out when unknown. */
-const jsonLd = (hours) => ({
+   Opening hours come from the Google listing (S.hours.spec) and are left out when unknown;
+   standalone services (S.standalone) carry their live price. */
+const jsonLd = (hours, standalone) => ({
   '@context': 'https://schema.org',
   '@type': 'AutoWash',
   '@id': 'https://bufferbros.org/#business',
@@ -48,6 +50,7 @@ const jsonLd = (hours) => ({
       { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Maintenance detailing plans', description: 'Weekly, bi-weekly or monthly recurring details at a lower per-visit rate.' } },
       { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Ceramic coating', description: 'Ceramic paint protection applied at your home.' } },
       { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Boat detailing', description: 'Mobile boat detailing at your dock, lift or trailer, quoted individually.' } },
+      ...standalone.map((s) => ({ '@type': 'Offer', price: s.price, priceCurrency: 'USD', itemOffered: { '@type': 'Service', name: sentence(s.name), description: addonNote(s.note) } })),
     ],
   },
   potentialAction: {
@@ -86,13 +89,13 @@ const newYorkYear = () => new Intl.DateTimeFormat('en-US', { year: 'numeric', ti
 
 export default async function RootLayout({ children }) {
   // The live offer from the dashboard (Marketing → Offers), already filled with the plan discount the booking page charges.
-  const { offer, hours, loyaltyOn } = await getCatalog();
+  const { offer, hours, loyaltyOn, standalone } = await getCatalog();
   return (
     <html lang="en" className={`${serif.variable} ${sans.variable}`}>
       <head>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(hours)) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd(hours, standalone)).replace(/</g, '\\u003c') /* dashboard text can't close the tag */ }}
         />
       </head>
       <body>

@@ -1,6 +1,6 @@
 import { getCatalog } from '@/lib/catalog';
 import { OFFER, welcomeFor } from '@/lib/offer';
-import { quote } from '@/lib/quote';
+import { quote, standaloneFor } from '@/lib/quote';
 import { ok, bad, isValidDate, fmtWhen, sbRpc, sbPatch, sendEmail, escapeHtml, cleanAttribution } from '@/lib/server/util';
 
 export const dynamic = 'force-dynamic';
@@ -75,7 +75,7 @@ export async function POST(request) {
   }
 
   if (!name || !email || !phone || !address) return bad('Missing contact details');
-  if (!packageId || !sizeId) return bad('Missing package or vehicle size');
+  if (!packageId) return bad('Missing package or vehicle size');
   if (!isValidDate(date)) return bad('Invalid date');
   if (!Number.isInteger(startMin) || !Number.isInteger(durationMin) || durationMin <= 0) return bad('Invalid time');
   if (!agreedTerms) return bad('You must agree to the terms and conditions');
@@ -83,11 +83,16 @@ export async function POST(request) {
 
   // --- price, add-ons and duration are ours, never the browser's (lib/quote.js, same math the page shows) ---
   const S = await getCatalog();
-  if (packageId !== S.detail.id) return bad('Unknown package');
-  const size = S.sizes.find((z) => z.id === sizeId);
-  if (!size) return bad('Unknown vehicle size');
-  const plan = freq && freq !== 'onetime' ? S.maintenance.find((m) => m.id === freq) : null;
-  if (freq && freq !== 'onetime' && !plan) return bad('Unknown plan');
+  // A standalone service (S.standalone) is one price for any vehicle: no plan, no add-ons, and the
+  // size is recorded when given but never required. The detail still needs its size.
+  const solo = standaloneFor(S, packageId);
+  if (!solo && packageId !== S.detail.id) return bad('Unknown package');
+  if (!solo && !sizeId) return bad('Missing package or vehicle size');
+  const size = sizeId ? S.sizes.find((z) => z.id === sizeId) : null;
+  if (sizeId && !size) return bad('Unknown vehicle size');
+  const wantsPlan = !solo && freq && freq !== 'onetime';
+  const plan = wantsPlan ? S.maintenance.find((m) => m.id === freq) : null;
+  if (wantsPlan && !plan) return bad('Unknown plan');
   const addonIds = Array.isArray(addons) ? addons.map((a) => a && a.id) : [];
   if (addonIds.some((id) => typeof id !== 'string')) return bad('Unknown add-on');
 
@@ -107,12 +112,13 @@ export async function POST(request) {
     if (res === true) { welcome = true; claimed = { email: e, at }; }
     offerInvalid = res === false;
   }
-  const q = quote(S, { sizeId, addonIds, isPlan: !!plan, welcomePct: welcome ? OFFER.pct : 0 });
+  const q = quote(S, { packageId, sizeId, addonIds, isPlan: !!plan, welcomePct: welcome ? OFFER.pct : 0 });
   if (q.unknown.length) { await releaseClaim(claimed); return bad('Unknown add-on'); }
   const price = q.price;
   // the server's own minutes; the browser's only if the server has none, capped at 12 hours
   const duration = q.minutes > 0 ? q.minutes : Math.min(durationMin, MAX_MIN);
-  const packageName = S.detail.name + (plan ? ` (${plan.name} plan)` : '');
+  const packageName = solo ? solo.name : S.detail.name + (plan ? ` (${plan.name} plan)` : '');
+  const sizeText = size ? ` (${escapeHtml(size.label)})` : '';
   const staffNotes = [
     notes,
     welcome && 'Welcome offer WELCOME5 (5% off, price already reduced)',
@@ -129,8 +135,8 @@ export async function POST(request) {
       p_email: email,
       p_phone: phone,
       p_address: address,
-      p_size_id: sizeId,
-      p_size_label: size.label,
+      p_size_id: size ? size.id : null,
+      p_size_label: size ? size.label : null,
       p_service_name: packageName,
       p_addons: q.addons,
       p_price: price,
@@ -174,13 +180,13 @@ export async function POST(request) {
 
   const ownerHtml = `
     <h2>New booking</h2>
-    <p><strong>${escapeHtml(packageName)}</strong> (${escapeHtml(size.label)})</p>
+    <p><strong>${escapeHtml(packageName)}</strong>${sizeText}</p>
     <p><strong>When:</strong> ${escapeHtml(when)} (about ${duration} min)</p>
     <p><strong>Name:</strong> ${escapeHtml(name)}<br>
        <strong>Phone:</strong> ${escapeHtml(phone)}<br>
        <strong>Email:</strong> ${escapeHtml(email)}<br>
        <strong>Address:</strong> ${escapeHtml(address)}</p>
-    <p><strong>Add-ons:</strong> ${escapeHtml(addonList)}</p>
+    ${solo ? '' : `<p><strong>Add-ons:</strong> ${escapeHtml(addonList)}</p>`}
     <p><strong>Est. price:</strong> $${price}</p>
     <p><strong>Notes:</strong> ${escapeHtml(notes) || '-'}</p>
     <p><strong>Found us:</strong> ${escapeHtml(source)}</p>
@@ -189,10 +195,10 @@ export async function POST(request) {
   const customerHtml = `
     <h2>Your Buffer Bros appointment is booked</h2>
     <p>Thanks ${escapeHtml(name.split(' ')[0])}! Here are your details:</p>
-    <p><strong>${escapeHtml(packageName)}</strong> (${escapeHtml(size.label)})<br>
+    <p><strong>${escapeHtml(packageName)}</strong>${sizeText}<br>
        <strong>When:</strong> ${escapeHtml(when)}<br>
        <strong>Where:</strong> ${escapeHtml(address)}</p>
-    <p>Add-ons: ${escapeHtml(addonList)}<br>Estimated total: $${price}</p>
+    <p>${solo ? '' : `Add-ons: ${escapeHtml(addonList)}<br>`}Estimated total: $${price}</p>
     <p>The time given may be an arrival window. Final pricing is confirmed on site and may change if the vehicle needs more work than its package covers. Need to change anything? Call or text us at (239) 293-8511.</p>
     <p>See you soon,<br>Buffer Bros</p>`;
 

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { BB } from '@/lib/site';
 import { getCatalog } from '@/lib/catalog';
 import { getReviews } from '@/lib/reviews';
-import { addonName } from '@/lib/format';
+import { addonName, addonNote } from '@/lib/format';
 import { carName, photo } from '@/lib/photos';
 import Hero from '@/components/home/Hero';
 import OfferNote from '@/components/OfferNote';
@@ -164,6 +164,20 @@ export default async function HomePage() {
               </dl>
               <p className="small mt-3">Heavy pet hair or smoke may be quoted higher.</p>
             </div>
+            {/* standalone services (S.standalone): booked without a detail, one price for any vehicle */}
+            {S.standalone.length > 0 && (
+              <div className="extras">
+                <h3 className="label">Without a detail</h3>
+                {S.standalone.map((s) => (
+                  <div key={s.id}>
+                    <dl style={{ '--rows': 1 }}>
+                      <div><dt>{addonName(s.name)}</dt><dd>{cur}{s.price}</dd></div>
+                    </dl>
+                    <p className="small mt-3">{addonNote(s.note)}</p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </section>

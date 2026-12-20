@@ -1,7 +1,9 @@
 'use client';
 
 /* Booking in three steps: 1 · your car (size, how often, extras) → 2 · a real open
-   time → 3 · your details. Arriving from the homepage quote (?size&freq&date&start)
+   time → 3 · your details. When the catalog has standalone services (S.standalone, e.g. headlight
+   restoration), step 1 opens with a service choice; a standalone one is a flat price for any car,
+   so it hides how often and extras and the size becomes optional. Arriving from the homepage quote (?size&freq&date&start)
    skips straight to the details. A sticky summary (desktop) / fixed price bar (phone)
    keeps the total and the Confirm button in reach the whole time.
    Look: app/booking/booking.css (bk-* classes on the design system tokens). */
@@ -12,7 +14,7 @@ import { BB } from '@/lib/site';
 import { addonName, addonNote, sentence, sizeName } from '@/lib/format';
 import { getAttribution, trackBooking } from '@/lib/track';
 import { clearClaim, getClaim, welcomeFor } from '@/lib/offer';
-import { quote, toggleAddon, oneOfGroup, addonFor, firstVisitPrice as firstVisit } from '@/lib/quote';
+import { quote, toggleAddon, oneOfGroup, addonFor, planPct, standaloneFor, firstVisitPrice as firstVisit } from '@/lib/quote';
 import Wheel from '@/components/Wheel';
 import BookingHead from '@/components/booking/Head';
 import { IconCalendarBlank, IconCheck, IconCheckCircle, IconPlus, IconWarning } from '@/components/Icons';
@@ -120,6 +122,7 @@ export default function BookingClient({ catalog: S, photo }) {
     [S]
   );
 
+  const [service, setService] = useState(S.detail.id); // the detail, or a standalone service's id
   const [sizeId, setSizeId] = useState(() => (S.sizes.some((s) => s.id === params.get('size')) ? params.get('size') : null));
   const [freq, setFreq] = useState(() => (FREQS.some((f) => f.id === params.get('freq')) ? params.get('freq') : 'onetime'));
   const [addonsRaw, setAddons] = useState([]);
@@ -152,19 +155,21 @@ export default function BookingClient({ catalog: S, photo }) {
   const slotLoad = useRef(0);
 
   const addonQuote = useCallback((a) => addonFor(a, sizeId), [sizeId]);
-  const isPlan = freq !== 'onetime';
+  const solo = standaloneFor(S, service); // a standalone service: flat price and time, no plan, no extras
+  const ready = !!(solo || sizeId); // enough to price it and look up open times
+  const isPlan = !solo && freq !== 'onetime';
   const size = S.sizes.find((s) => s.id === sizeId);
   const planName = (FREQS.find((f) => f.id === freq) || {}).name;
 
   // one calculation, shared with /api/book (lib/quote.js): the server recomputes the same total
   const totals = useMemo(
-    () => quote(S, { sizeId, addonIds: addons, isPlan, welcomePct: offer ? offer.pct : 0 }),
-    [S, sizeId, isPlan, addons, offer],
+    () => quote(S, { packageId: service, sizeId, addonIds: addons, isPlan, welcomePct: offer ? offer.pct : 0 }),
+    [S, service, sizeId, isPlan, addons, offer],
   );
 
   /* open times for the chosen day. Times loaded for another day or duration never show: until the
      new ones arrive the list reads as loading (no one-frame flash of the old day). */
-  const slotKey = sizeId && date ? `${sizeId}|${date}|${totals.minutes}|${slotsReload}` : null;
+  const slotKey = ready && date ? `${solo ? service : sizeId}|${date}|${totals.minutes}|${slotsReload}` : null; // a standalone's size changes nothing
   const slots = slotState.key === slotKey ? slotState.value : slotKey ? 'loading' : null;
   useEffect(() => {
     setStartMin(null);
@@ -196,13 +201,13 @@ export default function BookingClient({ catalog: S, photo }) {
   const scrollTo = (id) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   const detailsFilled = ['name', 'phone', 'email', 'address'].every((k) => contact[k].trim());
   const fromPrice = Math.min(...S.sizes.map((s) => (S.detail.pricing[s.id] || {}).price || 0)); // display only, before a size is picked
-  const priceText = sizeId ? (totals.price > 0 ? `${cur}${totals.price}` : 'Quoted on site') : `From ${cur}${isPlan ? firstVisitPrice(fromPrice) : fromPrice}`;
+  const priceText = ready ? (totals.price > 0 ? `${cur}${totals.price}` : 'Quoted on site') : `From ${cur}${isPlan ? firstVisitPrice(fromPrice) : fromPrice}`;
 
   // An error clears as soon as what it is about is fixed; a server error once the day or time changes.
   useEffect(() => {
     setError((er) => {
       if (!er) return er;
-      const fixed = er.kind === 'size' ? !!sizeId
+      const fixed = er.kind === 'size' ? ready
         : er.kind === 'time' ? !!date && startMin != null
         : er.kind === 'details' ? detailsFilled
         : er.kind === 'terms' ? agreed
@@ -210,7 +215,7 @@ export default function BookingClient({ catalog: S, photo }) {
         : date !== er.date || startMin !== er.startMin;
       return fixed ? null : er;
     });
-  }, [sizeId, date, startMin, detailsFilled, agreed, contact.email]);
+  }, [ready, date, startMin, detailsFilled, agreed, contact.email]);
 
   function fail(kind, msg, at, start = startMin) {
     setError({ kind, msg, at, date, startMin: start, email: contact.email.trim() });
@@ -223,24 +228,24 @@ export default function BookingClient({ catalog: S, photo }) {
   async function submit(e) {
     e?.preventDefault();
     setError(null);
-    if (!sizeId) return fail('size', MSG.size, 'step-car');
+    if (!ready) return fail('size', MSG.size, 'step-car');
     if (!date || startMin == null) return fail('time', MSG.time, 'step-time');
     if (!detailsFilled) return fail('details', MSG.details, 'step-you');
     if (!agreed) return fail('terms', MSG.terms, 'step-you');
 
-    const packageName = S.detail.name + (isPlan ? ` (${planName} plan)` : '');
+    const packageName = solo ? sentence(solo.name) : S.detail.name + (isPlan ? ` (${planName} plan)` : '');
     const payload = {
       name: contact.name.trim(),
       email: contact.email.trim(),
       phone: contact.phone.trim(),
       address: contact.address.trim(),
       notes: [away && 'Customer will not be home: plan access and payment ahead.', contact.notes.trim()].filter(Boolean).join('\n'),
-      packageId: S.detail.id,
-      freq,
+      packageId: service,
+      freq: isPlan ? freq : 'onetime',
       packageName,
-      sizeId: size.id,
-      sizeLabel: size.label,
-      addons: addons.map((id) => {
+      sizeId: size ? size.id : null,
+      sizeLabel: size ? size.label : null,
+      addons: (solo ? [] : addons).map((id) => {
         const a = S.addons.find((x) => x.id === id);
         return { id: a.id, name: a.name, price: addonQuote(a).price || 0 };
       }),
@@ -292,8 +297,8 @@ export default function BookingClient({ catalog: S, photo }) {
             <p className="lede mt-4 num">{confirmed.when}</p>
             <dl className="bk-dl">
               {[
-                ['Detail', confirmed.packageName],
-                ['Vehicle', sizeName(size)],
+                [solo ? 'Service' : 'Detail', confirmed.packageName],
+                ...(size ? [['Vehicle', sizeName(size)]] : []),
                 ['Where', contact.address.trim()],
                 ['Confirmation to', contact.email.trim()],
                 ...(confirmed.total != null ? [['Estimated total', `${cur}${confirmed.total}`]] : []),
@@ -316,7 +321,7 @@ export default function BookingClient({ catalog: S, photo }) {
 
   const when = date && startMin != null ? `${prettyDate(date)} at ${fmtTime(startMin)}` : null;
   const laterDate = date && !dateChips.some((c) => c.iso === date);
-  const timesStatus = !sizeId ? MSG.size : !date ? MSG.time : null; // what the open times wait for
+  const timesStatus = !ready ? MSG.size : !date ? MSG.time : null; // what the open times wait for
   const timesLoading = slots === 'loading';
   const confirmLabel = submitting ? <><Wheel size={18} /> Booking…</> : 'Confirm booking';
 
@@ -332,23 +337,44 @@ export default function BookingClient({ catalog: S, photo }) {
                    value={trap} onChange={(e) => setTrap(e.target.value)} />
             <div className="bk-steps min-w-0">
               {/* 1 · CAR */}
-              <Step n="1" id="step-car" title="Your car" error={error?.at === 'step-car' ? error.msg : null} done={!!sizeId} active={!sizeId}>
-                <div className="bk-sizes" role="radiogroup" aria-label="Vehicle size">
-                  {S.sizes.map((s) => {
-                    const p = (S.detail.pricing[s.id] || {}).price;
-                    return (
-                      <label key={s.id} className="bk-size">
-                        {/* Picking a car never moves the page: "How often" and the add-ons sit right below it. */}
-                        <input type="radio" name="size" checked={s.id === sizeId} onChange={() => setSizeId(s.id)} />
-                        <span className="bk-mark" aria-hidden><IconCheck size={14} weight="bold" /></span>
-                        <span className="bk-size-name">{sizeName(s)}</span>
-                        <span className="bk-size-note">{s.note}</span>
-                        <span className="bk-size-price">{cur}{isPlan ? firstVisitPrice(p) : p}</span>
-                      </label>
-                    );
-                  })}
+              <Step n="1" id="step-car" title="Your car" error={error?.at === 'step-car' ? error.msg : null} done={ready} active={!ready}>
+                {S.standalone.length > 0 && (
+                  <div>
+                    <p className="label" id="svc-label">Service</p>
+                    {/* one column per service: .bk-seg's own columns are sized for the four "How often" options */}
+                    <div className="bk-seg" role="radiogroup" aria-labelledby="svc-label" style={{ gridTemplateColumns: `repeat(${S.standalone.length + 1}, minmax(0, 1fr))` }}>
+                      {[S.detail, ...S.standalone].map((o) => (
+                        <label key={o.id} className="bk-opt">
+                          <input type="radio" name="service" checked={o.id === service} onChange={() => setService(o.id)} />
+                          <span className="bk-mark" aria-hidden><IconCheck size={14} weight="bold" /></span>
+                          {o === S.detail ? o.name : sentence(o.name)}
+                        </label>
+                      ))}
+                    </div>
+                    {solo && <p className="bk-plan bk-in"><strong className="num">{cur}{solo.price}</strong>. {addonNote(solo.note)}</p>}
+                  </div>
+                )}
+
+                <div className={S.standalone.length > 0 ? 'bk-group' : undefined}>
+                  {solo && <p className="label">Vehicle size <span className="bk-hint">Optional</span></p>}
+                  <div className="bk-sizes" role="radiogroup" aria-label="Vehicle size">
+                    {S.sizes.map((s) => {
+                      const p = (S.detail.pricing[s.id] || {}).price;
+                      return (
+                        <label key={s.id} className="bk-size">
+                          {/* Picking a car never moves the page: "How often" and the add-ons sit right below it. */}
+                          <input type="radio" name="size" checked={s.id === sizeId} onChange={() => setSizeId(s.id)} />
+                          <span className="bk-mark" aria-hidden><IconCheck size={14} weight="bold" /></span>
+                          <span className="bk-size-name">{sizeName(s)}</span>
+                          <span className="bk-size-note">{s.note}</span>
+                          {!solo && <span className="bk-size-price">{cur}{isPlan ? firstVisitPrice(p) : p}</span>}
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
 
+                {!solo && <>
                 <div className="bk-group">
                   <p className="label" id="freq-label">How often</p>
                   <div className="bk-seg" role="radiogroup" aria-labelledby="freq-label">
@@ -362,7 +388,7 @@ export default function BookingClient({ catalog: S, photo }) {
                   </div>
                   {isPlan && (
                     <p className="bk-plan bk-in">
-                      Your first visit is a full detail at {disc}% off. Each visit after costs less than a one-time detail, and we set the rate with you that day.
+                      Your first visit is a full detail at {planPct(S)}% off. Each visit after costs less than a one-time detail, and we set the rate with you that day.
                     </p>
                   )}
                 </div>
@@ -388,25 +414,26 @@ export default function BookingClient({ catalog: S, photo }) {
                     </div>
                   )}
                 </div>
+                </>}
               </Step>
 
               {/* 2 · TIME */}
-              <Step n="2" id="step-time" title="Day and time" error={error?.at === 'step-time' ? error.msg : null} done={startMin != null} active={!!sizeId && startMin == null}
-                    meta={sizeId && totals.minutes ? `About ${fmtDur(totals.minutes)}` : null}>
+              <Step n="2" id="step-time" title="Day and time" error={error?.at === 'step-time' ? error.msg : null} done={startMin != null} active={ready && startMin == null}
+                    meta={ready && totals.minutes ? `About ${fmtDur(totals.minutes)}` : null}>
                 <div className="bk-days" role="group" aria-label="Day">
                   {dateChips.map((c) => (
-                    <button key={c.iso} type="button" className="bk-day" aria-disabled={!sizeId || undefined} aria-pressed={date === c.iso}
-                            aria-label={`${c.top} ${c.day} ${c.mon}${c.top === 'Today' ? `, ${c.wd}` : ''}`} onClick={() => sizeId && setDate(c.iso)}>
+                    <button key={c.iso} type="button" className="bk-day" aria-disabled={!ready || undefined} aria-pressed={date === c.iso}
+                            aria-label={`${c.top} ${c.day} ${c.mon}${c.top === 'Today' ? `, ${c.wd}` : ''}`} onClick={() => ready && setDate(c.iso)}>
                       <span className="bk-day-top">{c.top}</span>
                       <span className="bk-day-num">{c.day}</span>
                       <span className="bk-day-mon">{c.mon}</span>
                     </button>
                   ))}
                 </div>
-                <label className="bk-later" data-on={laterDate || undefined} aria-disabled={!sizeId || undefined}>
+                <label className="bk-later" data-on={laterDate || undefined} aria-disabled={!ready || undefined}>
                   <IconCalendarBlank size={18} aria-hidden />
                   {laterDate ? prettyDate(date) : 'Pick a later date'}
-                  <input type="date" min={dateChips[0].iso} aria-label="Pick a later date" disabled={!sizeId}
+                  <input type="date" min={dateChips[0].iso} aria-label="Pick a later date" disabled={!ready}
                          onClick={(e) => openPicker(e.currentTarget)}
                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(e.currentTarget, true); } }}
                          onChange={(e) => e.target.value && setDate(e.target.value)} />
@@ -448,7 +475,7 @@ export default function BookingClient({ catalog: S, photo }) {
               </Step>
 
               {/* 3 · YOU */}
-              <Step n="3" id="step-you" title="Your details" error={error?.at === 'step-you' ? error.msg : null} done={detailsFilled && agreed} active={!!sizeId && startMin != null && !(detailsFilled && agreed)}>
+              <Step n="3" id="step-you" title="Your details" error={error?.at === 'step-you' ? error.msg : null} done={detailsFilled && agreed} active={ready && startMin != null && !(detailsFilled && agreed)}>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-5">
                   <div>
                     <label className="label" htmlFor="f-name">Name</label>
@@ -512,10 +539,10 @@ export default function BookingClient({ catalog: S, photo }) {
               <h2 id="bk-sum-title" className="h3">Your appointment</h2>
               <dl className="bk-dl">
                 {[
-                  ['Detail', S.detail.name],
-                  ['Vehicle', size ? sizeName(size) : null],
-                  ['How often', sentence(planName)],
-                  ...(addons.length ? [['Extras', addons.map((id) => addonName((S.addons.find((a) => a.id === id) || {}).name)).join(', ')]] : []),
+                  ...(solo ? [['Service', sentence(solo.name)]] : [['Detail', S.detail.name]]),
+                  ...(!solo || size ? [['Vehicle', size ? sizeName(size) : null]] : []),
+                  ...(solo ? [] : [['How often', sentence(planName)]]),
+                  ...(!solo && addons.length ? [['Extras', addons.map((id) => addonName((S.addons.find((a) => a.id === id) || {}).name)).join(', ')]] : []),
                   ...(totals.minutes ? [['Takes about', fmtDur(totals.minutes)]] : []),
                   ...(totals.discount ? [[`Welcome offer (${offer.pct}% off)`, `-${cur}${totals.discount}`]] : []),
                   ['When', when || (date ? prettyDate(date) : null)],
