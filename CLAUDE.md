@@ -48,6 +48,7 @@ Supabase database this site reads and writes. Full deploy guide: DEPLOY.md.
 | Email offer | `components/OfferPopup.jsx` + `lib/offer.js` → `app/api/subscribe/route.js` → `email_signups` table, emails the code (or the live offer) |
 | Ad attribution | `components/Attribution.jsx` + `lib/track.js` (utm/gclid/fbclid, first + last touch) |
 | Boats | `app/boats/page.js` + `components/BoatInquiry.jsx` → `app/api/boat-inquiry` |
+| Area pages | `app/marco-island`, `app/naples` → `components/AreaPage.jsx` (copy approved 2026-12-20, FAQ JSON-LD, live prices and reviews) |
 | Other pages | `app/about`, `app/portfolio`, `app/connect` (Instagram link page, chromeless, black with the full-colour logo), `app/terms`, `app/privacy`, `app/thank-you` |
 | Shared | `lib/site.js` (`BB`: phone, links, area, hours), `lib/catalog.js` (live catalog + fallback), `components/Icons.jsx` (Phosphor only), `Nav`, `Footer`, `ActionBar` (phone Book/Text bar), `Wheel` (loader); design system building blocks in `components/ui/` and `lib/photos.js` (see `docs/design-system.md`) |
 
@@ -201,8 +202,14 @@ this section and `docs/design-system.md`.
 - **Customers don't need to be home:** we plan access and payment ahead (booking checkbox, which
   prepends a line to the booking notes that reach the appointment and owner email). The old
   "no water" checkbox is gone: water is required.
-- Service area: Marco Island and Naples (the neighborhood chips on the homepage are unconfirmed
-  with Tyler).
+- **Service area (Tyler, 2026-12-20):** Marco Island, Isles of Capri, Goodland, and the south end of
+  Naples: Fiddler's Creek, Lely and south East Naples (ZIPs 34145, 34140, 34114, 34113). Nothing farther
+  north. Naming Lely and East Naples is fine; the stop line reads "We stop around Fiddler's Creek and
+  Lely. We don't cover north Naples." Site-wide short form: "Marco Island and south Naples" (`BB.area`).
+  The area pages `/marco-island` and `/naples` (`components/AreaPage.jsx`, in the sitemap, linked from
+  the footer) carry this copy; the neighborhood chips on the homepage are unconfirmed with Tyler.
+- **Terms:** booking is the agreement ("By booking you agree to our terms." under Confirm, no checkbox);
+  the client still sends `agreedTerms: true`, which `/api/book` requires.
 
 ## Pricing rules
 
