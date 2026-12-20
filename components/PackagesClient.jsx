@@ -18,10 +18,14 @@ import TextEffect from '@/components/ui/TextEffect';
 import OfferNote from '@/components/OfferNote';
 import { Bar } from '@/components/ActionBar';
 import { firstVisitPrice, planPct } from '@/lib/quote';
+import { avifSet } from '@/lib/photos';
 import { IconCaretRight, IconCheck, IconStar } from '@/components/Icons';
 
 const EASE = [0.22, 1, 0.36, 1];
 const TINY = { sedan: 'Car', midsize: 'Midsize', large: 'Large' };
+const PHONE = '(max-width: 767px)';
+// phones: the 750px AVIF for screens up to 1.9x, the 1000px one beyond (as the homepage hero; scripts/work-avif.mjs makes xs/)
+const xs = (src) => `${src.replace('/sm/', '/xs/').replace(/\.jpg$/, '.avif')} 750w, ${avifSet(src)} 1000w`;
 
 // 120 → "2 hours", 150 → "2½ hours"
 const hours = (min = 0) => {
@@ -71,15 +75,19 @@ export default function PackagesClient({ catalog: S, hero, inside, close }) {
       {/* OPENING: the homepage hero's structure; the price bar is the focal point */}
       <section className="hero pk-hero" aria-labelledby="pk-title">
         <div className="hero-media">
-          <motion.div className="hero-frame" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.2, ease: EASE }}>
-            {/* React does not preload an <img> inside <picture>: one link per source, same media and srcset */}
-            <link rel="preload" as="image" fetchPriority="high" media="(max-width: 767px)" href={hero.img.src} />
-            <link rel="preload" as="image" fetchPriority="high" media="(min-width: 768px)" imageSrcSet={hero.img.srcSet} imageSizes="100vw" />
+          {/* the light-up is the CSS veil on .hero-media::before (globals.css), so the photo paints as soon as it arrives */}
+          <div className="hero-frame">
+            {/* React does not preload an <img> inside <picture>: one link per source, same media and srcset.
+                AVIF only: a browser that cannot decode it skips the preload and fetches the JPEG when the <img> is parsed */}
+            <link rel="preload" as="image" type="image/avif" fetchPriority="high" media={PHONE} imageSrcSet={xs(hero.img.src)} imageSizes="100vw" />
+            <link rel="preload" as="image" type="image/avif" fetchPriority="high" media="(min-width: 768px)" imageSrcSet={avifSet(hero.img.srcSet)} imageSizes="100vw" />
             <picture>
-              <source media="(max-width: 767px)" srcSet={hero.img.src} />
+              <source media={PHONE} type="image/avif" srcSet={xs(hero.img.src)} sizes="100vw" />
+              <source media={PHONE} srcSet={hero.img.src} />
+              <source type="image/avif" srcSet={avifSet(hero.img.srcSet)} sizes="100vw" />
               <img {...hero.img} sizes="100vw" className="hero-slide" style={{ objectPosition: '50% 62%' }} decoding="async" fetchPriority="high" />
             </picture>
-          </motion.div>
+          </div>
           <div className="container hero-cap" aria-hidden><span className="caps">{hero.car}</span></div>
         </div>
         <div className="container hero-body">
