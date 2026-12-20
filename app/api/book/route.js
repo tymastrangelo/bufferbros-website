@@ -1,4 +1,4 @@
-import { getCatalog } from '@/lib/catalog';
+import { getCatalogFresh } from '@/lib/catalog';
 import { OFFER, welcomeFor } from '@/lib/offer';
 import { quote, standaloneFor } from '@/lib/quote';
 import { ok, bad, isValidDate, fmtWhen, sbRpc, sbPatch, sendEmail, escapeHtml, cleanAttribution } from '@/lib/server/util';
@@ -82,7 +82,7 @@ export async function POST(request) {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return bad('Invalid email address');
 
   // --- price, add-ons and duration are ours, never the browser's (lib/quote.js, same math the page shows) ---
-  const S = await getCatalog();
+  const S = await getCatalogFresh();
   // A standalone service (S.standalone) is one price for any vehicle: no plan, no add-ons, and the
   // size is recorded when given but never required. The detail still needs its size.
   const solo = standaloneFor(S, packageId);
