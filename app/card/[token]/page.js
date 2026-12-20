@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { BB } from '@/lib/site';
 import { getCard } from '@/lib/loyalty';
+import { walletConfigured } from '@/lib/wallet';
 import Section from '@/components/ui/Section';
 import CardShare from '@/components/CardShare';
 
@@ -92,6 +93,13 @@ export default async function CardPage({ params }) {
             {ref.booked > 0 && <span className="mt-3 block">{plural(ref.booked, 'friend')} booked &middot; {money(ref.earned)} earned</span>}
           </Block>
         </div>
+
+        {/* Only once the Apple certificates are set (lib/wallet.js); until then nothing shows. */}
+        {walletConfigured() && (
+          <p className="mt-10">
+            <a href={`/api/wallet/pass/${token}`} className="btn btn-outline" rel="nofollow">Add to Apple Wallet</a>
+          </p>
+        )}
       </div>
     </Section>
   );

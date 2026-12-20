@@ -149,6 +149,33 @@ this section and `docs/design-system.md`.
   and sees no welcome popup (`welcomeFor()` in `lib/offer.js`; `/api/book` is the authority). The
   claim is tried for the booking email only.
 
+## Apple Wallet pass (built Dec 2026, dark until the Apple certificates exist)
+
+- **What:** "Add to Apple Wallet" on `/card/[token]` → `app/api/wallet/pass/[token]` hands out a signed
+  `.pkpass` (`lib/wallet.js`: `buildPass`, signed by the `passkit-generator` package). Apple's PassKit
+  web service lives under `app/api/wallet/v1/` and `app/api/wallet/notify` pushes updates
+  (`lib/wallet-push.js`); tables are admin migration 0058 (`wallet_passes`, `wallet_registrations`,
+  read and written through `lib/wallet-db.js`). Check: `node lib/wallet.check.mjs`.
+- **Gate:** `walletConfigured()` needs every `WALLET_*` var below except the passphrase. Until then the
+  button does not render and every wallet route answers 503. Push needs the `APNS_*` vars too.
+- **Env (Cloudflare secrets):** `WALLET_PASS_TYPE_ID`, `WALLET_TEAM_ID`, `WALLET_SIGNER_CERT_PEM`,
+  `WALLET_SIGNER_KEY_PEM`, `WALLET_SIGNER_KEY_PASSPHRASE` (only if the key is encrypted),
+  `WALLET_WWDR_PEM`, `WALLET_AUTH_SECRET` (long random string; never rotate it, it derives every pass
+  serial), `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_AUTH_KEY_PEM`. PEMs can be pasted with real newlines
+  or `\n`.
+- **Serial and token:** the serial and the web-service token are HMACs of the card token; the card
+  token appears only in the QR (the card URL) and is never logged or put in a REST URL.
+- **Closing the update loop:** a Supabase database webhook on `ledger_entries` (insert, update,
+  delete) → `POST https://bufferbros.org/api/wallet/notify` with header
+  `Authorization: Bearer <WALLET_AUTH_SECRET>`. The 0058 trigger already bumps the pass's
+  `updated_at`; the webhook makes APNs tell the phone to fetch it.
+- **Tyler must get before it works:** Apple Developer Program membership; the Team ID; a Pass Type ID
+  (`pass.org.bufferbros.card`) and its certificate exported as a PEM cert + PEM key; Apple's WWDR G4
+  intermediate as PEM (apple.com/certificateauthority/AppleWWDRCAG4.cer); an APNs auth key (.p8) and
+  its key id. Then migration 0058, the env vars above, a deploy, and the webhook.
+- **Not yet proven on a real iPhone:** Apple's docs describe pass pushes with the Pass Type ID
+  certificate, not a .p8 token; if token pushes don't land, push needs certificate auth instead.
+
 ## Copy and facts
 
 - No em dashes in user-facing text (periods, commas, or `·` in short labels). Plain, human
