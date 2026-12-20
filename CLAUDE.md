@@ -203,9 +203,9 @@ this section and `docs/design-system.md`.
   prepends a line to the booking notes that reach the appointment and owner email). The old
   "no water" checkbox is gone: water is required.
 - **Service area (Tyler, 2026-12-20):** Marco Island, Isles of Capri, Goodland, and the south end of
-  Naples: Fiddler's Creek, Lely and south East Naples (ZIPs 34145, 34140, 34114, 34113). Nothing farther
-  north. Naming Lely and East Naples is fine; the stop line reads "We stop around Fiddler's Creek and
-  Lely. We don't cover north Naples." Site-wide short form: "Marco Island and south Naples" (`BB.area`).
+  Naples only as far north as Fiddler's Creek (ZIPs 34145, 34140, 34114). Lely and East Naples are
+  north of that: never name them as covered. The stop line reads "We stop at Fiddler's Creek. We don't
+  cover Lely, East Naples or north Naples." Site-wide short form: "Marco Island and south Naples" (`BB.area`).
   The area pages `/marco-island` and `/naples` (`components/AreaPage.jsx`, in the sitemap, linked from
   the footer) carry this copy; the neighborhood chips on the homepage are unconfirmed with Tyler.
 - **Terms:** booking is the agreement ("By booking you agree to our terms." under Confirm, no checkbox);

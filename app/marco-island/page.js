@@ -1,7 +1,7 @@
 import AreaPage from '@/components/AreaPage';
 import { OG } from '@/lib/meta';
 
-/* Service-area page: Marco Island, Isles of Capri and Goodland (ZIP 34145, 34113, 34140). Copy approved
+/* Service-area page: Marco Island, Isles of Capri and Goodland (ZIP 34145, 34140). Copy approved
    by Tyler on 2026-12-20 (marketing/area-pages-copy-for-approval.md). Photos are client jobs from
    public/work; captions name the car and the work, never a place (the photos carry no location). */
 export const metadata = {
@@ -20,7 +20,7 @@ const PHOTOS = [
 const FAQ = [
   ['Do you come to Isles of Capri and Goodland?', 'Yes, both. If you are not sure we cover your street, text us.'],
   ['Can you detail my boat at my dock?', 'Yes. We detail boats at the dock, on the lift or on the trailer. Every boat is quoted by hull size and condition, so send the length and a few photos through the boat quote form.'],
-  ['Do you come to Naples?', 'Yes, the south end: Fiddler’s Creek, Lely and south East Naples. We stop around Fiddler’s Creek and Lely. We don’t cover north Naples.'],
+  ['Do you come to Naples?', 'Yes, the south end: Fiddler’s Creek and south Naples. We stop at Fiddler’s Creek. We don’t cover Lely, East Naples or north Naples.'],
   ['When do I pay?', 'After the detail, once you have looked the car over. Card, Zelle, Venmo or cash. Nothing is charged when you book.'],
 ];
 
