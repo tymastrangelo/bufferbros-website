@@ -52,7 +52,6 @@ const MSG = {
   size: 'Choose your vehicle size.',
   time: 'Pick a day and an open time.',
   details: 'Add your name, mobile number, email and address.',
-  terms: 'Agree to the terms to book.',
   taken: 'That time was just taken. Pick another.',
   failed: `The booking didn’t go through. Call or text ${BB.phone}.`,
   offline: `The booking didn’t go through. Try again, or text ${BB.phone}.`, // no answer, or not JSON
@@ -63,10 +62,9 @@ const SERVER = {
   'Missing package or vehicle size': ['size', MSG.size],
   'Invalid date': ['time', MSG.time],
   'Invalid time': ['time', MSG.time],
-  'You must agree to the terms and conditions': ['terms', MSG.terms],
   'Invalid email address': ['email', 'Check your email address. It should look like name@example.com.'],
 };
-const STEP_OF = { size: 'step-car', time: 'step-time', details: 'step-you', terms: 'step-you', email: 'step-you' };
+const STEP_OF = { size: 'step-car', time: 'step-time', details: 'step-you', email: 'step-you' };
 
 // Desktop browsers open the calendar only from their own small icon; open it from anywhere on the
 // control. Phones keep their native picker (a tap on the field opens it).
@@ -139,7 +137,6 @@ export default function BookingClient({ catalog: S, photo, review }) {
   const [away, setAway] = useState(false); // not home: access and payment get planned ahead
   const [heard, setHeard] = useState(null);
   const [friend, setFriend] = useState(''); // who sent them, so the referral reaches the dashboard
-  const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState(null); // { kind, msg, date, startMin, email }
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState(null);
@@ -213,12 +210,11 @@ export default function BookingClient({ catalog: S, photo, review }) {
       const fixed = er.kind === 'size' ? ready
         : er.kind === 'time' ? !!date && startMin != null
         : er.kind === 'details' ? detailsFilled
-        : er.kind === 'terms' ? agreed
         : er.kind === 'email' ? contact.email.trim() !== er.email
         : date !== er.date || startMin !== er.startMin;
       return fixed ? null : er;
     });
-  }, [ready, date, startMin, detailsFilled, agreed, contact.email]);
+  }, [ready, date, startMin, detailsFilled, contact.email]);
 
   function fail(kind, msg, at, start = startMin) {
     setError({ kind, msg, at, date, startMin: start, email: contact.email.trim() });
@@ -234,7 +230,6 @@ export default function BookingClient({ catalog: S, photo, review }) {
     if (!ready) return fail('size', MSG.size, 'step-car');
     if (!date || startMin == null) return fail('time', MSG.time, 'step-time');
     if (!detailsFilled) return fail('details', MSG.details, 'step-you');
-    if (!agreed) return fail('terms', MSG.terms, 'step-you');
 
     const packageName = solo ? sentence(solo.name) : S.detail.name + (isPlan ? ` (${planName} plan)` : '');
     const payload = {
@@ -256,7 +251,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
       startMin,
       durationMin: totals.minutes,
       price: totals.price || 0,
-      agreedTerms: true,
+      agreedTerms: true, // booking is the agreement (the line under Confirm); /api/book still requires it
       attribution: { ...(getAttribution() || {}), heard: heard === FRIEND && friend.trim() ? `${heard}: ${friend.trim().slice(0, 80)}` : heard },
       offerCode: offer && totals.discount > 0 ? offer.code : null, // the server claims it for the booking email only
       bb_hp: trap,
@@ -336,7 +331,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
             <>
               <h1 className="display">Book a detail</h1>
               <span className="rule" aria-hidden />
-              <p className="lede">Mobile detailing in Marco Island and East Naples, seven days a week. Pay after the detail.</p>
+              <p className="lede">Mobile detailing in Marco Island and south Naples, seven days a week. Pay after the detail.</p>
             </>
           ) : <BookingHead />}
           <p className="flex flex-wrap items-center gap-x-5 mt-3 text-[0.9375rem] leading-snug text-fg">
@@ -499,7 +494,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
               </Step>
 
               {/* 3 · YOU */}
-              <Step n="3" id="step-you" title="Your details" error={error?.at === 'step-you' ? error.msg : null} done={detailsFilled && agreed} active={ready && startMin != null && !(detailsFilled && agreed)}>
+              <Step n="3" id="step-you" title="Your details" error={error?.at === 'step-you' ? error.msg : null} done={detailsFilled} active={ready && startMin != null && !detailsFilled}>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-5">
                   <div>
                     <label className="label" htmlFor="f-name">Name</label>
@@ -549,12 +544,6 @@ export default function BookingClient({ catalog: S, photo, review }) {
                     </div>
                   )}
                 </div>
-
-                <div className="bk-group bk-list">
-                  <Check id="f-terms" checked={agreed} onChange={(e) => setAgreed(e.target.checked)}
-                         name={<>I agree to the <Link href="/terms" target="_blank" className="link">terms</Link></>}
-                         note="We inspect the car before and after. We aren’t liable for damage that was already there, and the price can change if the car needs more than the detail covers." />
-                </div>
               </Step>
             </div>
 
@@ -586,6 +575,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
               <button type="submit" disabled={submitting} className="btn btn-primary btn-block bk-confirm">
                 {confirmLabel}
               </button>
+              <p className="bk-pay">By booking you agree to our <Link href="/terms" target="_blank" className="link">terms</Link>.</p>
               {review && (
                 <figure className="m-0 mt-6 pt-5 border-t border-line">
                   <span className="stars" aria-hidden>{[0, 1, 2, 3, 4].map((n) => <IconStar key={n} size={13} weight="fill" />)}</span>
@@ -602,7 +592,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
       <div className="lg:hidden action-bar bk-bar">
         {/* the three steps as thirds of the bar's top edge: blue once done */}
         <div className="absolute inset-x-0 -top-px flex gap-0.5" aria-hidden>
-          {[ready, startMin != null, detailsFilled && agreed].map((d, i) => (
+          {[ready, startMin != null, detailsFilled].map((d, i) => (
             <span key={i} className={`h-0.5 flex-1 transition-colors duration-300 ${d ? 'bg-accent' : 'bg-line-strong'}`} />
           ))}
         </div>
