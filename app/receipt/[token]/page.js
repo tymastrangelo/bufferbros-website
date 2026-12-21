@@ -15,7 +15,7 @@ import { IconCheckCircle } from '@/components/Icons';
               steps (the plan offer after a first Standard Detail, their referral link, the Wallet card).
      summary  plan clients: one a month instead of a receipt per visit.
      prepay   a prepaid plan: what the payment covers and the plan's cancellation terms.
-   Reads receipt_view (admin migration 0069); a job flips to Paid on its own when the payment is
+   Reads receipt_view (admin migration 0071); a job flips to Paid on its own when the payment is
    recorded or Stripe confirms. /receipt/sample-1 … sample-5 show made-up receipts (lib/receipt.js). */
 
 export const metadata = { title: 'Your receipt', robots: { index: false, follow: false }, referrer: 'no-referrer' };
@@ -115,11 +115,12 @@ function JobReceipt({ r, token }) {
       Start a weekly, every-other-week or monthly plan now and today&rsquo;s detail counts as your first one, so {pct}% comes off it
       ({money(Math.round(r.price * pct) / 100)}){paid ? ' as credit toward your plan' : ' before you pay'}. No new full detail needed.
     </Step>);
-  if (ref?.code) steps.push(
+  // Referral and Wallet once they're paid: while something is due, the page is about paying.
+  if (paid && ref?.code) steps.push(
     <Step key="ref" title={`Give ${money(ref.credit)}, get ${money(ref.credit)}`} action={<CardShare url={`https://bufferbros.org/r/${ref.code}`} />}>
       Friends who book with your link get {money(ref.credit)} off their first detail. You get {money(ref.credit)} off your next one once theirs is done.
     </Step>);
-  if (r.card_token && walletConfigured()) steps.push(
+  if (paid && r.card_token && walletConfigured()) steps.push(
     <Step key="wallet" title="Your Buffer Bros card" action={<>
       <a href={`/api/wallet/pass/${r.card_token}`} className="btn btn-outline" rel="nofollow">Add to Apple Wallet</a>
       <a href={`/card/${r.card_token}`} className="btn btn-outline">Open your card</a>
