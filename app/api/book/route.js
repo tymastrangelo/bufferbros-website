@@ -1,6 +1,7 @@
 import { getCatalogFresh } from '@/lib/catalog';
 import { OFFER, welcomeFor } from '@/lib/offer';
 import { quote, standaloneFor } from '@/lib/quote';
+import { POLICY, freeUntil } from '@/lib/policy';
 import { ok, bad, isValidDate, fmtWhen, sbRpc, sbPatch, sendEmail, escapeHtml, cleanAttribution } from '@/lib/server/util';
 
 export const dynamic = 'force-dynamic';
@@ -59,7 +60,7 @@ export async function POST(request) {
   const {
     name, email, phone, address,
     packageId, sizeId, freq,
-    addons = [], date, startMin, durationMin, notes = '', agreedTerms, attribution, offerCode,
+    addons = [], date, startMin, durationMin, notes = '', agreedTerms, agreedPolicy, attribution, offerCode,
     bb_hp,
   } = body || {};
 
@@ -79,6 +80,8 @@ export async function POST(request) {
   if (!isValidDate(date)) return bad('Invalid date');
   if (!Number.isInteger(startMin) || !Number.isInteger(durationMin) || durationMin <= 0) return bad('Invalid time');
   if (!agreedTerms) return bad('You must agree to the terms and conditions');
+  // The cancellation policy box (lib/policy.js). An older open tab sends no version: it never showed the box.
+  if (agreedPolicy !== POLICY.version) return bad('You must agree to the cancellation policy');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return bad('Invalid email address');
 
   // --- price, add-ons and duration are ours, never the browser's (lib/quote.js, same math the page shows) ---
@@ -161,10 +164,15 @@ export async function POST(request) {
     return bad('We could not complete the booking. Please call (239) 293-8511.', 500);
   }
 
-  // --- where they came from (best effort; never blocks the booking) ---
+  // --- where they came from, and the policy they agreed to (best effort; never blocks the booking) ---
+  // Two separate writes, so a missing policy column (admin migration 0066 not yet applied) never costs the attribution.
   if (attr && row?.id) {
     const res = await sbPatch(`appointments?id=eq.${row.id}`, { attribution: attr });
     if (!res.ok) console.error('book: attribution', res.status);
+  }
+  if (row?.id) {
+    const res = await sbPatch(`appointments?id=eq.${row.id}`, { policy_version: POLICY.version, policy_agreed_at: new Date().toISOString() });
+    if (!res.ok) console.error('book: policy', res.status);
   }
   const source = describeSource(attr);
   // welcome offer: tie the claimed signup to this booking
@@ -200,6 +208,7 @@ export async function POST(request) {
        <strong>Where:</strong> ${escapeHtml(address)}</p>
     <p>${solo ? '' : `Add-ons: ${escapeHtml(addonList)}<br>`}Estimated total: $${price}</p>
     <p>The time given may be an arrival window. Final pricing is confirmed on site and may change if the vehicle needs more work than its package covers. Need to change anything? Call or text us at (239) 293-8511.</p>
+    <p>You can move or cancel for free until ${escapeHtml(freeUntil(date, startMin) || `${POLICY.hours} hours before`)}. After that we'll move you to another day once at no charge, and a cancel or no-show costs ${POLICY.feePct}% of the job. Bad weather or a problem on our end never costs you anything.</p>
     <p>See you soon,<br>Buffer Bros</p>`;
 
   const emailResults = {};

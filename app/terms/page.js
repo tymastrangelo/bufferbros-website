@@ -16,7 +16,7 @@ export default function TermsPage() {
         <div className="sticky">
           <h1 className="h2">Terms &amp; Conditions</h1>
           <span className="rule" aria-hidden />
-          <p className="small mt-4 text-fg-2">Last updated: December 2, 2026</p>
+          <p className="small mt-4 text-fg-2">Last updated: December 21, 2026</p>
         </div>
 
         <div className="prose-legal max-w-prose">
@@ -75,7 +75,11 @@ export default function TermsPage() {
           <ul>
             <li>Appointment times may be given as a window. Weather, traffic, and the condition of vehicles earlier in the day can affect timing, and we appreciate your flexibility.</li>
             <li>We reserve the right to reschedule due to severe weather or conditions that make safe, quality work impossible.</li>
-            <li>Please give us as much notice as possible if you need to cancel or reschedule so we can offer the slot to someone else.</li>
+            <li>You can move or cancel an appointment for free up to 48 hours before its start time. Text or call (239) 293-8511.</li>
+            <li>Inside 48 hours, we will move your appointment to another day once at no charge.</li>
+            <li>If you cancel inside 48 hours, or we arrive and the vehicle is not there or we cannot get to it, a fee of 50% of the job's price applies. You agree to this policy when you book.</li>
+            <li>We will text you the fee to pay by card, Zelle, Venmo or cash. Any fee left unpaid is added to your next appointment. After two late cancellations, we may ask you to pay in full before we book you again.</li>
+            <li>There is no fee when we reschedule because of weather or a problem on our end.</li>
           </ul>
 
           <h2>8. Results and satisfaction</h2>

@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { BB } from '@/lib/site';
+import { POLICY, POLICY_LINES, freeUntil, moveTextHref } from '@/lib/policy';
 import { addonName, addonNote, sentence, sizeName } from '@/lib/format';
 import { getAttribution, trackBooking } from '@/lib/track';
 import { clearClaim, getClaim, welcomeFor } from '@/lib/offer';
@@ -55,6 +56,7 @@ const MSG = {
   taken: 'That time was just taken. Pick another.',
   failed: `The booking didn’t go through. Call or text ${BB.phone}.`,
   offline: `The booking didn’t go through. Try again, or text ${BB.phone}.`, // no answer, or not JSON
+  policy: 'Tick the box to agree to the cancellation policy.',
 };
 // The API's own validation errors (the page checks the same things first, so these are rare), in the page's words.
 const SERVER = {
@@ -63,8 +65,9 @@ const SERVER = {
   'Invalid date': ['time', MSG.time],
   'Invalid time': ['time', MSG.time],
   'Invalid email address': ['email', 'Check your email address. It should look like name@example.com.'],
+  'You must agree to the cancellation policy': ['policy', MSG.policy],
 };
-const STEP_OF = { size: 'step-car', time: 'step-time', details: 'step-you', email: 'step-you' };
+const STEP_OF = { size: 'step-car', time: 'step-time', details: 'step-you', email: 'step-you', policy: 'bk-policy' };
 
 // Desktop browsers open the calendar only from their own small icon; open it from anywhere on the
 // control. Phones keep their native picker (a tap on the field opens it).
@@ -135,6 +138,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
   const [slotsReload, setSlotsReload] = useState(0); // bumped to reload the same day (a time was just taken)
   const [contact, setContact] = useState({ name: '', phone: '', email: '', address: '', notes: '' });
   const [away, setAway] = useState(false); // not home: access and payment get planned ahead
+  const [agreedPolicy, setAgreedPolicy] = useState(false); // the cancellation policy box, required to book
   const [heard, setHeard] = useState(null);
   const [friend, setFriend] = useState(''); // who sent them, so the referral reaches the dashboard
   const [error, setError] = useState(null); // { kind, msg, date, startMin, email }
@@ -230,6 +234,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
     if (!ready) return fail('size', MSG.size, 'step-car');
     if (!date || startMin == null) return fail('time', MSG.time, 'step-time');
     if (!detailsFilled) return fail('details', MSG.details, 'step-you');
+    if (!agreedPolicy) return fail('policy', MSG.policy, 'bk-policy');
 
     const packageName = solo ? sentence(solo.name) : S.detail.name + (isPlan ? ` (${planName} plan)` : '');
     const payload = {
@@ -252,6 +257,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
       durationMin: totals.minutes,
       price: totals.price || 0,
       agreedTerms: true, // booking is the agreement (the line under Confirm); /api/book still requires it
+      agreedPolicy: POLICY.version, // the ticked cancellation policy box; /api/book records it on the appointment
       attribution: { ...(getAttribution() || {}), heard: heard === FRIEND && friend.trim() ? `${heard}: ${friend.trim().slice(0, 80)}` : heard },
       offerCode: offer && totals.discount > 0 ? offer.code : null, // the server claims it for the booking email only
       bb_hp: trap,
@@ -269,7 +275,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
         if (data.id) trackBooking({ value: paid, id: data.id }); // no id = the honeypot's pretend success
         if (data.welcomeApplied || data.offerInvalid) clearClaim(); // used up or gone: stop showing it
         // the page showed a welcome discount the server did not give: show the real total on the confirmation
-        setConfirmed({ when: data.when, packageName, ...(totals.discount > 0 && !data.welcomeApplied && Number.isFinite(data.price) ? { total: data.price } : {}) });
+        setConfirmed({ when: data.when, packageName, freeUntil: freeUntil(date, startMin), ...(totals.discount > 0 && !data.welcomeApplied && Number.isFinite(data.price) ? { total: data.price } : {}) });
         window.scrollTo({ top: 0 });
       } else if (res && res.status === 409) {
         setSlotsReload((n) => n + 1); // the slot effect clears the taken time and reloads the day
@@ -305,9 +311,12 @@ export default function BookingClient({ catalog: S, photo, review }) {
               ))}
             </dl>
             <p className="mt-6 measure">The time is an arrival window. You pay after the detail: card, Zelle, Venmo or cash.</p>
+            {confirmed.freeUntil && (
+              <p className="mt-2 measure num">Free to move or cancel until {confirmed.freeUntil}. After that, a cancel costs {POLICY.feePct}% of the job.</p>
+            )}
             <p className="mt-2 measure num">To change anything, text {BB.phone}.</p>
             <div className="bk-done-actions">
-              <a href={BB.smsHref} className="btn btn-outline">Text us</a>
+              <a href={moveTextHref(BB.smsHref, confirmed.when)} className="btn btn-outline">Text us to move it</a>
               <Link href="/" className="link">Back to home</Link>
             </div>
           </div>
@@ -571,6 +580,16 @@ export default function BookingClient({ catalog: S, photo, review }) {
                 <span className="bk-total">{priceText}</span>
               </div>
               <p className="bk-pay">Nothing is charged now. Pay after the detail by card, Zelle, Venmo or cash.</p>
+              <div id="bk-policy" className="bk-policy" tabIndex={-1} aria-labelledby="bk-policy-title">
+                <p id="bk-policy-title" className="bk-policy-title">Cancellation policy</p>
+                <ul className="bk-policy-list">
+                  {POLICY_LINES.map((l) => <li key={l}>{l}</li>)}
+                </ul>
+                <div className="bk-list mt-3">
+                  <Check id="f-policy" checked={agreedPolicy} onChange={(e) => { setAgreedPolicy(e.target.checked); if (e.target.checked && error?.kind === 'policy') setError(null); }}
+                         name="I agree to the cancellation policy" />
+                </div>
+              </div>
               <ErrorLine error={error?.msg} />
               <button type="submit" disabled={submitting} className="btn btn-primary btn-block bk-confirm">
                 {confirmLabel}
