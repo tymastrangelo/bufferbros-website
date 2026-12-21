@@ -201,6 +201,7 @@
   .bk-dl dt { color: var(--fg-2); white-space: nowrap; }
   .bk-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; text-align: right; color: var(--fg); font-weight: 600; } /* a long email wraps inside the card */
   .bk-dl dd[data-empty="true"] { color: var(--fg-2); font-weight: 400; }
+  .bk-ref { margin: 0 0 1.25rem; }
   .bk-total-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--fg); font-weight: 600; }
   .bk-total { font: 500 2.25rem/1 var(--serif); color: var(--fg); font-variant-numeric: lining-nums; }
   .bk-pay { margin-top: 0.625rem; font-size: 0.875rem; line-height: 1.45; color: var(--fg-2); }

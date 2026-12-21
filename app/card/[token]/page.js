@@ -42,6 +42,29 @@ export default async function CardPage({ params }) {
     : `${plural(s.details.count, 'full detail')} with us.${s.details.last_on ? ` The last one was ${md(s.details.last_on)}.` : ''}`;
   const perk = mem?.perk;
 
+  // The owner's own card: the gift he hands out, nothing about his own details.
+  if (s.owner) return (
+    <Section labelledby="card-title">
+      <div className="max-w-xl">
+        <h1 id="card-title" className="display pb-3">A gift from {first}</h1>
+        <span className="rule" aria-hidden />
+        <p className="lede mt-6">{money(ref.credit)} off a first detail, from the owner of Buffer Bros.</p>
+        <div className="mt-10 grid gap-4">
+          <Block title="Give it to someone" action={<CardShare url={`https://bufferbros.org/r/${ref.code}`} />}>
+            They scan the code on your Wallet card or open this link, and {money(ref.credit)} comes off when they book.
+            <span className="mt-3 block text-fg num">bufferbros.org/r/{ref.code}</span>
+            {ref.booked > 0 && <span className="mt-3 block">{ref.booked} {ref.booked === 1 ? 'person has' : 'people have'} booked with it</span>}
+          </Block>
+        </div>
+        {walletConfigured() && (
+          <p className="mt-10">
+            <a href={`/api/wallet/pass/${token}`} className="btn btn-outline" rel="nofollow">Add to Apple Wallet</a>
+          </p>
+        )}
+      </div>
+    </Section>
+  );
+
   return (
     <Section labelledby="card-title">
       <div className="max-w-xl">

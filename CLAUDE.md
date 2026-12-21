@@ -151,6 +151,13 @@ this section and `docs/design-system.md`.
   and sees no welcome popup (`welcomeFor()` in `lib/offer.js`; `/api/book` is the authority). The
   claim is tried for the booking email only.
 
+- **Referral on the booking page (2026-12-21):** the page asks `/api/referral?code=` (RPC `referral_check`, admin
+  migration 0072) and shows the $20 as its own line and in the total; `/api/book` asks again with the contact
+  (own code, existing client or second try = no credit), quotes it in the emails and the staff note. The saved
+  `price` stays the full one: the database takes the credit off at completion. `referralOff()` in `lib/offer.js`
+  is the one rule for both. `settings.referral_owner_id` marks Tyler's own card: a gift from the owner (same credit for
+  the friend, none for him) on the pass, `/card`, `/r` and the booking page.
+
 ## Apple Wallet pass (live since 2026-12-20)
 
 - **What:** "Add to Apple Wallet" on `/card/[token]` → `app/api/wallet/pass/[token]` hands out a signed
@@ -160,7 +167,7 @@ this section and `docs/design-system.md`.
   read and written through `lib/wallet-db.js`). Check: `node lib/wallet.check.mjs`.
 - **Design:** photo strip from the Aston hero (`public/work/aston-exterior-02-hero.jpg`), graded and faded
   by `scripts/wallet-images.mjs`; credit is the primary field, the offer (next or first detail) is the
-  header, the name is on the back, background `rgb(11, 11, 11)`. To change the design, edit
+  header, the name is on the back, the QR is the referral link `/r/CODE` for a friend to scan (the card link is on the back), background `rgb(11, 11, 11)`. To change the design, edit
   `buildPass` or rerun `node scripts/wallet-images.mjs`, then deploy (the deploy pushes every pass).
 - **Gate:** `walletConfigured()` needs every `WALLET_*` var below except the passphrase; otherwise the
   button does not render and every wallet route answers 503. Push needs the `APNS_*` vars too.
@@ -171,7 +178,7 @@ this section and `docs/design-system.md`.
   `APNS_TEAM_ID`, `APNS_AUTH_KEY_PEM` (the .p8 key, its key id and the team id). PEMs can be pasted
   with real newlines or `\n`. Key material lives in `~/.bufferbros-wallet/` on Tyler's Mac, outside git.
 - **Serial and token:** the serial and the web-service token are HMACs of the card token; the card
-  token appears only in the QR (the card URL) and is never logged or put in a REST URL.
+  token appears only in the "Your card" link on the back and is never logged or put in a REST URL.
 - **Update loop (DB-driven):** admin migration 0059 `wallet_sync()` keeps a snapshot hash per pass;
   triggers on `ledger_entries`, `appointments`, `plans`, `customers` and `settings`, plus a daily
   pg_cron sweep at 09:10 UTC for date-driven changes, bump `wallet_passes.updated_at` when the card

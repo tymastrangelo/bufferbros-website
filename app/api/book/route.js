@@ -1,5 +1,6 @@
 import { getCatalogFresh } from '@/lib/catalog';
-import { OFFER, welcomeFor } from '@/lib/offer';
+import { OFFER, referralCode, referralOff, welcomeFor } from '@/lib/offer';
+import { checkReferral } from '@/lib/loyalty';
 import { quote, standaloneFor } from '@/lib/quote';
 import { POLICY, freeUntil, policyHours } from '@/lib/policy';
 import { ok, bad, isValidDate, fmtWhen, sbRpc, sbPatch, sendEmail, escapeHtml, cleanAttribution } from '@/lib/server/util';
@@ -49,6 +50,13 @@ async function releaseClaim(claimed) {
     console.error('book: offer release', 'network');
   }
 }
+
+// Why a referral code gives nothing (referral_check reasons), for the staff note.
+const REF_NO = {
+  own: 'same phone, email or address as whoever sent them',
+  existing: 'already a customer',
+  used: 'they already have a booking with a referral on it',
+};
 
 // POST /api/book — create a booking. Supabase (rpc/book_appointment) re-validates the
 // slot under an advisory lock, so double-booking is impossible even if the admin
@@ -118,6 +126,12 @@ export async function POST(request) {
   const q = quote(S, { packageId, sizeId, addonIds, isPlan: !!plan, welcomePct: welcome ? OFFER.pct : 0 });
   if (q.unknown.length) { await releaseClaim(claimed); return bad('Unknown add-on'); }
   const price = q.price;
+  // A friend's referral link: shown and quoted here, taken off by the database when the job is completed
+  // (loyalty_job_offer), so the saved price stays the full one and the crew's pay stays whole.
+  const code = S.loyaltyOn ? referralCode(attr) : null;
+  const ref = code ? await checkReferral(code, { email, phone, address }) : null;
+  const refOff = referralOff(ref, { price, isPlan: !!plan, solo: !!solo });
+  const refFrom = ref?.first_name || 'a friend';
   // the server's own minutes; the browser's only if the server has none, capped at 12 hours
   const duration = q.minutes > 0 ? q.minutes : Math.min(durationMin, MAX_MIN);
   const packageName = solo ? solo.name : S.detail.name + (plan ? ` (${plan.name} plan)` : '');
@@ -125,6 +139,8 @@ export async function POST(request) {
   const staffNotes = [
     notes,
     welcome && 'Welcome offer WELCOME5 (5% off, price already reduced)',
+    refOff > 0 && `Referred by ${refFrom} (code ${code}): $${refOff} off, so they pay $${price - refOff}. It comes off when the job is completed, once it is linked to a customer.`,
+    ref && ref.ok === false && `Used ${refFrom}'s referral link (code ${code}), no credit: ${REF_NO[ref.reason] || 'not a new customer'}.`,
     S.fallback && 'Priced from the backup price list. Check the price.',
   ].filter(Boolean).join('\n');
 
@@ -196,6 +212,7 @@ export async function POST(request) {
        <strong>Address:</strong> ${escapeHtml(address)}</p>
     ${solo ? '' : `<p><strong>Add-ons:</strong> ${escapeHtml(addonList)}</p>`}
     <p><strong>Est. price:</strong> $${price}</p>
+    ${refOff > 0 ? `<p><strong>Referral:</strong> $${refOff} off from ${escapeHtml(refFrom)} (code ${escapeHtml(code)}). They pay $${price - refOff}. Comes off at completion once the booking is linked to a customer.</p>` : ''}
     <p><strong>Notes:</strong> ${escapeHtml(notes) || '-'}</p>
     <p><strong>Found us:</strong> ${escapeHtml(source)}</p>
     ${welcome ? '<p><strong>Welcome offer:</strong> WELCOME5, 5% off (already in the price)</p>' : ''}`;
@@ -206,7 +223,7 @@ export async function POST(request) {
     <p><strong>${escapeHtml(packageName)}</strong>${sizeText}<br>
        <strong>When:</strong> ${escapeHtml(when)}<br>
        <strong>Where:</strong> ${escapeHtml(address)}</p>
-    <p>${solo ? '' : `Add-ons: ${escapeHtml(addonList)}<br>`}Estimated total: $${price}</p>
+    <p>${solo ? '' : `Add-ons: ${escapeHtml(addonList)}<br>`}Estimated total: $${price - refOff}${refOff > 0 ? ` ($${price} minus the $${refOff} referral credit from ${escapeHtml(refFrom)})` : ''}</p>
     <p>The time given may be an arrival window. Final pricing is confirmed on site and may change if the vehicle needs more work than its package covers. Need to change anything? Call or text us at (239) 293-8511.</p>
     <p>You can move or cancel for free until ${escapeHtml(freeUntil(date, startMin, policyHours(!!plan)) || `${policyHours(!!plan)} hours before`)}. ${plan
       ? `After that, your first late cancel or no-show in any 3 months is free, and the next ones cost ${POLICY.feePct}% of the visit.`
@@ -217,7 +234,7 @@ export async function POST(request) {
   if (ownerEmail) emailResults.owner = await sendEmail({ to: ownerEmail, subject: `New booking: ${name} on ${when}`, html: ownerHtml, replyTo: email });
   emailResults.customer = await sendEmail({ to: email, subject: 'Your Buffer Bros appointment is confirmed', html: customerHtml });
 
-  return ok({ id: row.id, when, emailResults, price, welcomeApplied: welcome, offerInvalid });
+  return ok({ id: row.id, when, emailResults, price, welcomeApplied: welcome, offerInvalid, referralOff: refOff, referralRefused: ref?.ok === false });
 }
 
 /* "Google Ads (summer-promo)", "Instagram", "Referral code JANET", "They said: A friend". */

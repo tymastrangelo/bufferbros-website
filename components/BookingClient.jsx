@@ -14,7 +14,7 @@ import { BB } from '@/lib/site';
 import { POLICY, POLICY_LINES, PLAN_POLICY_LINES, freeUntil, moveTextHref, policyHours } from '@/lib/policy';
 import { addonName, addonNote, sentence, sizeName } from '@/lib/format';
 import { getAttribution, trackBooking } from '@/lib/track';
-import { clearClaim, getClaim, welcomeFor } from '@/lib/offer';
+import { clearClaim, getClaim, referralCode, referralOff, welcomeFor } from '@/lib/offer';
 import { quote, toggleAddon, oneOfGroup, addonFor, planPct, standaloneFor, firstVisitPrice as firstVisit } from '@/lib/quote';
 import Wheel from '@/components/Wheel';
 import BookingHead from '@/components/booking/Head';
@@ -155,6 +155,18 @@ export default function BookingClient({ catalog: S, photo, review }) {
     window.addEventListener('bb:offer-claimed', sync);
     return () => window.removeEventListener('bb:offer-claimed', sync);
   }, [S]);
+  // a friend's referral link (/r/CODE, or ?ref= when the browser keeps no storage): the credit shows in the total
+  const [referral, setReferral] = useState(null); // { code, first_name, credit, min_price }
+  useEffect(() => {
+    const code = S.loyaltyOn ? referralCode(getAttribution()) || referralCode({ last: { ref: params.get('ref') } }) : null;
+    if (!code) return setReferral(null);
+    let stale = false;
+    fetch(`/api/referral?code=${encodeURIComponent(code)}`)
+      .then((r) => r.json())
+      .then((d) => { if (!stale) setReferral(d.ok ? { code, ...d.referral } : null); })
+      .catch(() => {}); // no answer: the page shows full prices, /api/book still checks the code
+    return () => { stale = true; };
+  }, [S, params]);
   const slotLoad = useRef(0);
 
   const addonQuote = useCallback((a) => addonFor(a, sizeId), [sizeId]);
@@ -169,6 +181,9 @@ export default function BookingClient({ catalog: S, photo, review }) {
     () => quote(S, { packageId: service, sizeId, addonIds: addons, isPlan, welcomePct: offer ? offer.pct : 0 }),
     [S, service, sizeId, isPlan, addons, offer],
   );
+
+  const refOff = referralOff(referral, { price: totals.price, isPlan, solo: !!solo });
+  const refFrom = referral?.first_name || 'your friend';
 
   /* open times for the chosen day. Times loaded for another day or duration never show: until the
      new ones arrive the list reads as loading (no one-frame flash of the old day). */
@@ -205,7 +220,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
   const scrollTo = (id) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
   const detailsFilled = ['name', 'phone', 'email', 'address'].every((k) => contact[k].trim());
   const fromPrice = Math.min(...S.sizes.map((s) => (S.detail.pricing[s.id] || {}).price || 0)); // display only, before a size is picked
-  const priceText = ready ? (totals.price > 0 ? `${cur}${totals.price}` : 'Quoted on site') : `From ${cur}${isPlan ? firstVisitPrice(fromPrice) : fromPrice}`;
+  const priceText = ready ? (totals.price > 0 ? `${cur}${totals.price - refOff}` : 'Quoted on site') : `From ${cur}${isPlan ? firstVisitPrice(fromPrice) : fromPrice}`;
 
   // An error clears as soon as what it is about is fixed; a server error once the day or time changes.
   useEffect(() => {
@@ -237,6 +252,8 @@ export default function BookingClient({ catalog: S, photo, review }) {
     if (!agreedPolicy) return fail('policy', MSG.policy, 'bk-policy');
 
     const packageName = solo ? sentence(solo.name) : S.detail.name + (isPlan ? ` (${planName} plan)` : '');
+    const attr = getAttribution() || {};
+    if (referral && !referralCode(attr)) attr.last = { ...attr.last, ref: referral.code };
     const payload = {
       name: contact.name.trim(),
       email: contact.email.trim(),
@@ -258,7 +275,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
       price: totals.price || 0,
       agreedTerms: true, // booking is the agreement (the line under Confirm); /api/book still requires it
       agreedPolicy: POLICY.version, // the ticked cancellation policy box; /api/book records it on the appointment
-      attribution: { ...(getAttribution() || {}), heard: heard === FRIEND && friend.trim() ? `${heard}: ${friend.trim().slice(0, 80)}` : heard },
+      attribution: { ...attr, heard: heard === FRIEND && friend.trim() ? `${heard}: ${friend.trim().slice(0, 80)}` : heard },
       offerCode: offer && totals.discount > 0 ? offer.code : null, // the server claims it for the booking email only
       bb_hp: trap,
     };
@@ -271,11 +288,12 @@ export default function BookingClient({ catalog: S, photo, review }) {
       const res = await fetch('/api/book', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }).catch(() => null);
       const data = res && (await res.json().catch(() => null));
       if (data && data.ok) {
-        const paid = Number.isFinite(data.price) ? data.price : totals.price || 0; // what the server charged
+        const off = data.referralOff || 0; // the server's word on the referral (new customers only)
+        const paid = (Number.isFinite(data.price) ? data.price : totals.price || 0) - off; // what they pay
         if (data.id) trackBooking({ value: paid, id: data.id }); // no id = the honeypot's pretend success
         if (data.welcomeApplied || data.offerInvalid) clearClaim(); // used up or gone: stop showing it
         // the page showed a welcome discount the server did not give: show the real total on the confirmation
-        setConfirmed({ when: data.when, packageName, freeUntil: freeUntil(date, startMin, policyHours(isPlan)), plan: isPlan, ...(totals.discount > 0 && !data.welcomeApplied && Number.isFinite(data.price) ? { total: data.price } : {}) });
+        setConfirmed({ when: data.when, packageName, freeUntil: freeUntil(date, startMin, policyHours(isPlan)), plan: isPlan, off, refused: refOff > 0 && !off && !!data.referralRefused, ...((off > 0 || refOff > 0 || (totals.discount > 0 && !data.welcomeApplied)) && Number.isFinite(data.price) ? { total: paid } : {}) });
         window.scrollTo({ top: 0 });
       } else if (res && res.status === 409) {
         setSlotsReload((n) => n + 1); // the slot effect clears the taken time and reloads the day
@@ -305,11 +323,13 @@ export default function BookingClient({ catalog: S, photo, review }) {
                 ...(size ? [['Vehicle', sizeName(size)]] : []),
                 ['Where', contact.address.trim()],
                 ['Confirmation to', contact.email.trim()],
+                ...(confirmed.off > 0 ? [[`${referral.owner ? 'Gift' : 'Referral'} from ${refFrom}`, `-${cur}${confirmed.off}`]] : []),
                 ...(confirmed.total != null ? [['Estimated total', `${cur}${confirmed.total}`]] : []),
               ].map(([k, v]) => (
                 <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
               ))}
             </dl>
+            {confirmed.refused && <p className="mt-6 measure">The referral credit is for new customers, so it isn&rsquo;t on this booking.</p>}
             <p className="mt-6 measure">The time is an arrival window. You pay after the detail: card, Zelle, Venmo or cash.</p>
             {confirmed.freeUntil && (
               <p className="mt-2 measure num">
@@ -365,6 +385,14 @@ export default function BookingClient({ catalog: S, photo, review }) {
             <div className="bk-steps min-w-0">
               {/* 1 · CAR */}
               <Step n="1" id="step-car" title="Your car" error={error?.at === 'step-car' ? error.msg : null} done={ready} active={!ready}>
+                {referral && (
+                  <p className="bk-plan bk-ref bk-in num">
+                    <strong>{referral.owner ? `A gift from ${refFrom}, who owns Buffer Bros.` : `${referral.first_name || 'A friend'} sent you.`}</strong>{' '}
+                    {solo ? `The ${cur}${referral.credit} off is for a full detail.`
+                      : isPlan ? `Your ${cur}${referral.credit} comes off a later plan visit, since the first is already ${planPct(S)}% off.`
+                      : `${cur}${referral.credit} comes off your first detail.`}
+                  </p>
+                )}
                 {S.standalone.length > 0 && (
                   <div>
                     <p className="label" id="svc-label">Service</p>
@@ -570,6 +598,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
                   ...(!solo && addons.length ? [['Extras', addons.map((id) => addonName((S.addons.find((a) => a.id === id) || {}).name)).join(', ')]] : []),
                   ...(totals.minutes ? [['Takes about', fmtDur(totals.minutes)]] : []),
                   ...(totals.discount ? [[`Welcome offer (${offer.pct}% off)`, `-${cur}${totals.discount}`]] : []),
+                  ...(refOff > 0 ? [[`${referral.owner ? 'Gift' : 'Referral'} from ${refFrom}`, `-${cur}${refOff}`]] : []),
                   ['When', when || (date ? prettyDate(date) : null)],
                 ].map(([k, v]) => (
                   <div key={k}>
