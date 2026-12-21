@@ -101,7 +101,8 @@ function JobReceipt({ r, token }) {
   const paid = due <= 0.004;
   const methods = (r.methods ?? []).map((m) => METHOD[m] ?? m);
   const ref = r.loyalty?.status?.referrals;
-  const pct = Number(r.plan_discount_pct ?? 10);
+  // The plan pitch % the card already offers them (live push included), else the plan setting.
+  const pct = Number(r.loyalty?.status?.plan_pitch?.pct ?? r.plan_discount_pct ?? 10);
   const planSms = `${BB.smsHref}${BB.smsHref.includes('?') ? '&' : '?'}body=${encodeURIComponent("Hey, I'd like to start a maintenance plan.")}`;
 
   const steps = [];
