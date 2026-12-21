@@ -5,13 +5,13 @@ import { PLAN_POLICY_LINES } from '@/lib/policy';
 import { walletConfigured } from '@/lib/wallet';
 import Section from '@/components/ui/Section';
 import CardShare from '@/components/CardShare';
-import CopyValue from '@/components/CopyValue';
+import PaySheet from '@/components/PaySheet';
 import { IconCheckCircle } from '@/components/Icons';
 
 /* bufferbros.org/receipt/<token>: the receipt a client gets by text after a job (admin repo,
    scripts/client-texts/reminders.mjs). Three kinds:
      job      one visit: what was done, the price, any offer, paid or what's due (a balance from an
-              earlier visit included), pay buttons while something is due, and at most three next
+              earlier visit included), one Pay button (a sheet of ways to pay) while something is due, and at most three next
               steps (the plan offer after a first Standard Detail, their referral link, the Wallet card).
      summary  plan clients: one a month instead of a receipt per visit.
      prepay   a prepaid plan: what the payment covers and the plan's cancellation terms.
@@ -71,22 +71,14 @@ function PaidMark({ children = 'Paid in full' }) {
 function PayButtons({ r, token, due }) {
   const zelle = r.pay_zelle?.trim();
   const venmo = r.pay_venmo?.trim();
-  const card = r.sample ? '#' : `https://admin.bufferbros.org/api/stripe/pay/${token}`;
   return (
-    <div className="mt-6 grid gap-3">
-      {venmo && <a href={r.sample ? '#' : venmoHref(venmo, due.toFixed(2))} className="btn btn-primary btn-block">Pay {money(due)} with Venmo</a>}
-      {zelle && (
-        <div className="card p-5 flex items-center justify-between gap-4">
-          <div>
-            <p className="font-semibold text-fg">Zelle</p>
-            <p className="text-fg-2 num">{zelle}</p>
-          </div>
-          <CopyValue value={zelle} />
-        </div>
-      )}
-      <a href={card} className={`btn ${venmo ? 'btn-outline' : 'btn-primary'} btn-block`} rel="nofollow">Pay {money(due)} by card</a>
-      {!venmo && !zelle && <p className="text-fg-2">Zelle, Venmo or cash work too. <a href={BB.smsHref} className="link">Text us</a> and we&rsquo;ll send the details.</p>}
-    </div>
+    <PaySheet
+      amount={money(due)}
+      venmoUrl={venmo ? (r.sample ? '#' : venmoHref(venmo, due.toFixed(2))) : null}
+      zelle={zelle || null}
+      cardUrl={r.sample ? '#' : `https://admin.bufferbros.org/api/stripe/pay/${token}`}
+      smsHref={BB.smsHref}
+    />
   );
 }
 
@@ -106,14 +98,14 @@ function JobReceipt({ r, token }) {
   const planSms = `${BB.smsHref}${BB.smsHref.includes('?') ? '&' : '?'}body=${encodeURIComponent("Hey, I'd like to start a maintenance plan.")}`;
 
   const steps = [];
-  // The plan offer sits right under the pay buttons when they haven't paid: joining now takes money off today.
+  // The plan offer: join a maintenance plan and the plan discount comes off their first plan visit.
+  // Today's detail is billed as it is.
   if (r.plan_offer) steps.push(
     <Step key="plan" title="Keep it this clean" action={<>
       <a href={planSms} className="btn btn-primary">Start a plan</a>
       <a href="/packages#plans" className="btn btn-outline">See plans</a>
     </>}>
-      Start a weekly, every-other-week or monthly plan now and today&rsquo;s detail counts as your first one, so {pct}% comes off it
-      ({money(Math.round(r.price * pct) / 100)}){paid ? ' as credit toward your plan' : ' before you pay'}. No new full detail needed.
+      Start a weekly, every-other-week or monthly plan and you get {pct}% off your first plan visit, so it stays this clean.
     </Step>);
   // Referral and Wallet once they're paid: while something is due, the page is about paying.
   if (paid && ref?.code) steps.push(
