@@ -152,7 +152,7 @@ export default async function RootLayout({ children }) {
           window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);}
           gtag('js', new Date());
-          var page = { page_location: location.href.replace(/\\/card\\/[^/?#]+/, '/card/') };
+          var page = { page_location: location.href.replace(/\\/(card|agree)\\/[^/?#]+/, '/$1/') };
           gtag('config', 'AW-17448688864', page);
           gtag('config', 'G-WG9M9W3RL8', page);
         `}</Script>

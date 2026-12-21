@@ -37,7 +37,7 @@ export function Bar({ href = '/booking', label = 'Book a detail' }) {
 
 export default function ActionBar() {
   const pathname = usePathname();
-  if (pathname === '/booking' || pathname === '/connect' || pathname.startsWith('/card') || pathname.startsWith('/r/')) return null;
+  if (pathname === '/booking' || pathname === '/connect' || pathname.startsWith('/card') || pathname.startsWith('/agree') || pathname.startsWith('/r/')) return null;
   const spacer = <div className="h-[calc(4.5rem+env(safe-area-inset-bottom))] md:hidden" aria-hidden />;
   if (pathname === '/packages') return spacer;
   return <>{spacer}<Bar /></>;
