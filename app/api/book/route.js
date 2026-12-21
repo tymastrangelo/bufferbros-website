@@ -1,7 +1,7 @@
 import { getCatalogFresh } from '@/lib/catalog';
 import { OFFER, welcomeFor } from '@/lib/offer';
 import { quote, standaloneFor } from '@/lib/quote';
-import { POLICY, freeUntil } from '@/lib/policy';
+import { POLICY, freeUntil, policyHours } from '@/lib/policy';
 import { ok, bad, isValidDate, fmtWhen, sbRpc, sbPatch, sendEmail, escapeHtml, cleanAttribution } from '@/lib/server/util';
 
 export const dynamic = 'force-dynamic';
@@ -208,7 +208,9 @@ export async function POST(request) {
        <strong>Where:</strong> ${escapeHtml(address)}</p>
     <p>${solo ? '' : `Add-ons: ${escapeHtml(addonList)}<br>`}Estimated total: $${price}</p>
     <p>The time given may be an arrival window. Final pricing is confirmed on site and may change if the vehicle needs more work than its package covers. Need to change anything? Call or text us at (239) 293-8511.</p>
-    <p>You can move or cancel for free until ${escapeHtml(freeUntil(date, startMin) || `${POLICY.hours} hours before`)}. After that we'll move you to another day once at no charge, and a cancel or no-show costs ${POLICY.feePct}% of the job. Bad weather or a problem on our end never costs you anything.</p>
+    <p>You can move or cancel for free until ${escapeHtml(freeUntil(date, startMin, policyHours(!!plan)) || `${policyHours(!!plan)} hours before`)}. ${plan
+      ? `After that, your first late cancel or no-show in any 3 months is free, and the next ones cost ${POLICY.feePct}% of the visit.`
+      : `After that we'll move you to another day once at no charge, and a cancel or no-show costs ${POLICY.feePct}% of the job.`} Bad weather or a problem on our end never costs you anything.</p>
     <p>See you soon,<br>Buffer Bros</p>`;
 
   const emailResults = {};

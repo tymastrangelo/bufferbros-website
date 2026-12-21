@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { BB } from '@/lib/site';
-import { POLICY, POLICY_LINES, freeUntil, moveTextHref } from '@/lib/policy';
+import { POLICY, POLICY_LINES, PLAN_POLICY_LINES, freeUntil, moveTextHref, policyHours } from '@/lib/policy';
 import { addonName, addonNote, sentence, sizeName } from '@/lib/format';
 import { getAttribution, trackBooking } from '@/lib/track';
 import { clearClaim, getClaim, welcomeFor } from '@/lib/offer';
@@ -275,7 +275,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
         if (data.id) trackBooking({ value: paid, id: data.id }); // no id = the honeypot's pretend success
         if (data.welcomeApplied || data.offerInvalid) clearClaim(); // used up or gone: stop showing it
         // the page showed a welcome discount the server did not give: show the real total on the confirmation
-        setConfirmed({ when: data.when, packageName, freeUntil: freeUntil(date, startMin), ...(totals.discount > 0 && !data.welcomeApplied && Number.isFinite(data.price) ? { total: data.price } : {}) });
+        setConfirmed({ when: data.when, packageName, freeUntil: freeUntil(date, startMin, policyHours(isPlan)), plan: isPlan, ...(totals.discount > 0 && !data.welcomeApplied && Number.isFinite(data.price) ? { total: data.price } : {}) });
         window.scrollTo({ top: 0 });
       } else if (res && res.status === 409) {
         setSlotsReload((n) => n + 1); // the slot effect clears the taken time and reloads the day
@@ -312,7 +312,10 @@ export default function BookingClient({ catalog: S, photo, review }) {
             </dl>
             <p className="mt-6 measure">The time is an arrival window. You pay after the detail: card, Zelle, Venmo or cash.</p>
             {confirmed.freeUntil && (
-              <p className="mt-2 measure num">Free to move or cancel until {confirmed.freeUntil}. After that, a cancel costs {POLICY.feePct}% of the job.</p>
+              <p className="mt-2 measure num">
+                Free to move or cancel until {confirmed.freeUntil}.{' '}
+                {confirmed.plan ? `After that, your first late cancel in any 3 months is free and the next ones cost ${POLICY.feePct}% of the visit.` : `After that, a cancel costs ${POLICY.feePct}% of the job.`}
+              </p>
             )}
             <p className="mt-2 measure num">To change anything, text {BB.phone}.</p>
             <div className="bk-done-actions">
@@ -583,7 +586,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
               <div id="bk-policy" className="bk-policy" tabIndex={-1} aria-labelledby="bk-policy-title">
                 <p id="bk-policy-title" className="bk-policy-title">Cancellation policy</p>
                 <ul className="bk-policy-list">
-                  {POLICY_LINES.map((l) => <li key={l}>{l}</li>)}
+                  {(isPlan ? PLAN_POLICY_LINES : POLICY_LINES).map((l) => <li key={l}>{l}</li>)}
                 </ul>
                 <div className="bk-list mt-3">
                   <Check id="f-policy" checked={agreedPolicy} onChange={(e) => { setAgreedPolicy(e.target.checked); if (e.target.checked && error?.kind === 'policy') setError(null); }}
