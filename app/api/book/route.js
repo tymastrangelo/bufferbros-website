@@ -139,7 +139,7 @@ export async function POST(request) {
   const staffNotes = [
     notes,
     welcome && 'Welcome offer WELCOME5 (5% off, price already reduced)',
-    refOff > 0 && `Referred by ${refFrom} (code ${code}): $${refOff} off, so they pay $${price - refOff}. It comes off when the job is completed, once it is linked to a customer.`,
+    refOff > 0 && `Referred by ${refFrom} (code ${code}): $${refOff} off, so they pay $${price - refOff}. It comes off by itself when the job is completed.`,
     ref && ref.ok === false && `Used ${refFrom}'s referral link (code ${code}), no credit: ${REF_NO[ref.reason] || 'not a new customer'}.`,
     S.fallback && 'Priced from the backup price list. Check the price.',
   ].filter(Boolean).join('\n');
@@ -182,9 +182,13 @@ export async function POST(request) {
 
   // --- where they came from, and the policy they agreed to (best effort; never blocks the booking) ---
   // Two separate writes, so a missing policy column (admin migration 0066 not yet applied) never costs the attribution.
-  if (attr && row?.id) {
-    const res = await sbPatch(`appointments?id=eq.${row.id}`, { attribution: attr });
-    if (!res.ok) console.error('book: attribution', res.status);
+  // Saving a good referral code also links the booking to a client (admin migration 0074), which is what makes the
+  // credit come off at completion: so it gets a second try, and Tyler's email says so if both fail.
+  let attrSaved = !attr;
+  for (let i = 0; attr && row?.id && !attrSaved && i < 2; i++) {
+    const res = await sbPatch(`appointments?id=eq.${row.id}`, { attribution: attr }).catch(() => null);
+    attrSaved = !!res?.ok;
+    if (!attrSaved) console.error('book: attribution', res?.status ?? 'network');
   }
   if (row?.id) {
     const res = await sbPatch(`appointments?id=eq.${row.id}`, { policy_version: POLICY.version, policy_agreed_at: new Date().toISOString() });
@@ -212,7 +216,7 @@ export async function POST(request) {
        <strong>Address:</strong> ${escapeHtml(address)}</p>
     ${solo ? '' : `<p><strong>Add-ons:</strong> ${escapeHtml(addonList)}</p>`}
     <p><strong>Est. price:</strong> $${price}</p>
-    ${refOff > 0 ? `<p><strong>Referral:</strong> $${refOff} off from ${escapeHtml(refFrom)} (code ${escapeHtml(code)}). They pay $${price - refOff}. Comes off at completion once the booking is linked to a customer.</p>` : ''}
+    ${refOff > 0 ? `<p><strong>Referral:</strong> $${refOff} off from ${escapeHtml(refFrom)} (code ${escapeHtml(code)}). They pay $${price - refOff}. ${attrSaved ? 'It comes off by itself when the job is completed.' : 'The code could not be saved, so link the booking to a customer and set who referred them before you complete it.'}</p>` : ''}
     <p><strong>Notes:</strong> ${escapeHtml(notes) || '-'}</p>
     <p><strong>Found us:</strong> ${escapeHtml(source)}</p>
     ${welcome ? '<p><strong>Welcome offer:</strong> WELCOME5, 5% off (already in the price)</p>' : ''}`;

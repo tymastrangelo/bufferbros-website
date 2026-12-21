@@ -158,7 +158,8 @@ this section and `docs/design-system.md`.
   is the one rule for both. **Team cards** (admin migration 0073, table
   `team_cards`; `owner: true` in the RPC answers) are Tyler's and the crew's: same credit for the friend, none for
   the holder, a pass that is only the offer and the QR, and `/r/CODE` redirects straight to `/booking?ref=CODE`.
-  Tyler makes them in the dashboard on Team.
+  Tyler makes them in the dashboard on Team. Saving `attribution` with a code that is good for the booking makes the
+  database link it to a client (0074: an exact match, else a new one), so the credit needs no step from Tyler.
 
 ## Apple Wallet pass (live since 2026-12-20)
 
