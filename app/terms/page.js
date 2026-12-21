@@ -80,6 +80,7 @@ export default function TermsPage() {
             <li>If you cancel inside 48 hours, or we arrive and the vehicle is not there or we cannot get to it, a fee of 50% of the job's price applies. You agree to this policy when you book.</li>
             <li>We will text you the fee to pay by card, Zelle, Venmo or cash. Any fee left unpaid is added to your next appointment. After two late cancellations, we may ask you to pay in full before we book you again.</li>
             <li>Maintenance plan visits follow a lighter rule: you can skip or move a visit for free up to 24 hours before. Inside 24 hours, or if the vehicle is not there, your first late cancellation in any 3 months is free, and each one after that costs 50% of that visit.</li>
+            <li>Prepaid plan visits are good for the period you paid for, plus 30 days. Skipped or moved visits need to be used within that time; after it, unused visits expire. Visits we cancel because of weather or a problem on our end always carry over.</li>
             <li>There is no fee when we reschedule because of weather or a problem on our end.</li>
           </ul>
 
