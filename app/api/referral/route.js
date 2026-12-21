@@ -7,5 +7,5 @@ export const dynamic = 'force-dynamic';
 // facts /r/CODE shows; whether this person qualifies is only answered by /api/book.
 export async function GET(request) {
   const r = await checkReferral(new URL(request.url).searchParams.get('code'));
-  return r ? ok({ referral: { first_name: r.first_name, credit: r.credit, min_price: r.min_price, owner: !!r.owner } }) : bad('Unknown code', 404);
+  return r ? ok({ referral: { first_name: r.first_name, credit: r.credit, min_price: r.min_price } }) : bad('Unknown code', 404);
 }

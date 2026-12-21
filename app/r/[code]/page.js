@@ -14,26 +14,27 @@ export async function generateMetadata({ params }) {
   const r = await getReferral((await params).code);
   if (!r) return { robots: { index: false, follow: false } };
   return {
-    title: r.owner ? `A gift from ${r.first_name}` : r.first_name ? `${r.first_name} sent you` : `${money(r.credit)} off your first detail`,
+    title: r.first_name ? `${r.first_name} sent you` : `${money(r.credit)} off your first detail`,
     robots: { index: false, follow: false },
     openGraph: { ...OG, title: `${money(r.credit)} off your first detail` },
   };
 }
 
-// Unknown or switched-off codes go home on the server, so a bad code is never captured as attribution.
+// A client's friend lands here. Unknown or switched-off codes go home on the server, so a bad code is never captured as attribution.
 export default async function ReferralPage({ params }) {
   const r = await getReferral((await params).code);
   if (!r) redirect('/');
+  if (r.owner) redirect(`/booking?ref=${(await params).code.toUpperCase()}`); // a team card goes straight to booking
   const { google } = await getCatalog();
   const off = money(r.credit);
-  const title = r.owner ? `A gift from ${r.first_name}` : r.first_name ? `${r.first_name} sent you` : `${off} off your first detail`;
+  const title = r.first_name ? `${r.first_name} sent you` : `${off} off your first detail`;
 
   return (
     <Section labelledby="ref-title" inner="split split-wide">
       <div>
         <h1 id="ref-title" className="display pb-3">{title}</h1>
         <span className="rule" aria-hidden />
-        <p className="lede mt-6">{r.owner ? `${r.first_name} owns Buffer Bros and wants your first detail to be ${off} off.` : `${off} off your first detail with Buffer Bros.`} You’ll see it on your total when you book.</p>
+        <p className="lede mt-6">{off} off your first detail with Buffer Bros. You’ll see it on your total when you book.</p>
         <p className="mt-4">One offer per detail.</p>
         <p className="mt-4 text-fg-2">We detail in your driveway in Marco Island and Naples.</p>
         <p className="mt-4 font-semibold num">{google.rating} on Google</p>

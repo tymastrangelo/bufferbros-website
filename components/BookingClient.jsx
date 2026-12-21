@@ -323,7 +323,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
                 ...(size ? [['Vehicle', sizeName(size)]] : []),
                 ['Where', contact.address.trim()],
                 ['Confirmation to', contact.email.trim()],
-                ...(confirmed.off > 0 ? [[`${referral.owner ? 'Gift' : 'Referral'} from ${refFrom}`, `-${cur}${confirmed.off}`]] : []),
+                ...(confirmed.off > 0 ? [[`Referral from ${refFrom}`, `-${cur}${confirmed.off}`]] : []),
                 ...(confirmed.total != null ? [['Estimated total', `${cur}${confirmed.total}`]] : []),
               ].map(([k, v]) => (
                 <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
@@ -387,7 +387,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
               <Step n="1" id="step-car" title="Your car" error={error?.at === 'step-car' ? error.msg : null} done={ready} active={!ready}>
                 {referral && (
                   <p className="bk-plan bk-ref bk-in num">
-                    <strong>{referral.owner ? `A gift from ${refFrom}, who owns Buffer Bros.` : `${referral.first_name || 'A friend'} sent you.`}</strong>{' '}
+                    <strong>{referral.first_name || 'A friend'} sent you.</strong>{' '}
                     {solo ? `The ${cur}${referral.credit} off is for a full detail.`
                       : isPlan ? `Your ${cur}${referral.credit} comes off a later plan visit, since the first is already ${planPct(S)}% off.`
                       : `${cur}${referral.credit} comes off your first detail.`}
@@ -598,7 +598,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
                   ...(!solo && addons.length ? [['Extras', addons.map((id) => addonName((S.addons.find((a) => a.id === id) || {}).name)).join(', ')]] : []),
                   ...(totals.minutes ? [['Takes about', fmtDur(totals.minutes)]] : []),
                   ...(totals.discount ? [[`Welcome offer (${offer.pct}% off)`, `-${cur}${totals.discount}`]] : []),
-                  ...(refOff > 0 ? [[`${referral.owner ? 'Gift' : 'Referral'} from ${refFrom}`, `-${cur}${refOff}`]] : []),
+                  ...(refOff > 0 ? [[`Referral from ${refFrom}`, `-${cur}${refOff}`]] : []),
                   ['When', when || (date ? prettyDate(date) : null)],
                 ].map(([k, v]) => (
                   <div key={k}>

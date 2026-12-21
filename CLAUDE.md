@@ -155,8 +155,10 @@ this section and `docs/design-system.md`.
   migration 0072) and shows the $20 as its own line and in the total; `/api/book` asks again with the contact
   (own code, existing client or second try = no credit), quotes it in the emails and the staff note. The saved
   `price` stays the full one: the database takes the credit off at completion. `referralOff()` in `lib/offer.js`
-  is the one rule for both. `settings.referral_owner_id` marks Tyler's own card: a gift from the owner (same credit for
-  the friend, none for him) on the pass, `/card`, `/r` and the booking page.
+  is the one rule for both. **Team cards** (admin migration 0073, table
+  `team_cards`; `owner: true` in the RPC answers) are Tyler's and the crew's: same credit for the friend, none for
+  the holder, a pass that is only the offer and the QR, and `/r/CODE` redirects straight to `/booking?ref=CODE`.
+  Tyler makes them in the dashboard on Team.
 
 ## Apple Wallet pass (live since 2026-12-20)
 
