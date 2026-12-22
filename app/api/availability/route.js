@@ -5,7 +5,8 @@ export const dynamic = 'force-dynamic';
 // GET /api/availability?date=YYYY-MM-DD&duration=150
 // Open start times for that date, given the appointment duration. Availability is
 // computed by Supabase (rpc/get_available_slots), so weekly hours, blocked time and
-// existing appointments from the admin dashboard are all respected.
+// existing appointments from the admin dashboard are all respected. A closed holiday comes back
+// with no slots and its name in `closed`.
 export async function GET(request) {
   const url = new URL(request.url);
   const date = url.searchParams.get('date');
@@ -18,10 +19,13 @@ export async function GET(request) {
     const res = await sbRpc('get_available_slots', { p_date: date, p_duration_min: duration });
     if (!res.ok) throw new Error(`get_available_slots ${res.status}`);
     const rows = await res.json(); // [{slot_min}, …]  (empty = closed/past/no slots)
+    // Only words the empty message, so a failure here just reads as a full day.
+    const closed = rows.length ? null : await sbRpc('closed_holiday', { p_date: date }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
     return ok({
       date,
       durationMin: duration,
+      closed,
       slots: rows.map((r) => ({ min: r.slot_min, label: fmtTime(r.slot_min) })),
     });
   } catch (err) {

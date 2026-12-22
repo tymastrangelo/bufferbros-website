@@ -223,7 +223,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
       .then((d) => {
         if (my !== slotLoad.current) return;
         if (!d.ok) throw new Error(d.error);
-        setSlotState({ key: slotKey, value: d.slots });
+        setSlotState({ key: slotKey, value: d.slots, closed: d.closed });
         // honor the time picked on the homepage, if it's still open
         if (prefillStart.current != null && d.slots.some((s) => s.min === prefillStart.current)) setStartMin(prefillStart.current);
         prefillStart.current = null;
@@ -549,7 +549,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
                   )}
                   {Array.isArray(slots) && slots.length === 0 && (
                     <p className="bk-note bk-in">
-                      That day is full. <a href={BB.smsHref} className="link num">Text {BB.phone}</a>
+                      {slotState.closed ? `We’re closed on ${slotState.closed}.` : 'That day is full.'} <a href={BB.smsHref} className="link num">Text {BB.phone}</a>
                     </p>
                   )}
                   {Array.isArray(slots) && slots.length > 0 && (
