@@ -30,7 +30,7 @@ export default async function GiftOrderPage({ params, searchParams }) {
           <>
             <h1 id="order-title" className="display pb-3">{g.to}&rsquo;s gift is ready</h1>
             <span className="rule" aria-hidden />
-            <p className="lede mt-6">Thanks, {g.from}. Send it now or save it for the day. {g.to} opens the link, adds it to Apple Wallet and books.</p>
+            <p className="lede mt-6">Thanks, {g.from.split(' ')[0]}. Send it now or save it for the day. {g.to} opens the link, adds it to Apple Wallet and books.</p>
             <div className="mt-8 flex flex-col sm:flex-row sm:flex-wrap gap-3">
               <a href={`sms:?&body=${encodeURIComponent(text)}`} className="btn btn-primary">Text it to {g.to}</a>
               <CardShare url={voucherUrl(g.code)} label="Share the link" />
