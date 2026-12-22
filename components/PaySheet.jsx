@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import CopyValue from '@/components/CopyValue';
 import { IconX } from '@/components/Icons';
 
-export default function PaySheet({ amount, venmoUrl, zelle, cardUrl, smsHref }) {
+export default function PaySheet({ amount, venmoUrl, zelle, cardUrl, smsHref, cardFirst = false }) {
   const [open, setOpen] = useState(false);
   const first = useRef(null);
 
@@ -26,6 +26,9 @@ export default function PaySheet({ amount, venmoUrl, zelle, cardUrl, smsHref }) 
     };
   }, [open]);
 
+  const cardLead = cardFirst || !venmoUrl; // the card is the main button and goes on top
+  const card = <a key="card" ref={cardLead ? first : undefined} href={cardUrl} className={`btn ${cardLead ? 'btn-primary' : 'btn-outline'} btn-block`} rel="nofollow">Debit or credit card</a>;
+
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className="btn btn-primary btn-block mt-6">Pay {amount}</button>
@@ -40,7 +43,8 @@ export default function PaySheet({ amount, venmoUrl, zelle, cardUrl, smsHref }) 
               <h2 id="pay-title" className="h3 pr-12">Pay {amount}</h2>
               <p className="mt-1 text-fg-2">Pick whichever is easiest.</p>
               <div className="mt-6 grid gap-3">
-                {venmoUrl && <a ref={first} href={venmoUrl} className="btn btn-primary btn-block">Venmo</a>}
+                {cardFirst && card}
+                {venmoUrl && <a ref={cardLead ? undefined : first} href={venmoUrl} className={`btn ${cardLead ? 'btn-outline' : 'btn-primary'} btn-block`}>Venmo</a>}
                 {zelle && (
                   <div className="card p-4 flex items-center justify-between gap-4">
                     <div>
@@ -50,7 +54,7 @@ export default function PaySheet({ amount, venmoUrl, zelle, cardUrl, smsHref }) 
                     <CopyValue value={zelle} />
                   </div>
                 )}
-                <a ref={venmoUrl ? undefined : first} href={cardUrl} className={`btn ${venmoUrl ? 'btn-outline' : 'btn-primary'} btn-block`} rel="nofollow">Debit or credit card</a>
+                {!cardFirst && card}
                 {!venmoUrl && !zelle && <p className="text-fg-2">Zelle, Venmo or cash work too. <a href={smsHref} className="link">Text us</a> and we&rsquo;ll send the details.</p>}
               </div>
             </div>

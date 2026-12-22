@@ -10,7 +10,7 @@ const LINK = 'tap py-1 hover:text-fg transition-colors';
 // keep a time range (8 AM to 6 PM) on one line: no break inside it
 const noBreak = (t) => t.replace(/(\d) (AM|PM)/gi, '$1\u00a0$2').replace(/ to (\d)/g, '\u00a0to\u00a0$1');
 
-export default function Footer({ hours, year }) {
+export default function Footer({ hours, year, gift }) {
   const pathname = usePathname();
   if (pathname === '/connect') return null;
 
@@ -36,6 +36,7 @@ export default function Footer({ hours, year }) {
               <li><Link href="/packages#plans" className={LINK}>Maintenance plans</Link></li>
               <li><Link href="/boats" className={LINK}>Boat detailing</Link></li>
               <li><Link href="/booking" className={LINK}>Book online</Link></li>
+              {gift && <li><Link href="/gift" className={LINK}>Gift a detail</Link></li>}
             </ul>
           </div>
           <div>

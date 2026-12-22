@@ -27,7 +27,7 @@ const mdy = (d) => when(d, { month: 'long', day: 'numeric', year: 'numeric' });
 const monthName = (ym) => when(`${ym}-15`, { month: 'long', year: 'numeric' });
 const money = (n) => `$${(+n).toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(+n) ? 0 : 2, maximumFractionDigits: 2 })}`;
 const METHOD = { cash: 'cash', zelle: 'Zelle', venmo: 'Venmo', card: 'card', check: 'check', other: 'other' };
-const OFFER = { comeback: 'Come-back credit', referral_sent: 'Referral credit', referral_joined: 'Referral credit', make_good: 'Credit', member_perk: 'Member perk' };
+const OFFER = { comeback: 'Come-back credit', referral_sent: 'Referral credit', referral_joined: 'Referral credit', make_good: 'Credit', member_perk: 'Member perk', gift: 'Gift' };
 const CADENCE = { weekly: 'Weekly', biweekly: 'Every other week', monthly: 'Monthly' };
 const andList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 
@@ -127,7 +127,7 @@ function JobReceipt({ r, token }) {
         <Line label={service} value={money(base)} />
         {itemized && addons.map((a) => <Line key={a.id ?? a.name} label={a.name} value={money(a.price)} />)}
         {!itemized && addons.length > 0 && <Line label={`Includes ${andList(addons.map((a) => a.name))}`} value="" muted />}
-        {r.off > 0 && <Line label={OFFER[r.offer_reason] ?? 'Discount'} value={`−${money(r.off)}`} />}
+        {r.off > 0 && <Line label={r.gift_from ? `Gift from ${r.gift_from}` : OFFER[r.offer_reason] ?? 'Discount'} value={`−${money(r.off)}`} />}
         <Line label="Total" value={money(Math.max(0, r.price - r.off))} strong />
         {r.paid > 0 && <Line label={methods.length ? `Paid with ${andList(methods)}` : 'Paid'} value={money(r.paid)} muted />}
         {r.tip > 0 && <Line label="Tip, thank you" value={money(r.tip)} muted />}

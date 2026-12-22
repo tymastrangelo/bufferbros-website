@@ -1,5 +1,6 @@
 import { getCard } from '@/lib/loyalty';
-import { walletRefusal, buildPass, signPass, pkpassResponse } from '@/lib/wallet';
+import { getVoucher } from '@/lib/gift-db';
+import { walletRefusal, buildPass, buildGiftPass, signPass, pkpassResponse } from '@/lib/wallet';
 import { passBySerial } from '@/lib/wallet-db';
 
 export const dynamic = 'force-dynamic';
@@ -17,14 +18,14 @@ export async function GET(request, { params }) {
     console.error('wallet: pass lookup failed', err.status ?? 'network');
     return new Response(null, { status: 500 });
   }
-  if (!row?.token) return new Response(null, { status: 404 });
+  if (!row?.token && !row?.gift) return new Response(null, { status: 404 });
 
   const modified = Math.floor(Date.parse(row.updatedAt) / 1000) * 1000; // HTTP dates are whole seconds
   if (Date.parse(request.headers.get('if-modified-since') || '') >= modified) return new Response(null, { status: 304 });
-  const card = await getCard(row.token);
-  if (!card?.status) return new Response(null, { status: 404 }); // loyalty off or the customer archived
+  const card = row.gift ? await getVoucher(row.gift) : await getCard(row.token);
+  if (row.gift ? !card : !card?.status) return new Response(null, { status: 404 }); // loyalty off or the customer archived
   try {
-    return pkpassResponse(signPass(buildPass(card, row.token)), { 'last-modified': new Date(modified).toUTCString() });
+    return pkpassResponse(signPass(row.gift ? buildGiftPass(card) : buildPass(card, row.token)), { 'last-modified': new Date(modified).toUTCString() });
   } catch (err) {
     console.error('wallet: signing failed', err.message);
     return new Response(null, { status: 500 });

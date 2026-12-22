@@ -16,7 +16,7 @@ export default function TermsPage() {
         <div className="sticky">
           <h1 className="h2">Terms &amp; Conditions</h1>
           <span className="rule" aria-hidden />
-          <p className="small mt-4 text-fg-2">Last updated: December 21, 2026</p>
+          <p className="small mt-4 text-fg-2">Last updated: December 22, 2026</p>
         </div>
 
         <div className="prose-legal max-w-prose">
@@ -45,6 +45,16 @@ export default function TermsPage() {
             <li>New customers who join our email list can receive a 5% welcome code. It applies to one-time details only and does not combine with other offers or with the first-detail discount on a maintenance plan.</li>
             <li>When an existing customer refers a new customer, both may receive a credit toward a detail. We apply referral credits after the referred customer&apos;s first detail is completed.</li>
             <li>The amounts and conditions of offers and credits are set by Buffer Bros and can change.</li>
+          </ul>
+
+          <h2 id="gifts">Gift vouchers</h2>
+          <ul>
+            <li>A gift voucher covers one Standard Detail for the vehicle size it was bought for. A larger vehicle or add-ons cost the difference in price. If the job costs less than the voucher covers, what is left stays on the recipient&rsquo;s account as credit.</li>
+            <li>Vouchers do not expire and carry no fees. A discount on buying one can end; the voucher itself does not.</li>
+            <li>Each voucher works once, and only after it is paid for. If the appointment is cancelled, the voucher can be used to book again. Section 7 applies to the booking.</li>
+            <li>A voucher can&rsquo;t be combined with other offers or exchanged for cash, except where the law requires it.</li>
+            <li>We only detail in our service area. If the recipient&rsquo;s vehicle is somewhere we don&rsquo;t go, text us before booking.</li>
+            <li>Anyone with the voucher link can use it, so treat it like cash.</li>
           </ul>
 
           <h2>4. Pre and post service inspection</h2>

@@ -2,6 +2,8 @@ import { getCatalogFresh } from '@/lib/catalog';
 import { OFFER, referralCode, referralOff, welcomeFor } from '@/lib/offer';
 import { checkReferral } from '@/lib/loyalty';
 import { quote, standaloneFor } from '@/lib/quote';
+import { cleanCode, giftOff, showCode } from '@/lib/gift';
+import { getVoucher, giftRpc } from '@/lib/gift-db';
 import { POLICY, freeUntil, policyHours } from '@/lib/policy';
 import { ok, bad, isValidDate, fmtWhen, sbRpc, sbPatch, sendEmail, escapeHtml, cleanAttribution } from '@/lib/server/util';
 
@@ -68,7 +70,7 @@ export async function POST(request) {
   const {
     name, email, phone, address,
     packageId, sizeId, freq,
-    addons = [], date, startMin, durationMin, notes = '', agreedTerms, agreedPolicy, attribution, offerCode,
+    addons = [], date, startMin, durationMin, notes = '', agreedTerms, agreedPolicy, attribution, offerCode, giftCode,
     bb_hp,
   } = body || {};
 
@@ -107,7 +109,12 @@ export async function POST(request) {
   const addonIds = Array.isArray(addons) ? addons.map((a) => a && a.id) : [];
   if (addonIds.some((id) => typeof id !== 'string')) return bad('Unknown add-on');
 
+  // A gifted detail (admin migration 0075): the voucher is the booking's one offer, so no referral and no WELCOME5 with it.
+  const gift = giftCode ? await getVoucher(giftCode) : null;
+  if (giftCode && gift?.state !== 'ready') return bad('This gift was already booked or used', 409);
+  if (gift && (plan || solo)) return bad('A gift is for a one-time detail');
   const attr = cleanAttribution(attribution); // what the appointment stores; the referral trigger reads its ref
+  if (gift) { delete attr?.first?.ref; delete attr?.last?.ref; }
   // WELCOME5 only while the code works (a live offer can pause it), the booking is not a referred friend's
   // (referred friends get the $20 referral credit instead of the 5%, never both: lib/offer.js welcomeFor) AND an
   // unredeemed signup exists for the booking email, and only that email (one row per email; its code may be a
@@ -116,7 +123,7 @@ export async function POST(request) {
   let welcome = false;
   let offerInvalid = false; // the claim is definitely gone (no row, or already redeemed): the page should forget it
   let claimed = null; // { email, at } when this request holds the claim
-  if (offerCode === OFFER.code && !plan && welcomeFor(S, attr)) {
+  if (offerCode === OFFER.code && !plan && !gift && welcomeFor(S, attr)) {
     const e = cleanEmail(email);
     const at = new Date().toISOString();
     const res = e ? await claimSignup(e, at) : false;
@@ -132,6 +139,7 @@ export async function POST(request) {
   const ref = code ? await checkReferral(code, { email, phone, address }) : null;
   const refOff = referralOff(ref, { price, isPlan: !!plan, solo: !!solo });
   const refFrom = ref?.first_name || 'a friend';
+  const gOff = giftOff(gift, { price, isPlan: !!plan, solo: !!solo });
   // the server's own minutes; the browser's only if the server has none, capped at 12 hours
   const duration = q.minutes > 0 ? q.minutes : Math.min(durationMin, MAX_MIN);
   const packageName = solo ? solo.name : S.detail.name + (plan ? ` (${plan.name} plan)` : '');
@@ -141,6 +149,7 @@ export async function POST(request) {
     welcome && 'Welcome offer WELCOME5 (5% off, price already reduced)',
     refOff > 0 && `Referred by ${refFrom} (code ${code}): $${refOff} off, so they pay $${price - refOff}. It comes off by itself when the job is completed.`,
     ref && ref.ok === false && `Used ${refFrom}'s referral link (code ${code}), no credit: ${REF_NO[ref.reason] || 'not a new customer'}.`,
+    gift && `Gift from ${gift.from} (voucher ${showCode(gift.code)}): covers $${gOff}, ${price > gOff ? `so they pay $${price - gOff}` : 'nothing to collect'}. It comes off by itself when the job is completed.`,
     S.fallback && 'Priced from the backup price list. Check the price.',
   ].filter(Boolean).join('\n');
 
@@ -194,6 +203,11 @@ export async function POST(request) {
     const res = await sbPatch(`appointments?id=eq.${row.id}`, { policy_version: POLICY.version, policy_agreed_at: new Date().toISOString() });
     if (!res.ok) console.error('book: policy', res.status);
   }
+  // Ties the voucher to this job and the job to a client; with a second try, and Tyler's email says so if both fail.
+  let giftSaved = !gift;
+  for (let i = 0; gift && row?.id && !giftSaved && i < 2; i++) {
+    giftSaved = await giftRpc('gift_book', { p_code: gift.code, p_appointment_id: row.id }).catch((err) => { console.error('book: gift', err.status ?? 'network'); return false; }) === true;
+  }
   const source = describeSource(attr);
   // welcome offer: tie the claimed signup to this booking
   if (claimed && row?.id) {
@@ -217,6 +231,7 @@ export async function POST(request) {
     ${solo ? '' : `<p><strong>Add-ons:</strong> ${escapeHtml(addonList)}</p>`}
     <p><strong>Est. price:</strong> $${price}</p>
     ${refOff > 0 ? `<p><strong>Referral:</strong> $${refOff} off from ${escapeHtml(refFrom)} (code ${escapeHtml(code)}). They pay $${price - refOff}. ${attrSaved ? 'It comes off by itself when the job is completed.' : 'The code could not be saved, so link the booking to a customer and set who referred them before you complete it.'}</p>` : ''}
+    ${gift ? `<p><strong>Gift:</strong> from ${escapeHtml(gift.from)}, voucher ${showCode(gift.code)}, covers $${gOff}. They pay $${price - gOff}. ${giftSaved ? 'It comes off by itself when the job is completed.' : 'The voucher could NOT be tied to this job, maybe because it was used for another booking a moment ago. Check Marketing, Gifts before you go.'}</p>` : ''}
     <p><strong>Notes:</strong> ${escapeHtml(notes) || '-'}</p>
     <p><strong>Found us:</strong> ${escapeHtml(source)}</p>
     ${welcome ? '<p><strong>Welcome offer:</strong> WELCOME5, 5% off (already in the price)</p>' : ''}`;
@@ -227,7 +242,7 @@ export async function POST(request) {
     <p><strong>${escapeHtml(packageName)}</strong>${sizeText}<br>
        <strong>When:</strong> ${escapeHtml(when)}<br>
        <strong>Where:</strong> ${escapeHtml(address)}</p>
-    <p>${solo ? '' : `Add-ons: ${escapeHtml(addonList)}<br>`}Estimated total: $${price - refOff}${refOff > 0 ? ` ($${price} minus the $${refOff} referral credit from ${escapeHtml(refFrom)})` : ''}</p>
+    <p>${solo ? '' : `Add-ons: ${escapeHtml(addonList)}<br>`}Estimated total: $${price - refOff - gOff}${gOff > 0 ? ` ($${price} minus the $${gOff} gift from ${escapeHtml(gift.from)})` : refOff > 0 ? ` ($${price} minus the $${refOff} referral credit from ${escapeHtml(refFrom)})` : ''}</p>
     <p>The time given may be an arrival window. Final pricing is confirmed on site and may change if the vehicle needs more work than its package covers. Need to change anything? Call or text us at (239) 293-8511.</p>
     <p>You can move or cancel for free until ${escapeHtml(freeUntil(date, startMin, policyHours(!!plan)) || `${policyHours(!!plan)} hours before`)}. ${plan
       ? `After that, your first late cancel or no-show in any 3 months is free, and the next ones cost ${POLICY.feePct}% of the visit.`
@@ -238,7 +253,7 @@ export async function POST(request) {
   if (ownerEmail) emailResults.owner = await sendEmail({ to: ownerEmail, subject: `New booking: ${name} on ${when}`, html: ownerHtml, replyTo: email });
   emailResults.customer = await sendEmail({ to: email, subject: 'Your Buffer Bros appointment is confirmed', html: customerHtml });
 
-  return ok({ id: row.id, when, emailResults, price, welcomeApplied: welcome, offerInvalid, referralOff: refOff, referralRefused: ref?.ok === false });
+  return ok({ id: row.id, when, emailResults, price, welcomeApplied: welcome, offerInvalid, giftOff: gOff, referralOff: refOff, referralRefused: ref?.ok === false });
 }
 
 /* "Google Ads (summer-promo)", "Instagram", "Referral code JANET", "They said: A friend". */

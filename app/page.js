@@ -3,6 +3,7 @@ import { BB } from '@/lib/site';
 import { getCatalog } from '@/lib/catalog';
 import { getReviews } from '@/lib/reviews';
 import { addonName, addonNote } from '@/lib/format';
+import { fmtEnds } from '@/lib/offer';
 import { carName, photo } from '@/lib/photos';
 import Hero from '@/components/home/Hero';
 import OfferNote from '@/components/OfferNote';
@@ -135,6 +136,23 @@ export default async function HomePage() {
           <TextReveal className="statement-text">{STATEMENT}</TextReveal>
         </div>
       </section>
+
+      {/* GIFT: only while gifts are on (dashboard, Marketing → Gifts) */}
+      {S.gift?.on && (
+        <section className="section section-raised" aria-labelledby="home-gift">
+          <div className="container split">
+            <Photo name="bmw-exterior-01" sizes={PHOTO_SIZES} scroll />
+            <div>
+              <h2 id="home-gift" className="h2 turn">Give someone <em>a clean car.</em></h2>
+              <p className="lede mt-5">
+                Buy the detail, and they get a voucher on their phone and pick the day.
+                {S.gift.off > 0 && <> <span className="num">{cur}{S.gift.off}</span> off through {fmtEnds(S.gift.endsOn)}.</>}
+              </p>
+              <p className="mt-7"><Link href="/gift" className="btn btn-primary">Gift a detail</Link></p>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* THE DETAIL */}
       <section className="section" aria-labelledby="home-detail">

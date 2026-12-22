@@ -15,6 +15,7 @@ import { POLICY, POLICY_LINES, PLAN_POLICY_LINES, freeUntil, moveTextHref, polic
 import { addonName, addonNote, sentence, sizeName } from '@/lib/format';
 import { getAttribution, trackBooking } from '@/lib/track';
 import { clearClaim, getClaim, referralCode, referralOff, welcomeFor } from '@/lib/offer';
+import { giftOff } from '@/lib/gift';
 import { quote, toggleAddon, oneOfGroup, addonFor, planPct, standaloneFor, firstVisitPrice as firstVisit } from '@/lib/quote';
 import Wheel from '@/components/Wheel';
 import BookingHead from '@/components/booking/Head';
@@ -66,8 +67,9 @@ const SERVER = {
   'Invalid time': ['time', MSG.time],
   'Invalid email address': ['email', 'Check your email address. It should look like name@example.com.'],
   'You must agree to the cancellation policy': ['policy', MSG.policy],
+  'This gift was already booked or used': ['gift', 'This gift was already booked or used.'],
 };
-const STEP_OF = { size: 'step-car', time: 'step-time', details: 'step-you', email: 'step-you', policy: 'bk-policy' };
+const STEP_OF = { gift: 'step-car', size: 'step-car', time: 'step-time', details: 'step-you', email: 'step-you', policy: 'bk-policy' };
 
 // Desktop browsers open the calendar only from their own small icon; open it from anywhere on the
 // control. Phones keep their native picker (a tap on the field opens it).
@@ -167,6 +169,27 @@ export default function BookingClient({ catalog: S, photo, review }) {
       .catch(() => {}); // no answer: the page shows full prices, /api/book still checks the code
     return () => { stale = true; };
   }, [S, params]);
+  // a gifted detail (/booking?gift=CODE, from the voucher page or the Wallet pass): one-time detail only, nothing else on top
+  const [gift, setGift] = useState(null); // { code, from, size_id, worth, state }
+  const giftParam = params.get('gift');
+  useEffect(() => {
+    if (!giftParam) return setGift(null);
+    let stale = false;
+    fetch(`/api/gift?code=${encodeURIComponent(giftParam)}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (stale) return;
+        const g = d.ok ? d.gift : { state: 'unknown' };
+        setGift(g);
+        if (g.state !== 'ready') return;
+        setService(S.detail.id);
+        setFreq('onetime');
+        setSizeId((v) => v || (S.sizes.some((s) => s.id === g.size_id) ? g.size_id : null));
+      })
+      .catch(() => { if (!stale) setGift({ state: 'unknown' }); });
+    return () => { stale = true; };
+  }, [giftParam, S]);
+  const hasGift = gift?.state === 'ready';
   const slotLoad = useRef(0);
 
   const addonQuote = useCallback((a) => addonFor(a, sizeId), [sizeId]);
@@ -178,11 +201,12 @@ export default function BookingClient({ catalog: S, photo, review }) {
 
   // one calculation, shared with /api/book (lib/quote.js): the server recomputes the same total
   const totals = useMemo(
-    () => quote(S, { packageId: service, sizeId, addonIds: addons, isPlan, welcomePct: offer ? offer.pct : 0 }),
-    [S, service, sizeId, isPlan, addons, offer],
+    () => quote(S, { packageId: service, sizeId, addonIds: addons, isPlan, welcomePct: offer && !hasGift ? offer.pct : 0 }),
+    [S, service, sizeId, isPlan, addons, offer, hasGift],
   );
 
-  const refOff = referralOff(referral, { price: totals.price, isPlan, solo: !!solo });
+  const gOff = giftOff(gift, { price: totals.price, isPlan, solo: !!solo });
+  const refOff = hasGift ? 0 : referralOff(referral, { price: totals.price, isPlan, solo: !!solo });
   const refFrom = referral?.first_name || 'your friend';
 
   /* open times for the chosen day. Times loaded for another day or duration never show: until the
@@ -220,7 +244,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
   const scrollTo = (id) => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
   const detailsFilled = ['name', 'phone', 'email', 'address'].every((k) => contact[k].trim());
   const fromPrice = Math.min(...S.sizes.map((s) => (S.detail.pricing[s.id] || {}).price || 0)); // display only, before a size is picked
-  const priceText = ready ? (totals.price > 0 ? `${cur}${totals.price - refOff}` : 'Quoted on site') : `From ${cur}${isPlan ? firstVisitPrice(fromPrice) : fromPrice}`;
+  const priceText = ready ? (totals.price > 0 ? `${cur}${totals.price - refOff - gOff}` : 'Quoted on site') : `From ${cur}${isPlan ? firstVisitPrice(fromPrice) : fromPrice}`;
 
   // An error clears as soon as what it is about is fixed; a server error once the day or time changes.
   useEffect(() => {
@@ -230,6 +254,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
         : er.kind === 'time' ? !!date && startMin != null
         : er.kind === 'details' ? detailsFilled
         : er.kind === 'email' ? contact.email.trim() !== er.email
+        : er.kind === 'gift' ? false
         : date !== er.date || startMin !== er.startMin;
       return fixed ? null : er;
     });
@@ -276,6 +301,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
       agreedTerms: true, // booking is the agreement (the line under Confirm); /api/book still requires it
       agreedPolicy: POLICY.version, // the ticked cancellation policy box; /api/book records it on the appointment
       attribution: { ...attr, heard: heard === FRIEND && friend.trim() ? `${heard}: ${friend.trim().slice(0, 80)}` : heard },
+      giftCode: hasGift ? gift.code : undefined, // checked again and claimed by the server
       offerCode: offer && totals.discount > 0 ? offer.code : null, // the server claims it for the booking email only
       bb_hp: trap,
     };
@@ -288,13 +314,17 @@ export default function BookingClient({ catalog: S, photo, review }) {
       const res = await fetch('/api/book', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }).catch(() => null);
       const data = res && (await res.json().catch(() => null));
       if (data && data.ok) {
+        const gave = data.giftOff || 0; // paid for by whoever gave the gift
         const off = data.referralOff || 0; // the server's word on the referral (new customers only)
         const paid = (Number.isFinite(data.price) ? data.price : totals.price || 0) - off; // what they pay
         if (data.id) trackBooking({ value: paid, id: data.id }); // no id = the honeypot's pretend success
         if (data.welcomeApplied || data.offerInvalid) clearClaim(); // used up or gone: stop showing it
         // the page showed a welcome discount the server did not give: show the real total on the confirmation
-        setConfirmed({ when: data.when, packageName, freeUntil: freeUntil(date, startMin, policyHours(isPlan)), plan: isPlan, off, refused: refOff > 0 && !off && !!data.referralRefused, ...((off > 0 || refOff > 0 || (totals.discount > 0 && !data.welcomeApplied)) && Number.isFinite(data.price) ? { total: paid } : {}) });
+        setConfirmed({ when: data.when, packageName, freeUntil: freeUntil(date, startMin, policyHours(isPlan)), plan: isPlan, off, gave, giftFrom: gift?.from, refused: refOff > 0 && !off && !!data.referralRefused, ...((off > 0 || gave > 0 || refOff > 0 || (totals.discount > 0 && !data.welcomeApplied)) && Number.isFinite(data.price) ? { total: paid - gave } : {}) });
         window.scrollTo({ top: 0 });
+      } else if (data && SERVER[data.error]?.[0] === 'gift') {
+        setGift({ ...gift, state: 'used' });
+        fail('gift', SERVER[data.error][1], 'step-car');
       } else if (res && res.status === 409) {
         setSlotsReload((n) => n + 1); // the slot effect clears the taken time and reloads the day
         fail('server', MSG.taken, 'step-time', null);
@@ -323,14 +353,15 @@ export default function BookingClient({ catalog: S, photo, review }) {
                 ...(size ? [['Vehicle', sizeName(size)]] : []),
                 ['Where', contact.address.trim()],
                 ['Confirmation to', contact.email.trim()],
+                ...(confirmed.gave > 0 ? [[`Gift from ${confirmed.giftFrom}`, `-${cur}${confirmed.gave}`]] : []),
                 ...(confirmed.off > 0 ? [[`Referral from ${refFrom}`, `-${cur}${confirmed.off}`]] : []),
-                ...(confirmed.total != null ? [['Estimated total', `${cur}${confirmed.total}`]] : []),
+                ...(confirmed.total != null ? [[confirmed.gave > 0 ? 'You pay' : 'Estimated total', `${cur}${confirmed.total}`]] : []),
               ].map(([k, v]) => (
                 <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
               ))}
             </dl>
             {confirmed.refused && <p className="mt-6 measure">The referral credit is for new customers, so it isn&rsquo;t on this booking.</p>}
-            <p className="mt-6 measure">The time is an arrival window. You pay after the detail: card, Zelle, Venmo or cash.</p>
+            <p className="mt-6 measure">The time is an arrival window. {confirmed.gave > 0 && !confirmed.total ? `It’s paid for, thanks to ${confirmed.giftFrom}.` : 'You pay after the detail: card, Zelle, Venmo or cash.'}</p>
             {confirmed.freeUntil && (
               <p className="mt-2 measure num">
                 Free to move or cancel until {confirmed.freeUntil}.{' '}
@@ -385,7 +416,13 @@ export default function BookingClient({ catalog: S, photo, review }) {
             <div className="bk-steps min-w-0">
               {/* 1 · CAR */}
               <Step n="1" id="step-car" title="Your car" error={error?.at === 'step-car' ? error.msg : null} done={ready} active={!ready}>
-                {referral && (
+                {gift && (
+                  <p className="bk-plan bk-ref bk-in num" role="status">
+                    {hasGift ? <><strong>{gift.from} got you this one.</strong> It covers {cur}{gift.worth}. A bigger car or extras, you just pay the difference.</>
+                      : <>{gift.state === 'unknown' ? 'We couldn’t open that gift.' : 'That gift was already booked or used.'} <a href={BB.smsHref} className="link">Text us</a> if that&rsquo;s not right. Booking here now is at the normal price.</>}
+                  </p>
+                )}
+                {referral && !hasGift && (
                   <p className="bk-plan bk-ref bk-in num">
                     <strong>{referral.first_name || 'A friend'} sent you.</strong>{' '}
                     {solo ? `The ${cur}${referral.credit} off is for a full detail.`
@@ -393,7 +430,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
                       : `${cur}${referral.credit} comes off your first detail.`}
                   </p>
                 )}
-                {S.standalone.length > 0 && (
+                {S.standalone.length > 0 && !hasGift && (
                   <div>
                     <p className="label" id="svc-label">Service</p>
                     {/* one column per service: .bk-seg's own columns are sized for the four "How often" options */}
@@ -410,7 +447,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
                   </div>
                 )}
 
-                <div className={S.standalone.length > 0 ? 'bk-group' : undefined}>
+                <div className={S.standalone.length > 0 && !hasGift ? 'bk-group' : undefined}>
                   {solo && <p className="label">Vehicle size <span className="bk-hint">Optional</span></p>}
                   <div className="bk-sizes" role="radiogroup" aria-label="Vehicle size">
                     {S.sizes.map((s) => {
@@ -430,7 +467,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
                 </div>
 
                 {!solo && <>
-                <div className="bk-group">
+                {!hasGift && <div className="bk-group">
                   <p className="label" id="freq-label">How often</p>
                   <div className="bk-seg" role="radiogroup" aria-labelledby="freq-label">
                     {FREQS.map((f) => (
@@ -446,7 +483,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
                       Your first visit is a full detail at {planPct(S)}% off. Each visit after costs less than a one-time detail, and we set the rate with you that day.
                     </p>
                   )}
-                </div>
+                </div>}
 
                 <div className="bk-group">
                   {!showAddons && addons.length === 0 ? (
@@ -594,10 +631,11 @@ export default function BookingClient({ catalog: S, photo, review }) {
                 {[
                   ...(solo ? [['Service', sentence(solo.name)]] : [['Detail', S.detail.name]]),
                   ...(!solo || size ? [['Vehicle', size ? sizeName(size) : null]] : []),
-                  ...(solo ? [] : [['How often', sentence(planName)]]),
+                  ...(solo || hasGift ? [] : [['How often', sentence(planName)]]),
                   ...(!solo && addons.length ? [['Extras', addons.map((id) => addonName((S.addons.find((a) => a.id === id) || {}).name)).join(', ')]] : []),
                   ...(totals.minutes ? [['Takes about', fmtDur(totals.minutes)]] : []),
                   ...(totals.discount ? [[`Welcome offer (${offer.pct}% off)`, `-${cur}${totals.discount}`]] : []),
+                  ...(gOff > 0 ? [[`Gift from ${gift.from}`, `-${cur}${gOff}`]] : []),
                   ...(refOff > 0 ? [[`Referral from ${refFrom}`, `-${cur}${refOff}`]] : []),
                   ['When', when || (date ? prettyDate(date) : null)],
                 ].map(([k, v]) => (
@@ -611,7 +649,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
                 <span>{isPlan ? 'First visit' : 'Total'}</span>
                 <span className="bk-total">{priceText}</span>
               </div>
-              <p className="bk-pay">Nothing is charged now. Pay after the detail by card, Zelle, Venmo or cash.</p>
+              <p className="bk-pay">{gOff > 0 && gOff >= totals.price ? `${gift.from} already paid for it.` : 'Nothing is charged now. Pay after the detail by card, Zelle, Venmo or cash.'}</p>
               <div id="bk-policy" className="bk-policy" tabIndex={-1} aria-labelledby="bk-policy-title">
                 <p id="bk-policy-title" className="bk-policy-title">Cancellation policy</p>
                 <ul className="bk-policy-list">
