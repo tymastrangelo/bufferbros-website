@@ -51,7 +51,7 @@ export default async function GiftOrderPage({ params, searchParams }) {
             <h1 id="order-title" className="display pb-3">A detail for {g.to}</h1>
             <span className="rule" aria-hidden />
             <div className="card p-6 mt-10">
-              <Line label={`Full detail, ${size ? sizeName(size).toLowerCase() : 'any car'}`} value={money(g.value)} />
+              <Line label={size ? `Full detail, ${sizeName(size)}` : 'Full detail'} value={money(g.value)} />
               {g.price < g.value && <Line label="Gift discount" value={`-${money(g.value - g.price)}`} />}
               <Line label="Total" value={money(g.price)} strong />
             </div>

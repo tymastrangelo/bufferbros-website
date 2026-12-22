@@ -141,7 +141,7 @@ export default async function HomePage() {
       {S.gift?.on && (
         <section className="section section-raised" aria-labelledby="home-gift">
           <div className="container split">
-            <Photo name="bmw-exterior-01" sizes={PHOTO_SIZES} scroll />
+            <Photo name="defender-exterior-04" sizes={PHOTO_SIZES} scroll />
             <div>
               <h2 id="home-gift" className="h2 turn">Give someone <em>a clean car.</em></h2>
               <p className="lede mt-5">
