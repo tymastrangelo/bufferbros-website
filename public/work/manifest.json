@@ -848,5 +848,47 @@
     "alt": "The same deck boat bow after cleaning, the hull clean and glossy.",
     "notes": "AFTER. Aligned pair prepared separately: nothing mirrored; the after is registered onto the before by a perspective fit, both cropped to a common 3:4 frame with no empty corners. No colour change; the site grade does the rest. The hull registration number is outside the crop.",
     "aligned": true
+  },
+  {
+    "file": "lexus-gx-exterior-01.jpg",
+    "source": "Buffer Bros 2026-12-22/2 Lexus GX/10-50-07_IMG_2501.JPG",
+    "car": "Lexus GX",
+    "kind": "exterior",
+    "orientation": "portrait",
+    "width": 1500,
+    "height": 2000,
+    "pair": null,
+    "plateBlurred": false,
+    "heroGrade": false,
+    "alt": "White Lexus GX at a front three-quarter angle on a concrete driveway, with a tall palm and a white home behind.",
+    "notes": "Portrait; finished. Car fills the lower two thirds, palm and sky above. The crew pickup is cropped out at the left, so the rear wheel and quarter touch the left edge; a stub of blue hose at bottom left. No plate in frame: the homeowner's car in the garage and its plate are outside the crop. Not hero grade: open garage at the right edge (a sign inside it is blurred) and the rear of the car is cut by the frame."
+  },
+  {
+    "file": "lexus-gx-exterior-02.jpg",
+    "source": "Buffer Bros 2026-12-22/2 Lexus GX/10-50-03_IMG_2500.JPG",
+    "car": "Lexus GX",
+    "kind": "exterior",
+    "orientation": "landscape",
+    "width": 2000,
+    "height": 1500,
+    "pair": null,
+    "plateBlurred": true,
+    "heroGrade": false,
+    "alt": "White Lexus GX at a front three-quarter angle from the passenger side, on a concrete driveway beside an open garage.",
+    "notes": "Landscape; finished. Same visit as lexus-gx-exterior-01. The crew pickup and its plate are cropped out at the left (the rear wheel touches the left edge) and a cleaning bucket is cropped out at the right; blue hose at far left. Not hero grade: open garage at the right with the homeowner's black car in it; that car's plate is blurred."
+  },
+  {
+    "file": "rangerover-interior-01.jpg",
+    "source": "Buffer Bros 2026-12-22/1 Range Rover/09-04-53_IMG_2494.JPG",
+    "car": "Range Rover",
+    "kind": "interior",
+    "orientation": "landscape",
+    "width": 2000,
+    "height": 1500,
+    "pair": null,
+    "plateBlurred": false,
+    "heroGrade": false,
+    "alt": "Black leather seats, steering wheel and gloss-black console inside a Range Rover, seen from the open driver door.",
+    "notes": "Landscape; finished, no towels or wrap in frame. Cropped off the left so a car on a lift in the neighboring garage is gone; the steering wheel stays whole. A white mailbox seen through the passenger window is lightly blurred (nothing on it was legible). The house with a security camera and a red bow shows through the windshield at upper left."
   }
 ]

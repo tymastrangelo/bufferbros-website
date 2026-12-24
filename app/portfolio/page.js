@@ -24,10 +24,11 @@ export const metadata = {
 // interiors). defender-exterior-01 opens the page. The order balances the three columns at 1440 and
 // 1024 and the two on phones (checked in the browser), with no car twice in a row in a column.
 const GALLERY = [
-  'mini-exterior-01', 'boat-outboard-02', 'genesis-interior-after-01', 'audi-exterior-01',
-  'mercedes-exterior-03', 'bentley-interior-01', 'ram-interior-after-03', 'lexus-interior-after-02',
-  'mercedes-interior-01', 'boat-bow-02', 'bentley-interior-02', 'aston-exterior-03',
-  'genesis-interior-after-02', 'defender-foam-01',
+  'mini-exterior-01', 'boat-outboard-02', 'genesis-interior-after-01', 'lexus-gx-exterior-01',
+  'audi-exterior-01', 'mercedes-exterior-03', 'bentley-interior-01', 'ram-interior-after-03',
+  'lexus-interior-after-02', 'mercedes-interior-01', 'boat-bow-02', 'lexus-gx-exterior-02',
+  'rangerover-interior-01', 'bentley-interior-02', 'aston-exterior-03', 'genesis-interior-after-02',
+  'defender-foam-01',
 ];
 
 // True before/after pairs. Only pairs whose two photos line up under the slider go here.
