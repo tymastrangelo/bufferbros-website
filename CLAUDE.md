@@ -175,6 +175,8 @@ this section and `docs/design-system.md`.
   `walkup_rain_remind()` (0082, the morning after rain, once a card; `/api/walkup/rain` and `lib/rain.js` read the weather service).
 - Its look is the member card's, on purpose (Tyler, 2026-12-24: "build off the member card style"): same black, photo strip, logo and
   system type, with the money off as the primary field. He turned down a blue card with a drawn banner and a type-only one.
+  No QR on it, at his word: it only opened the holder's own offer. "Tap ••• up top" points to the link on the back; the QR
+  arrives when the pass turns into the member card.
 
 ## Apple Wallet pass (live since 2026-12-20)
 
