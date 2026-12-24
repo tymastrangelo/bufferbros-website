@@ -172,7 +172,8 @@ this section and `docs/design-system.md`.
 - The pass (`buildWalkupPass`) is a storeCard so it can turn into the loyalty card after the detail: same serial, `buildPass(card,
   token, serial)`. `/api/wallet/pass/[token]` hands out that serial too, so nobody ends up with two cards. The `news` field on the
   back is the only one that notifies; only `walkup_remind()` in the database changes it.
-- Its look (Tyler, 2026-12-24): the logo's blue, with a banner of the Aston and the amount as the biggest thing on it. The amount is
+- Its look (Tyler, 2026-12-24): the logo's blue. The offer's banner is type only (he wanted no photo on it), the amount in a
+  white badge; the loyalty side has the Aston with the amount big on it. The amount is
   a setting, so `lib/wallet-strip.js` puts the banner together from the parts in `lib/wallet-strip-art.js`; change photos or type in
   `scripts/wallet-strips.mjs` and rerun it. The loyalty card it turns into keeps the look (`turnedPass`); everyone else's card is
   still the black one below.
