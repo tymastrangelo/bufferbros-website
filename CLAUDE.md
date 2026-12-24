@@ -171,7 +171,8 @@ this section and `docs/design-system.md`.
   the card is the booking's referral code. Any "no" falls back to the ordinary referral rules.
 - The pass (`buildWalkupPass`) is a storeCard so it can turn into the loyalty card after the detail: same serial, `buildPass(card,
   token, serial)`. `/api/wallet/pass/[token]` hands out that serial too, so nobody ends up with two cards. The `news` field on the
-  back is the only one that notifies; only `walkup_remind()` in the database changes it.
+  back is the only one that notifies; only the database changes it: `walkup_remind()` (a week and 2 days before the last day) and
+  `walkup_rain_remind()` (0082, the morning after rain, once a card; `/api/walkup/rain` and `lib/rain.js` read the weather service).
 - Its look (Tyler, 2026-12-24): the logo's blue. The offer's banner is type only (he wanted no photo on it), the amount in a
   white badge; the loyalty side has the Aston with the amount big on it. The amount is
   a setting, so `lib/wallet-strip.js` puts the banner together from the parts in `lib/wallet-strip-art.js`; change photos or type in
