@@ -157,13 +157,15 @@ this section and `docs/design-system.md`.
   `price` stays the full one: the database takes the credit off at completion. `referralOff()` in `lib/offer.js`
   is the one rule for both. **Team cards** (admin migration 0073, table
   `team_cards`; `owner: true` in the RPC answers) are Tyler's and the crew's: same credit for the friend, none for
-  the holder, a pass that is only the offer and the QR, and `/r/CODE` redirects straight to `/booking?ref=CODE`.
+  the holder, a pass that is only the offer and the QR, and `/r/CODE` redirects to `/o/CODE` (below), or to
+  `/booking?ref=CODE` while walk-up cards are switched off.
   Tyler makes them in the dashboard on Team. Saving `attribution` with a code that is good for the booking makes the
   database link it to a client (0074: an exact match, else a new one), so the credit needs no step from Tyler.
 
 ## Walk-up cards (admin migration 0081, 2026-12-24)
 
-- Someone likes the work but isn't ready to book: a worker shows a QR (dashboard `/walkup`) that opens `/o/<team code>`; a first
+- Someone likes the work but isn't ready to book: a worker shows their team card (Wallet, or dashboard `/walkup`: the same `/r/CODE`),
+  which opens `/o/<team code>` with a Book now button (the plain $20 referral) for whoever is ready; a first
   name makes a card at `/offer/<code>` and in Apple Wallet: money off a first full detail with a last day. Amount, days, the switch
   and the reminders are in the dashboard (Marketing, Walk-ups); nothing is hard-coded here. `lib/walkup-db.js` reads it all.
 - `/booking?offer=CODE` (or the code this browser saved in `bb_walkup`) shows it where the referral credit would be; `/api/book`

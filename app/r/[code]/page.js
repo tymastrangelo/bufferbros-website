@@ -24,7 +24,7 @@ export async function generateMetadata({ params }) {
 export default async function ReferralPage({ params }) {
   const r = await getReferral((await params).code);
   if (!r) redirect('/');
-  if (r.owner) redirect(`/booking?ref=${(await params).code.toUpperCase()}`); // a team card goes straight to booking
+  if (r.owner) redirect(`/o/${(await params).code.toUpperCase()}`); // a team card hands out an offer card, or goes to booking when those are off
   const { google } = await getCatalog();
   const off = money(r.credit);
   const title = r.first_name ? `${r.first_name} sent you` : `${off} off your first detail`;
