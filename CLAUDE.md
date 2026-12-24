@@ -161,6 +161,18 @@ this section and `docs/design-system.md`.
   Tyler makes them in the dashboard on Team. Saving `attribution` with a code that is good for the booking makes the
   database link it to a client (0074: an exact match, else a new one), so the credit needs no step from Tyler.
 
+## Walk-up cards (admin migration 0081, 2026-12-24)
+
+- Someone likes the work but isn't ready to book: a worker shows a QR (dashboard `/walkup`) that opens `/o/<team code>`; a first
+  name makes a card at `/offer/<code>` and in Apple Wallet: money off a first full detail with a last day. Amount, days, the switch
+  and the reminders are in the dashboard (Marketing, Walk-ups); nothing is hard-coded here. `lib/walkup-db.js` reads it all.
+- `/booking?offer=CODE` (or the code this browser saved in `bb_walkup`) shows it where the referral credit would be; `/api/book`
+  asks `walkup_check` again with the contact and ties it with `walkup_book`. It replaces the $20 and never stacks. Whoever showed
+  the card is the booking's referral code. Any "no" falls back to the ordinary referral rules.
+- The pass (`buildWalkupPass`) is a storeCard so it can turn into the loyalty card after the detail: same serial, `buildPass(card,
+  token, serial)`. `/api/wallet/pass/[token]` hands out that serial too, so nobody ends up with two cards. The `news` field on the
+  back is the only one that notifies; only `walkup_remind()` in the database changes it.
+
 ## Apple Wallet pass (live since 2026-12-20)
 
 - **What:** "Add to Apple Wallet" on `/card/[token]` → `app/api/wallet/pass/[token]` hands out a signed

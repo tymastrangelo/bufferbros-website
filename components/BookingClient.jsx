@@ -16,6 +16,7 @@ import { addonName, addonNote, sentence, sizeName } from '@/lib/format';
 import { getAttribution, trackBooking } from '@/lib/track';
 import { clearClaim, getClaim, referralCode, referralOff, welcomeFor } from '@/lib/offer';
 import { giftOff } from '@/lib/gift';
+import { WALKUP_KEY } from '@/components/WalkupActions';
 import { quote, toggleAddon, oneOfGroup, addonFor, planPct, standaloneFor, firstVisitPrice as firstVisit } from '@/lib/quote';
 import Wheel from '@/components/Wheel';
 import BookingHead from '@/components/booking/Head';
@@ -157,16 +158,34 @@ export default function BookingClient({ catalog: S, photo, review }) {
     window.addEventListener('bb:offer-claimed', sync);
     return () => window.removeEventListener('bb:offer-claimed', sync);
   }, [S]);
-  // a friend's referral link (/r/CODE, or ?ref= when the browser keeps no storage): the credit shows in the total
-  const [referral, setReferral] = useState(null); // { code, first_name, credit, min_price }
+  // a friend's referral link (/r/CODE, or ?ref= when the browser keeps no storage): the credit shows in the total.
+  // A walk-up card (/booking?offer=CODE from their card or Wallet pass, or the one this browser saved) takes its place while it's good.
+  const [referral, setReferral] = useState(null); // { code, first_name, credit, min_price, walkup: the card's code or undefined }
+  const [oldCard, setOldCard] = useState(null); // why the card in the link gives nothing: expired | booked | used | off | unknown
   useEffect(() => {
-    const code = S.loyaltyOn ? referralCode(getAttribution()) || referralCode({ last: { ref: params.get('ref') } }) : null;
-    if (!code) return setReferral(null);
     let stale = false;
-    fetch(`/api/referral?code=${encodeURIComponent(code)}`)
+    const friend = () => {
+      const code = S.loyaltyOn ? referralCode(getAttribution()) || referralCode({ last: { ref: params.get('ref') } }) : null;
+      if (!code) return setReferral(null);
+      fetch(`/api/referral?code=${encodeURIComponent(code)}`)
+        .then((r) => r.json())
+        .then((d) => { if (!stale) setReferral(d.ok ? { code, ...d.referral } : null); })
+        .catch(() => {}); // no answer: the page shows full prices, /api/book still checks the code
+    };
+    const linked = params.get('offer');
+    let saved = null;
+    try { saved = localStorage.getItem(WALKUP_KEY); } catch { /* storage blocked */ }
+    if (!linked && !saved) { friend(); return () => { stale = true; }; }
+    fetch(`/api/walkup?code=${encodeURIComponent(linked || saved)}`)
       .then((r) => r.json())
-      .then((d) => { if (!stale) setReferral(d.ok ? { code, ...d.referral } : null); })
-      .catch(() => {}); // no answer: the page shows full prices, /api/book still checks the code
+      .then((d) => {
+        if (stale) return;
+        const state = d.ok ? d.card.state : 'unknown';
+        setOldCard(linked && state !== 'ready' ? state : null);
+        if (state === 'ready') setReferral(d.card);
+        else friend();
+      })
+      .catch(() => { if (!stale) friend(); });
     return () => { stale = true; };
   }, [S, params]);
   // a gifted detail (/booking?gift=CODE, from the voucher page or the Wallet pass): one-time detail only, nothing else on top
@@ -190,6 +209,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
     return () => { stale = true; };
   }, [giftParam, S]);
   const hasGift = gift?.state === 'ready';
+  const hasCard = !!referral?.walkup && !hasGift;
   const slotLoad = useRef(0);
 
   const addonQuote = useCallback((a) => addonFor(a, sizeId), [sizeId]);
@@ -201,13 +221,14 @@ export default function BookingClient({ catalog: S, photo, review }) {
 
   // one calculation, shared with /api/book (lib/quote.js): the server recomputes the same total
   const totals = useMemo(
-    () => quote(S, { packageId: service, sizeId, addonIds: addons, isPlan, welcomePct: offer && !hasGift ? offer.pct : 0 }),
-    [S, service, sizeId, isPlan, addons, offer, hasGift],
+    () => quote(S, { packageId: service, sizeId, addonIds: addons, isPlan, welcomePct: offer && !hasGift && !hasCard ? offer.pct : 0 }),
+    [S, service, sizeId, isPlan, addons, offer, hasGift, hasCard],
   );
 
   const gOff = giftOff(gift, { price: totals.price, isPlan, solo: !!solo });
   const refOff = hasGift ? 0 : referralOff(referral, { price: totals.price, isPlan, solo: !!solo });
   const refFrom = referral?.first_name || 'your friend';
+  const refLabel = referral?.walkup ? 'Your first detail offer' : `Referral from ${refFrom}`;
 
   /* open times for the chosen day. Times loaded for another day or duration never show: until the
      new ones arrive the list reads as loading (no one-frame flash of the old day). */
@@ -302,6 +323,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
       agreedPolicy: POLICY.version, // the ticked cancellation policy box; /api/book records it on the appointment
       attribution: { ...attr, heard: heard === FRIEND && friend.trim() ? `${heard}: ${friend.trim().slice(0, 80)}` : heard },
       giftCode: hasGift ? gift.code : undefined, // checked again and claimed by the server
+      walkupCode: hasCard ? referral.walkup : undefined, // same
       offerCode: offer && totals.discount > 0 ? offer.code : null, // the server claims it for the booking email only
       bb_hp: trap,
     };
@@ -320,7 +342,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
         if (data.id) trackBooking({ value: paid, id: data.id }); // no id = the honeypot's pretend success
         if (data.welcomeApplied || data.offerInvalid) clearClaim(); // used up or gone: stop showing it
         // the page showed a welcome discount the server did not give: show the real total on the confirmation
-        setConfirmed({ when: data.when, packageName, freeUntil: freeUntil(date, startMin, policyHours(isPlan)), plan: isPlan, off, gave, giftFrom: gift?.from, refused: refOff > 0 && !off && !!data.referralRefused, ...((off > 0 || gave > 0 || refOff > 0 || (totals.discount > 0 && !data.welcomeApplied)) && Number.isFinite(data.price) ? { total: paid - gave } : {}) });
+        setConfirmed({ when: data.when, packageName, freeUntil: freeUntil(date, startMin, policyHours(isPlan)), plan: isPlan, off, offLabel: data.walkupOff ? 'Your first detail offer' : `Referral from ${refFrom}`, gave, giftFrom: gift?.from, refused: refOff > 0 && !off && !!data.referralRefused, ...((off > 0 || gave > 0 || refOff > 0 || (totals.discount > 0 && !data.welcomeApplied)) && Number.isFinite(data.price) ? { total: paid - gave } : {}) });
         window.scrollTo({ top: 0 });
       } else if (data && SERVER[data.error]?.[0] === 'gift') {
         setGift({ ...gift, state: 'used' });
@@ -354,13 +376,13 @@ export default function BookingClient({ catalog: S, photo, review }) {
                 ['Where', contact.address.trim()],
                 ['Confirmation to', contact.email.trim()],
                 ...(confirmed.gave > 0 ? [[`Gift from ${confirmed.giftFrom}`, `-${cur}${confirmed.gave}`]] : []),
-                ...(confirmed.off > 0 ? [[`Referral from ${refFrom}`, `-${cur}${confirmed.off}`]] : []),
+                ...(confirmed.off > 0 ? [[confirmed.offLabel, `-${cur}${confirmed.off}`]] : []),
                 ...(confirmed.total != null ? [[confirmed.gave > 0 ? 'You pay' : 'Estimated total', `${cur}${confirmed.total}`]] : []),
               ].map(([k, v]) => (
                 <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
               ))}
             </dl>
-            {confirmed.refused && <p className="mt-6 measure">The referral credit is for new customers, so it isn&rsquo;t on this booking.</p>}
+            {confirmed.refused && <p className="mt-6 measure">{hasCard ? 'The offer' : 'The referral credit'} is for new customers, so it isn&rsquo;t on this booking.</p>}
             <p className="mt-6 measure">The time is an arrival window. {confirmed.gave > 0 && !confirmed.total ? `It’s paid for, thanks to ${confirmed.giftFrom}.` : 'You pay after the detail: card, Zelle, Venmo or cash.'}</p>
             {confirmed.freeUntil && (
               <p className="mt-2 measure num">
@@ -422,7 +444,21 @@ export default function BookingClient({ catalog: S, photo, review }) {
                       : <>{gift.state === 'unknown' ? 'We couldn’t open that gift.' : 'That gift was already booked or used.'} <a href={BB.smsHref} className="link">Text us</a> if that&rsquo;s not right. Booking here now is at the normal price.</>}
                   </p>
                 )}
-                {referral && !hasGift && (
+                {oldCard && !gift && (
+                  <p className="bk-plan bk-ref bk-in num" role="status">
+                    {{ expired: 'That offer ran out.', unknown: 'We couldn’t open that offer.', off: 'That offer isn’t active any more.' }[oldCard] || 'That offer was already booked or used.'}{' '}
+                    <a href={BB.smsHref} className="link">Text us</a> if that&rsquo;s not right.
+                  </p>
+                )}
+                {hasCard && (
+                  <p className="bk-plan bk-ref bk-in num">
+                    <strong>{cur}{referral.credit} off your first detail.</strong>{' '}
+                    {solo ? 'It’s for a full detail, so it isn’t on this one.'
+                      : isPlan ? `With a plan, the first visit is already ${planPct(S)}% off instead.`
+                      : 'It’s in your total.'}
+                  </p>
+                )}
+                {referral && !hasGift && !hasCard && (
                   <p className="bk-plan bk-ref bk-in num">
                     <strong>{referral.first_name || 'A friend'} sent you.</strong>{' '}
                     {solo ? `The ${cur}${referral.credit} off is for a full detail.`
@@ -636,7 +672,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
                   ...(totals.minutes ? [['Takes about', fmtDur(totals.minutes)]] : []),
                   ...(totals.discount ? [[`Welcome offer (${offer.pct}% off)`, `-${cur}${totals.discount}`]] : []),
                   ...(gOff > 0 ? [[`Gift from ${gift.from}`, `-${cur}${gOff}`]] : []),
-                  ...(refOff > 0 ? [[`Referral from ${refFrom}`, `-${cur}${refOff}`]] : []),
+                  ...(refOff > 0 ? [[refLabel, `-${cur}${refOff}`]] : []),
                   ['When', when || (date ? prettyDate(date) : null)],
                 ].map(([k, v]) => (
                   <div key={k}>

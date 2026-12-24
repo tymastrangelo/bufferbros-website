@@ -27,7 +27,7 @@ const mdy = (d) => when(d, { month: 'long', day: 'numeric', year: 'numeric' });
 const monthName = (ym) => when(`${ym}-15`, { month: 'long', year: 'numeric' });
 const money = (n) => `$${(+n).toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(+n) ? 0 : 2, maximumFractionDigits: 2 })}`;
 const METHOD = { cash: 'cash', zelle: 'Zelle', venmo: 'Venmo', card: 'card', check: 'check', other: 'other' };
-const OFFER = { comeback: 'Come-back credit', referral_sent: 'Referral credit', referral_joined: 'Referral credit', make_good: 'Credit', member_perk: 'Member perk', gift: 'Gift' };
+const OFFER = { comeback: 'Come-back credit', referral_sent: 'Referral credit', referral_joined: 'Referral credit', make_good: 'Credit', member_perk: 'Member perk', gift: 'Gift', walkup: 'First detail offer' };
 const CADENCE = { weekly: 'Weekly', biweekly: 'Every other week', monthly: 'Monthly' };
 const andList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 

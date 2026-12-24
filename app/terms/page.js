@@ -16,7 +16,7 @@ export default function TermsPage() {
         <div className="sticky">
           <h1 className="h2">Terms &amp; Conditions</h1>
           <span className="rule" aria-hidden />
-          <p className="small mt-4 text-fg-2">Last updated: December 22, 2026</p>
+          <p className="small mt-4 text-fg-2">Last updated: December 24, 2026</p>
         </div>
 
         <div className="prose-legal max-w-prose">
@@ -44,6 +44,7 @@ export default function TermsPage() {
             <li>Seasonal offers appear on our website from time to time, each with its own end date.</li>
             <li>New customers who join our email list can receive a 5% welcome code. It applies to one-time details only and does not combine with other offers or with the first-detail discount on a maintenance plan.</li>
             <li>When an existing customer refers a new customer, both may receive a credit toward a detail. We apply referral credits after the referred customer&apos;s first detail is completed.</li>
+            <li>An offer card you save after meeting us takes the amount shown on it off a new customer&apos;s first full, one-time detail. Book by the last day on the card. It works once and doesn&apos;t combine with other offers or with the first-detail discount on a maintenance plan.</li>
             <li>The amounts and conditions of offers and credits are set by Buffer Bros and can change.</li>
           </ul>
 

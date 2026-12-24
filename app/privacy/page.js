@@ -16,7 +16,7 @@ export default function PrivacyPage() {
         <div className="sticky">
           <h1 className="h2">Privacy Policy</h1>
           <span className="rule" aria-hidden />
-          <p className="small mt-4 text-fg-2">Last updated: December 2, 2026</p>
+          <p className="small mt-4 text-fg-2">Last updated: December 24, 2026</p>
         </div>
 
         <div className="prose-legal max-w-prose">
@@ -27,6 +27,7 @@ export default function PrivacyPage() {
           <li>When you book online, we collect your name, mobile number, email address, and the address where the vehicle will be; your vehicle size, the service, how often you want it, any extras, the date and time you choose, and the estimated price; whether you will be home; any notes you add, such as the make and model or a gate code; and, if you choose to tell us, how you heard about us and who referred you.</li>
           <li>When you ask for a boat quote, we collect your name, phone number, your email address if you give it, details about each boat (make and model, length, and where it is kept), your notes, and any photos you upload.</li>
           <li>When you join our email list, we collect your email address.</li>
+          <li>When you save an offer card after meeting us, we collect your first name. If you add it to Apple Wallet, Apple gives us a token that lets us update the card on your phone.</li>
           <li>When you contact us or we work on your vehicle, we keep our text and email conversations with you, notes about your vehicle and service, records of what you paid and when, and photos of your vehicle taken before and after the detail.</li>
           <li>When you visit the site, we record where you came from, such as the ad, campaign, or website that sent you (see &ldquo;Cookies and tracking&rdquo; below). Cloudflare, which delivers the site, and Google, through the tags described below, also receive standard technical information such as your IP address, browser and device type, and the pages you visit.</li>
         </ul>
@@ -58,6 +59,7 @@ export default function PrivacyPage() {
         <ul>
           <li>Where you came from: ad and campaign tags (such as utm parameters and ad click ids like gclid and fbclid), a referral code if your link had one, the website that sent you, and the first page you landed on. This is sent with a booking, boat quote request, or email signup so we know which channel brought you.</li>
           <li>Whether you have seen our offer popup and, if you claimed the welcome code, the code and the email address you used, so the booking page can apply it.</li>
+          <li>If you saved an offer card, its code, so the booking page can apply it. A cookie keeps the same code so scanning again opens the card you have.</li>
         </ul>
         <p>These items stay in your browser until you clear them. To limit tracking, you can block or clear cookies and site data in your browser settings, turn off personalized ads in Google&apos;s <a href="https://myadcenter.google.com/">My Ad Center</a>, and install the <a href="https://tools.google.com/dlpage/gaoptout">Google Analytics opt-out browser add-on</a>. Google explains how it uses information from sites like ours at <a href="https://policies.google.com/technologies/partner-sites">policies.google.com/technologies/partner-sites</a>.</p>
 
