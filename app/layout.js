@@ -78,7 +78,6 @@ const jsonLd = (S) => ({
         itemListElement: [
           { '@type': 'Offer', itemOffered: { '@type': 'Service', '@id': DETAIL_ID, name: S.detail.name, serviceType: 'Mobile car detailing', description: 'Complete interior and exterior mobile detail, priced by vehicle size.' } },
           { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Maintenance detailing plans', serviceType: 'Mobile car detailing', description: 'Weekly, bi-weekly or monthly recurring details at a lower per-visit rate.' } },
-          { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Ceramic coating', serviceType: 'Ceramic coating', description: 'Ceramic paint protection applied at your home.' } },
           { '@type': 'Offer', itemOffered: { '@type': 'Service', name: 'Boat detailing', serviceType: 'Mobile boat detailing', description: 'Mobile boat detailing at your dock, lift or trailer, quoted individually.' } },
           ...S.standalone.map((s) => ({ '@type': 'Offer', price: s.price, priceCurrency: 'USD', itemOffered: { '@type': 'Service', name: sentence(s.name), serviceType: sentence(s.name), description: addonNote(s.note) } })),
         ],

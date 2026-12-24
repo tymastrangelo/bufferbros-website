@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: { absolute: 'Boat Detailing on Marco Island & Naples, FL | Buffer Bros' },
-  description: 'Mobile boat detailing on Marco Island and in Naples, FL. Wash, wax, oxidation removal, interior and ceramic at your dock, lift or trailer. Quoted per boat.',
+  description: 'Mobile boat detailing on Marco Island and in Naples, FL. Wash, wax, oxidation removal and interior at your dock, lift or trailer. Quoted per boat.',
   alternates: { canonical: '/boats' },
   openGraph: { ...OG, title: 'Boat Detailing | Buffer Bros', description: 'Boat detailing at your dock, lift or trailer on Marco Island and in Naples. Every boat is quoted by hull size and condition.', url: '/boats' },
 };
