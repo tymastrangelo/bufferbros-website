@@ -11,8 +11,8 @@ export async function POST(request) {
   if (!walletConfigured()) return Response.json({ error: 'Not set up yet.' }, { status: 503 });
   if (!sameSecret(request.headers.get('authorization'), `Bearer ${process.env.WALLET_AUTH_SECRET}`)) return Response.json({ error: 'Unauthorized' }, { status: 401 });
   try {
-    const dry = await readRain();
-    return Response.json({ dry, sent: dry ? await remindAfterRain(dry) : 0 });
+    const { dry, saw } = await readRain();
+    return Response.json({ dry, sent: dry ? await remindAfterRain(dry) : 0, saw });
   } catch (err) {
     console.error('walkup: rain check failed', err.status ?? err.message);
     return Response.json({ error: 'No weather today.' }, { status: 502 });
