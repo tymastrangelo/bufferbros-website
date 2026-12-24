@@ -173,11 +173,8 @@ this section and `docs/design-system.md`.
   token, serial)`. `/api/wallet/pass/[token]` hands out that serial too, so nobody ends up with two cards. The `news` field on the
   back is the only one that notifies; only the database changes it: `walkup_remind()` (a week and 2 days before the last day) and
   `walkup_rain_remind()` (0082, the morning after rain, once a card; `/api/walkup/rain` and `lib/rain.js` read the weather service).
-- Its look (Tyler, 2026-12-24): the logo's blue. The offer's banner is type only (he wanted no photo on it), the amount in a
-  white badge; the loyalty side has the Aston with the amount big on it. The amount is
-  a setting, so `lib/wallet-strip.js` puts the banner together from the parts in `lib/wallet-strip-art.js`; change photos or type in
-  `scripts/wallet-strips.mjs` and rerun it. The loyalty card it turns into keeps the look (`turnedPass`); everyone else's card is
-  still the black one below.
+- Its look is the member card's, on purpose (Tyler, 2026-12-24: "build off the member card style"): same black, photo strip, logo and
+  system type, with the money off as the primary field. He turned down a blue card with a drawn banner and a type-only one.
 
 ## Apple Wallet pass (live since 2026-12-20)
 
