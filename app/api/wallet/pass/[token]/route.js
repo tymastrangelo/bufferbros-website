@@ -1,6 +1,6 @@
 import { getCard } from '@/lib/loyalty';
 import { walletConfigured, buildPass, signPass, serialFor, pkpassResponse } from '@/lib/wallet';
-import { savePass } from '@/lib/wallet-db';
+import { cardStrip, savePass } from '@/lib/wallet-db';
 import { walkupSerial } from '@/lib/walkup-db';
 
 export const dynamic = 'force-dynamic';
@@ -17,8 +17,9 @@ export async function GET(_request, { params }) {
   // The row lets the web service find the card again by serial. A failure still hands out the pass;
   // it just won't update until the next download.
   await savePass(serial, token).catch((err) => console.error('wallet: save pass failed', err.status ?? 'network'));
+  const strip = await cardStrip(token);
   try {
-    return pkpassResponse(signPass(buildPass(card, token, serial)));
+    return pkpassResponse(signPass(buildPass(card, token, serial), strip));
   } catch (err) {
     console.error('wallet: signing failed', err.message);
     return Response.json({ error: 'The pass could not be made. Try again later.' }, { status: 500 });

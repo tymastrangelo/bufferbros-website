@@ -194,6 +194,10 @@ this section and `docs/design-system.md`.
   by `scripts/wallet-images.mjs`; credit is the primary field, the offer (next or first detail) is the
   header, the name is on the back, the QR is the referral link `/r/CODE` for a friend to scan (the card link is on the back), background `rgb(11, 11, 11)`. To change the design, edit
   `buildPass` or rerun `node scripts/wallet-images.mjs`, then deploy (the deploy pushes every pass).
+- **A client's own car:** a loyalty pass gets the client's own car in place of the Aston when the dashboard has set
+  one (admin migration 0084, client page > Loyalty > Car on it). `cardStrip` in `lib/wallet-db.js` reads the finished strip
+  from the private `job-photos` bucket; the grade is the same as here (admin `src/lib/card-strip.ts`), so change both
+  together. Those pictures never go in this public repo.
 - **Gate:** `walletConfigured()` needs every `WALLET_*` var below except the passphrase; otherwise the
   button does not render and every wallet route answers 503. Push needs the `APNS_*` vars too.
 - **Env (Cloudflare secrets):** the six `WALLET_*` secrets are set: `WALLET_PASS_TYPE_ID`,

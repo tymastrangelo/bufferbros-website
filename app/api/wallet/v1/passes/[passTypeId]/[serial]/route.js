@@ -2,7 +2,7 @@ import { getCard } from '@/lib/loyalty';
 import { getVoucher } from '@/lib/gift-db';
 import { getWalkup } from '@/lib/walkup-db';
 import { walletRefusal, buildPass, buildGiftPass, buildWalkupPass, signPass, pkpassResponse } from '@/lib/wallet';
-import { passBySerial } from '@/lib/wallet-db';
+import { cardStrip, passBySerial } from '@/lib/wallet-db';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,8 +26,9 @@ export async function GET(request, { params }) {
   const [card, build] = row.token ? [await getCard(row.token), (c) => buildPass(c, row.token, serial)]
     : row.gift ? [await getVoucher(row.gift), buildGiftPass] : [await getWalkup(row.walkup), buildWalkupPass];
   if (row.token ? !card?.status : !card) return new Response(null, { status: 404 }); // loyalty off or the customer archived
+  const strip = row.token ? await cardStrip(row.token) : null;
   try {
-    return pkpassResponse(signPass(build(card)), { 'last-modified': new Date(modified).toUTCString() });
+    return pkpassResponse(signPass(build(card), strip), { 'last-modified': new Date(modified).toUTCString() });
   } catch (err) {
     console.error('wallet: signing failed', err.message);
     return new Response(null, { status: 500 });
