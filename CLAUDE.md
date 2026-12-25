@@ -168,6 +168,9 @@ this section and `docs/design-system.md`.
   which opens `/o/<team code>` with a Book now button (the plain $20 referral) for whoever is ready; a first
   name makes a card at `/offer/<code>` and in Apple Wallet: money off a first full detail with a last day. Amount, days, the switch
   and the reminders are in the dashboard (Marketing, Walk-ups); nothing is hard-coded here. `lib/walkup-db.js` reads it all.
+- Clients' referral links do the same since 2026-12-25 (admin migration 0083): `/r/CODE` goes to `/o/CODE`, the page says who sent them, and the
+  client still gets their referral credit when the friend's detail is done. With the switch off, `/r/CODE` shows its own page again. Your own
+  card, or one from your own address, gives nothing (`reason: own`).
 - `/booking?offer=CODE` (or the code this browser saved in `bb_walkup`) shows it where the referral credit would be; `/api/book`
   asks `walkup_check` again with the contact and ties it with `walkup_book`. It replaces the $20 and never stacks. Whoever showed
   the card is the booking's referral code. Any "no" falls back to the ordinary referral rules.

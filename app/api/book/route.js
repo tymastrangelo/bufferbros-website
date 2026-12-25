@@ -118,7 +118,7 @@ export async function POST(request) {
   if (gift) { delete attr?.first?.ref; delete attr?.last?.ref; }
   // A walk-up card (admin migration 0081): its own amount instead of the $20, and whoever showed it gets the referral, so the
   // booking carries their code. No longer good for any reason = the usual referral rules, as if there were no card.
-  const card = !gift && walkupCode && !solo ? await checkWalkup(walkupCode, { email, phone }) : null;
+  const card = !gift && walkupCode && !solo ? await checkWalkup(walkupCode, { email, phone, address }) : null;
   if (card?.ok && card.ref) attr = { ...attr, last: { ...attr?.last, ref: card.ref } };
   // WELCOME5 only while the code works (a live offer can pause it), the booking is not a referred friend's
   // (referred friends get the $20 referral credit instead of the 5%, never both: lib/offer.js welcomeFor) AND an
@@ -152,7 +152,7 @@ export async function POST(request) {
   const staffNotes = [
     notes,
     welcome && 'Welcome offer WELCOME5 (5% off, price already reduced)',
-    refOff > 0 && card?.ok && `Walk-up card from ${refFrom}: $${refOff} off, so they pay $${price - refOff}. It comes off by itself when the job is completed.`,
+    refOff > 0 && card?.ok && `Offer card from ${refFrom}: $${refOff} off, so they pay $${price - refOff}. It comes off by itself when the job is completed.`,
     refOff > 0 && !card?.ok && `Referred by ${refFrom} (code ${code}): $${refOff} off, so they pay $${price - refOff}. It comes off by itself when the job is completed.`,
     ref && ref.ok === false && `Used ${refFrom}'s referral link (code ${code}), no credit: ${REF_NO[ref.reason] || 'not a new customer'}.`,
     gift && `Gift from ${gift.from} (voucher ${showCode(gift.code)}): covers $${gOff}, ${price > gOff ? `so they pay $${price - gOff}` : 'nothing to collect'}. It comes off by itself when the job is completed.`,
@@ -240,7 +240,7 @@ export async function POST(request) {
        <strong>Address:</strong> ${escapeHtml(address)}</p>
     ${solo ? '' : `<p><strong>Add-ons:</strong> ${escapeHtml(addonList)}</p>`}
     <p><strong>Est. price:</strong> $${price}</p>
-    ${card?.ok && refOff > 0 ? `<p><strong>Walk-up card:</strong> $${refOff} off, shown by ${escapeHtml(refFrom)}. They pay $${price - refOff}. ${cardSaved ? 'It comes off by itself when the job is completed.' : 'The card could NOT be tied to this job. Put it on in Marketing, Walk-ups before you complete it.'}</p>` : refOff > 0 ? `<p><strong>Referral:</strong> $${refOff} off from ${escapeHtml(refFrom)} (code ${escapeHtml(code)}). They pay $${price - refOff}. ${attrSaved ? 'It comes off by itself when the job is completed.' : 'The code could not be saved, so link the booking to a customer and set who referred them before you complete it.'}</p>` : ''}
+    ${card?.ok && refOff > 0 ? `<p><strong>Offer card:</strong> $${refOff} off, from ${escapeHtml(refFrom)}. They pay $${price - refOff}. ${cardSaved ? 'It comes off by itself when the job is completed.' : 'The card could NOT be tied to this job. Put it on in Marketing, Walk-ups before you complete it.'}</p>` : refOff > 0 ? `<p><strong>Referral:</strong> $${refOff} off from ${escapeHtml(refFrom)} (code ${escapeHtml(code)}). They pay $${price - refOff}. ${attrSaved ? 'It comes off by itself when the job is completed.' : 'The code could not be saved, so link the booking to a customer and set who referred them before you complete it.'}</p>` : ''}
     ${gift ? `<p><strong>Gift:</strong> from ${escapeHtml(gift.from)}, voucher ${showCode(gift.code)}, covers $${gOff}. They pay $${price - gOff}. ${giftSaved ? 'It comes off by itself when the job is completed.' : 'The voucher could NOT be tied to this job, maybe because it was used for another booking a moment ago. Check Marketing, Gifts before you go.'}</p>` : ''}
     <p><strong>Notes:</strong> ${escapeHtml(notes) || '-'}</p>
     <p><strong>Found us:</strong> ${escapeHtml(source)}</p>
