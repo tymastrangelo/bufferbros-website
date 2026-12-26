@@ -10,7 +10,7 @@ import { IconCheckCircle } from '@/components/Icons';
 
 /* bufferbros.org/receipt/<token>: the receipt a client gets by text after a job (admin repo,
    scripts/client-texts/reminders.mjs). Three kinds:
-     job      one visit: what was done, the price, any offer, paid or what's due (a balance from an
+     job      one visit: what was done, anything complimentary, the price, any offer, paid or what's due (a balance from an
               earlier visit included), one Pay button (a sheet of ways to pay) while something is due, and at most three next
               steps (the plan offer after a first Standard Detail, their referral link, the Wallet card).
      summary  plan clients: one a month instead of a receipt per visit.
@@ -84,7 +84,9 @@ function PayButtons({ r, token, due }) {
 
 function JobReceipt({ r, token }) {
   const service = String(r.service ?? 'Detail').replace(/^the\s+/i, '');
-  const addons = (r.addons ?? []).filter((a) => a?.name);
+  const extras = (r.addons ?? []).filter((a) => a?.name);
+  const addons = extras.filter((a) => !a.free);
+  const free = extras.filter((a) => a.free); // done for $0 (admin repo, src/lib/free-items.ts)
   const addonTotal = addons.reduce((s, a) => s + Number(a.price ?? 0), 0);
   const base = addonTotal > 0 && r.price - addonTotal > 0 ? r.price - addonTotal : r.price;
   const itemized = base !== r.price;
@@ -127,10 +129,10 @@ function JobReceipt({ r, token }) {
         <Line label={service} value={money(base)} />
         {itemized && addons.map((a) => <Line key={a.id ?? a.name} label={a.name} value={money(a.price)} />)}
         {!itemized && addons.length > 0 && <Line label={`Includes ${andList(addons.map((a) => a.name))}`} value="" muted />}
+        {free.map((a) => <Line key={a.id ?? a.name} label={a.name} value="Complimentary" />)}
         {r.off > 0 && <Line label={r.gift_from ? `Gift from ${r.gift_from}` : OFFER[r.offer_reason] ?? 'Discount'} value={`−${money(r.off)}`} />}
         <Line label="Total" value={money(Math.max(0, r.price - r.off))} strong />
         {r.paid > 0 && <Line label={methods.length ? `Paid with ${andList(methods)}` : 'Paid'} value={money(r.paid)} muted />}
-        {r.tip > 0 && <Line label="Tip, thank you" value={money(r.tip)} muted />}
         {paid ? <PaidMark /> : (
           <div className="mt-5">
             <p className="h3 num">{money(due)} due</p>
