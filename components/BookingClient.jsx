@@ -17,6 +17,7 @@ import { getAttribution, trackBooking } from '@/lib/track';
 import { clearClaim, getClaim, referralCode, referralOff, welcomeFor } from '@/lib/offer';
 import { giftOff } from '@/lib/gift';
 import { WALKUP_KEY } from '@/components/WalkupActions';
+import { townOf } from '@/lib/weather';
 import { quote, toggleAddon, oneOfGroup, addonFor, planPct, standaloneFor, firstVisitPrice as firstVisit } from '@/lib/quote';
 import Wheel from '@/components/Wheel';
 import BookingHead from '@/components/booking/Head';
@@ -252,6 +253,22 @@ export default function BookingClient({ catalog: S, photo, review }) {
       .catch(() => my === slotLoad.current && setSlotState({ key: slotKey, value: 'error' }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slotKey]);
+
+  // The day's forecast where the car is, said only when it isn't sunny and clear. Marco Island until the address says Naples.
+  // No answer, or a day past the forecast: nothing shows, and booking never waits for it.
+  const town = townOf(contact.address);
+  const wxKey = date && town !== null ? `town=${town || 'marco'}&date=${date}` : null;
+  const [wxState, setWx] = useState({ key: null, value: null });
+  const wx = wxState.key === wxKey ? wxState.value : null;
+  useEffect(() => {
+    if (!wxKey) return;
+    let stale = false;
+    fetch(`/api/weather?${wxKey}`)
+      .then((r) => r.json())
+      .then((d) => { if (!stale) setWx({ key: wxKey, value: d.ok && d.day && !d.day.clear ? { place: d.place, ...d.day } : null }); })
+      .catch(() => {});
+    return () => { stale = true; };
+  }, [wxKey]);
 
   const dateChips = useMemo(() => {
     const [y, m, d] = todayNY().split('-').map(Number);
@@ -567,6 +584,13 @@ export default function BookingClient({ catalog: S, photo, review }) {
                          onChange={(e) => e.target.value && setDate(e.target.value)} />
                 </label>
 
+                {wx && (
+                  <p className="bk-note bk-wx bk-in num" role="status">
+                    <strong>{prettyDate(date)} {wx.place}:</strong> {wx.text}
+                    {wx.bad && ' If the weather gets in the way, we’ll move you to another day for free.'}
+                  </p>
+                )}
+
                 <div className="bk-times-head">
                   <p className="label" id="times-label">Open times</p>
                   {slots === 'loading' && <Wheel size={20} />}
@@ -674,6 +698,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
                   ...(gOff > 0 ? [[`Gift from ${gift.from}`, `-${cur}${gOff}`]] : []),
                   ...(refOff > 0 ? [[refLabel, `-${cur}${refOff}`]] : []),
                   ['When', when || (date ? prettyDate(date) : null)],
+                  ...(wx ? [['Forecast', wx.short]] : []),
                 ].map(([k, v]) => (
                   <div key={k}>
                     <dt>{k}</dt>

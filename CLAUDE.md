@@ -45,6 +45,7 @@ Supabase database this site reads and writes. Full deploy guide: DEPLOY.md.
 | The Detail / pricing | `app/packages/page.js` → `components/PackagesClient.jsx` (size tabs, fixed card with photo beside info, extras, plans) |
 | Booking | `app/booking` → `components/BookingClient.jsx` (3 steps) → `app/api/book/route.js` → Supabase `book_appointment` RPC; stamps attribution, applies `WELCOME5`, emails owner via Resend |
 | Open times | `app/api/availability/route.js` (same engine as booking) |
+| Weather | `lib/weather.js` (what counts as bad, words, town from an address; `node lib/weather.check.mjs`) → `app/api/weather/route.js`, the National Weather Service's free hourly forecast, about 6 days ahead. The booking page shows the day's forecast when it isn't sunny and clear; the dashboard's booking sheet reads the same route (CORS) for the job's own hours. No answer or too far ahead = nothing shows, booking never waits |
 | Email offer | `components/OfferPopup.jsx` + `lib/offer.js` → `app/api/subscribe/route.js` → `email_signups` table, emails the code (or the live offer) |
 | Ad attribution | `components/Attribution.jsx` + `lib/track.js` (utm/gclid/fbclid, first + last touch) |
 | Boats | `app/boats/page.js` + `components/BoatInquiry.jsx` → `app/api/boat-inquiry` |

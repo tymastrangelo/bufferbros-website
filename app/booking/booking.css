@@ -150,6 +150,7 @@
   .bk-later[aria-disabled="true"] { color: var(--fg-2); cursor: default; }
   .bk-later[aria-disabled="true"] input { cursor: default; }
 
+  .bk-wx { margin-top: 0.75rem; }
   .bk-times-head { display: flex; align-items: center; gap: 0.75rem; min-height: 1.75rem; margin-top: 1.75rem; margin-bottom: 0.5rem; }
   .bk-times-head .label { margin: 0; }
   .bk-times-body { min-height: 6.5rem; } /* two rows: times arriving never push the page */
