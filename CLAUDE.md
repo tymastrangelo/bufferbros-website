@@ -202,6 +202,7 @@ this section and `docs/design-system.md`.
 - **What it tracks (2026-12-29, admin migration 0097):** Details is every finished job (`details.done`: plan visits, washes and
   old jobs logged at $0 too); the reward rules still use `details.count` (one-time details from $150). Booked for is
   `next_booking` (day and time of the next scheduled job, inspections left out). Both reach the phone through `wallet_sync()`.
+  Booking or moving a job shows one Wallet notice from the `visit` back field ("Your next detail is ..."). Finishing or cancelling is quiet.
 - **Gate:** `walletConfigured()` needs every `WALLET_*` var below except the passphrase; otherwise the
   button does not render and every wallet route answers 503. Push needs the `APNS_*` vars too.
 - **Env (Cloudflare secrets):** the six `WALLET_*` secrets are set: `WALLET_PASS_TYPE_ID`,
@@ -214,7 +215,7 @@ this section and `docs/design-system.md`.
   token appears only in the "Your card" link on the back and is never logged or put in a REST URL.
 - **Update loop (DB-driven):** admin migration 0059 `wallet_sync()` keeps a snapshot hash per pass;
   triggers on `ledger_entries`, `appointments`, `plans`, `customers` and `settings`, plus a daily
-  pg_cron sweep at 09:10 UTC for date-driven changes, bump `wallet_passes.updated_at` when the card
+  pg_cron sweep at 13:10 UTC (9 AM Eastern, 8 in winter) for date-driven changes, bump `wallet_passes.updated_at` when the card
   changed and pg_net POSTs `{serial}` to `/api/wallet/notify` with the Vault secret
   `wallet_auth_secret`. No Supabase dashboard webhook is needed.
 - **Notify body:** `{ serial }` or `{ customer_id }` for one pass (the DB's normal call), `{ all: true }`
