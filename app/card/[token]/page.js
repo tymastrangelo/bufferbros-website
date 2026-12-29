@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { BB } from '@/lib/site';
 import { getCard } from '@/lib/loyalty';
-import { walletConfigured } from '@/lib/wallet';
+import { walletConfigured, clock } from '@/lib/wallet';
 import Section from '@/components/ui/Section';
 import CardShare from '@/components/CardShare';
 
@@ -33,13 +33,17 @@ export default async function CardPage({ params }) {
   const { comeback: cb, member: mem, welcome, banked, referrals: ref } = s;
 
   const book = <a href="/booking" className="btn btn-primary">Book a detail</a>;
-  // The one primary button: in the come-back block when it has one, else under the lede (not for members).
+  const next = s.next_booking; // their next booked job of any kind (admin migration 0097)
+  const done = s.details.done ?? s.details.count;
+  const last = s.details.last_done_on ?? s.details.last_on;
+  const lastDay = last && (last.slice(0, 4) === String(new Date().getFullYear()) ? md : mdy)(last);
+  // The one primary button: in the come-back block when it has one, else under the lede (not for members, or once booked).
   const bookInBlock = cb && cb.state !== 'booked';
-  const bookUnderLede = s.view !== 'member' && !bookInBlock;
+  const bookUnderLede = s.view !== 'member' && !bookInBlock && !next;
 
-  const lede = s.view === 'prospect' ? 'Your first detail starts your card.'
-    : s.view === 'member' ? `Plan member since ${my(mem.since)}.${mem.visits > 0 ? ` ${plural(mem.visits, 'plan visit')} done.` : ''}`
-    : `${plural(s.details.count, 'full detail')} with us.${s.details.last_on ? ` The last one was ${md(s.details.last_on)}.` : ''}`;
+  const lede = s.view === 'member' ? `Plan member since ${my(mem.since)}.${done > 0 ? ` ${plural(done, 'detail')} with us.` : ''}`
+    : done > 0 ? `${plural(done, 'detail')} with us.${last ? ` The last one was ${lastDay}.` : ''}`
+    : next ? 'Your first detail is booked.' : 'Your first detail starts your card.';
   const perk = mem?.perk;
 
   // A team card (Tyler's or a crew member's): something to hand out, nothing about their own details.
@@ -64,7 +68,7 @@ export default async function CardPage({ params }) {
         <h1 id="card-title" className="display pb-3">{first ? <>{first}&rsquo;s card</> : 'Your card'}</h1>
         <span className="rule" aria-hidden />
         <p className="lede mt-6">{lede}</p>
-        {mem?.next_visit_on && <p className="mt-3 font-semibold">Next plan visit: {wmd(mem.next_visit_on)}.</p>}
+        {next && <p className="mt-3 font-semibold">Booked for {wmd(next.date)} at {clock(next.start_min)}.</p>}
         {bookUnderLede && <p className="mt-8">{book}</p>}
 
         <div className="mt-10 grid gap-4">

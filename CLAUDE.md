@@ -199,6 +199,9 @@ this section and `docs/design-system.md`.
   one (admin migration 0084, client page > Loyalty > Car on it). `cardStrip` in `lib/wallet-db.js` reads the finished strip
   from the private `job-photos` bucket; the grade is the same as here (admin `src/lib/card-strip.ts`), so change both
   together. Those pictures never go in this public repo.
+- **What it tracks (2026-12-29, admin migration 0097):** Details is every finished job (`details.done`: plan visits, washes and
+  old jobs logged at $0 too); the reward rules still use `details.count` (one-time details from $150). Booked for is
+  `next_booking` (day and time of the next scheduled job, inspections left out). Both reach the phone through `wallet_sync()`.
 - **Gate:** `walletConfigured()` needs every `WALLET_*` var below except the passphrase; otherwise the
   button does not render and every wallet route answers 503. Push needs the `APNS_*` vars too.
 - **Env (Cloudflare secrets):** the six `WALLET_*` secrets are set: `WALLET_PASS_TYPE_ID`,
