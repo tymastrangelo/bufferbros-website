@@ -117,7 +117,7 @@ export default async function CardPage({ params }) {
         {/* Only once the Apple certificates are set (lib/wallet.js); until then nothing shows. */}
         {walletConfigured() && (
           <p className="mt-10">
-            <a href={`/api/wallet/pass/${token}`} className="btn btn-outline" rel="nofollow">Add to Apple Wallet</a>
+            <a href={`/api/wallet/pass/${token}`} className="btn btn-outline btn-shine" rel="nofollow">Add to Apple Wallet</a>
           </p>
         )}
       </div>

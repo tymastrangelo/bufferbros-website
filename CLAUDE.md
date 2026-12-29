@@ -109,7 +109,7 @@ this section and `docs/design-system.md`.
 - **Real photos only.** Site photos are our own job stills in `public/work/` (see `lib/photos.js`);
   `public/images/` holds only the logo and icons.
 - **Motion** (CSS + `motion`, see `docs/design-system.md`): `.page-enter` / `.rise` for
-  simple entrances; no loops or pulses, ease-out, no bounce; reduced motion shows everything instantly.
+  simple entrances; no loops or pulses (one exception: `.btn-shine` on the client card's Wallet button), ease-out, no bounce; reduced motion shows everything instantly.
 - Homepage slider: starts dirty and wipes left to right to clean.
 
 ## Seasonal offer layer (Dec 2026)
