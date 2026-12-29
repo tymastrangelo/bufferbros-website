@@ -1,4 +1,4 @@
-import { ok, bad, sendEmail, escapeHtml, sbInsert, cleanAttribution } from '@/lib/server/util';
+import { ok, bad, sendEmail, escapeHtml, sbInsert, sbUpload, sniffImage, cleanAttribution } from '@/lib/server/util';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,8 +36,29 @@ export async function POST(request) {
     .map((b) => [b?.makeModel, b?.length && `${b.length} ft`, b?.location].filter(Boolean).map(String).join(', '))
     .filter(Boolean)
     .join('; ');
+
+  // Save the photos for the lead, best effort (the email carries them either way).
+  // If the lead insert below fails, these files are left orphaned in the bucket.
+  const leadId = crypto.randomUUID();
+  const paths = (await Promise.all(photos.map(async (p, i) => {
+    try {
+      const bytes = Buffer.from(p.data, 'base64');
+      const kind = sniffImage(bytes);
+      if (!kind) return null;
+      const path = `leads/${leadId}/${i + 1}.${kind.ext}`;
+      const res = await sbUpload(path, bytes, kind.type);
+      if (res.ok) return path;
+      console.error('boat-inquiry photo:', res.status, await res.text());
+    } catch (err) {
+      console.error('boat-inquiry photo:', err.message);
+    }
+    return null;
+  }))).filter(Boolean);
+
   try {
     const res = await sbInsert('leads', {
+      id: leadId,
+      photos: paths,
       kind: 'boat_inquiry',
       name: String(name).slice(0, 120),
       phone: digits.length === 10 ? `+1${digits}` : String(phone).slice(0, 40),
