@@ -90,7 +90,7 @@ const FAQ = [
   ['How long does a detail take?', 'About two to three hours, depending on the size of the car and what you add. You’ll see the exact time for yours before you pick a slot.'],
   ['When do I pay?', 'After the detail, once you’ve looked the car over. Card, Zelle, Venmo or cash. We don’t charge you when you book.'],
   ['Do I need to be home?', 'No. If you’re home, we walk the car with you at the start and the end. If you won’t be, tell us when you book and we’ll work it out beforehand: where the car is, how we get to it and how you want to pay.'],
-  ['Can I keep it this clean?', 'Yeah, get on a maintenance plan. We come every week, every two weeks or every month, each visit costs less than a one-time detail, and your first one is discounted.'],
+  ['Can I keep it this clean?', 'Yeah, get on a maintenance plan. We come every week, every two weeks or every month. Each visit costs less than a one-time detail, and your first one is discounted.'],
   ['What if something isn’t right?', 'Tell us and we’ll make it right. That’s why we walk the car with you at the end if you’re home. If you’re not, just text us.'],
 ];
 

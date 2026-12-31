@@ -61,10 +61,10 @@ export async function POST(request) {
     to: email,
     subject: 'Your 5% off code from Buffer Bros',
     html: `
-      <p>Thanks for joining. Here is your code for 5% off your first detail:</p>
+      <p>Here's your code for 5% off your first detail:</p>
       <p style="font-size:24px;font-weight:700;letter-spacing:2px">${CODE}</p>
-      <p>It applies automatically when you book on <a href="https://bufferbros.org/booking">bufferbros.org</a>
-      from this device. Booking another way? Mention the code and we will take it off.</p>
+      <p>It comes off by itself when you book on <a href="https://bufferbros.org/booking">bufferbros.org</a>
+      from this device. If you book another way, just tell us the code and we'll take it off.</p>
       <p>Buffer Bros Mobile Detailing<br>Marco Island and Naples, FL<br>(239) 293-8511</p>
       <p style="color:#888;font-size:12px">You are getting this because ${escapeHtml(email)} signed up on bufferbros.org. Reply "unsubscribe" to stop.</p>`,
   });

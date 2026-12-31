@@ -71,7 +71,7 @@ export default async function AreaPage({ id, h1, em, lede, photos, places, place
         <div>
           <h2 className="h2">At your place</h2>
           <p className="measure mt-5">We need a water spigot outside. If there&rsquo;s an outlet we&rsquo;ll use it, and if there isn&rsquo;t we bring our own power. You don&rsquo;t need to be home. You pay after the detail with card, Zelle, Venmo or cash.</p>
-          <p className="measure mt-5">If you want it to stay clean, get on a maintenance plan. We come every week, every two weeks or every month, each visit costs less than a one-time detail, and your first one is discounted. <Link href="/packages#plans" className="link">See plans</Link></p>
+          <p className="measure mt-5">If you want it to stay clean, get on a maintenance plan. We come every week, every two weeks or every month. Each visit costs less than a one-time detail, and your first one is discounted. <Link href="/packages#plans" className="link">See plans</Link></p>
           <p className="boat-note">
             <IconAnchor size={16} aria-hidden />
             <span>Boats too, at the dock, on the lift or on the trailer. <Link href="/boats" className="link">Get a boat quote</Link></span>

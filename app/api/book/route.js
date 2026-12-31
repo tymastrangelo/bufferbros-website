@@ -247,13 +247,13 @@ export async function POST(request) {
     ${welcome ? '<p><strong>Welcome offer:</strong> WELCOME5, 5% off (already in the price)</p>' : ''}`;
 
   const customerHtml = `
-    <h2>Your Buffer Bros appointment is booked</h2>
-    <p>Thanks ${escapeHtml(name.split(' ')[0])}! Here are your details:</p>
+    <h2>Hey ${escapeHtml(name.split(' ')[0])}, you're booked.</h2>
+    <p>Here's what we have:</p>
     <p><strong>${escapeHtml(packageName)}</strong>${sizeText}<br>
        <strong>When:</strong> ${escapeHtml(when)}<br>
        <strong>Where:</strong> ${escapeHtml(address)}</p>
     <p>${solo ? '' : `Add-ons: ${escapeHtml(addonList)}<br>`}Estimated total: $${price - refOff - gOff}${gOff > 0 ? ` ($${price} minus the $${gOff} gift from ${escapeHtml(gift.from)})` : refOff > 0 ? (card?.ok ? ` ($${price} minus your $${refOff} first detail offer)` : ` ($${price} minus the $${refOff} referral credit from ${escapeHtml(refFrom)})`) : ''}</p>
-    <p>The time given may be an arrival window. Final pricing is confirmed on site and may change if the vehicle needs more work than its package covers. Need to change anything? Call or text us at (239) 293-8511.</p>
+    <p>The time may be an arrival window. We'll confirm the price when we see the car, and it can change if it needs more work than the detail covers. If you need to change anything, call or text us at (239) 293-8511.</p>
     <p>You can move or cancel for free until ${escapeHtml(freeUntil(date, startMin, policyHours(!!plan)) || `${policyHours(!!plan)} hours before`)}. ${plan
       ? `After that, your first late cancel or no-show in any 3 months is free, and the next ones cost ${POLICY.feePct}% of the visit.`
       : `After that we'll move you to another day once at no charge, and a cancel or no-show costs ${POLICY.feePct}% of the job.`} Bad weather or a problem on our end never costs you anything.</p>
