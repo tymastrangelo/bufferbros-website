@@ -99,7 +99,7 @@ export default function PackagesClient({ catalog: S, hero, inside, close }) {
           </div>
           <div className="hero-aside">
             <motion.p className="lede" {...rise(0.8)}>
-              We come to you on Marco Island and in south Naples. Every car gets the same complete detail, priced by its size and nothing else.
+              We come to you on Marco Island and in south Naples. Every car gets the same full detail, and the price goes by size.
             </motion.p>
             <motion.p className="hero-rating" {...rise(0.9)}>
               <span className="stars" aria-hidden>
@@ -118,7 +118,7 @@ export default function PackagesClient({ catalog: S, hero, inside, close }) {
           </motion.div>
           <motion.div className="pk-book" {...rise(1.1)}>
             <Link href={`/booking?size=${size}`} className="btn btn-primary">Book a {cur}{tier(size).price} detail</Link>
-            <p className="small">Nothing is charged at booking. You pay after the detail: card, Zelle, Venmo or cash.</p>
+            <p className="small">We don&rsquo;t charge you when you book. You pay after the detail with card, Zelle, Venmo or cash.</p>
           </motion.div>
         </div>
       </section>
@@ -136,7 +136,7 @@ export default function PackagesClient({ catalog: S, hero, inside, close }) {
               <li key={t}><IconCheck size={16} weight="bold" aria-hidden />{t}</li>
             ))}
           </ul>
-          <p className="small mt-6">Priced for a vehicle in average condition. Heavy soiling, pet hair, sand or smoke can cost more.</p>
+          <p className="small mt-6">These prices are for a car in average shape. If it&rsquo;s really dirty, or there&rsquo;s a lot of pet hair, sand or smoke, it can cost more.</p>
         </div>
       </Section>
 

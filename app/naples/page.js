@@ -20,10 +20,10 @@ const PHOTOS = [
 ];
 
 const FAQ = [
-  ['Which parts of Naples do you cover?', 'The south end: Fiddler’s Creek and the south end of Naples, down to Isles of Capri, Goodland and Marco Island. If you are not sure we cover your street, text us.'],
+  ['Which parts of Naples do you cover?', 'The south end: Fiddler’s Creek and the south end of Naples, down to Isles of Capri, Goodland and Marco Island. If you’re not sure we cover your street, text us.'],
   ['Do you come to north Naples?', 'No. We stop at Fiddler’s Creek. We don’t cover Lely, East Naples or north Naples. South of there we cover Isles of Capri, Goodland and Marco Island.'],
-  ['Do you need my water or power?', 'We need an outdoor water spigot at the address. We use an outlet when you have one and bring our own power when you do not. No spigot? Text us before booking.'],
-  ['Can you detail my boat?', 'Yes, at the dock, on the lift or on the trailer. Every boat is quoted by hull size and condition, so send the length and a few photos through the boat quote form.'],
+  ['Do you need my water or power?', 'We need a water spigot outside at the address. If you have an outlet we’ll use it, and if you don’t we bring our own power. No spigot? Text us before you book.'],
+  ['Can you detail my boat?', 'Yes, at the dock, on the lift or on the trailer. The price depends on the size and the shape it’s in, so send us the length and a few photos through the boat quote form.'],
 ];
 
 export default function NaplesPage() {
@@ -32,7 +32,7 @@ export default function NaplesPage() {
       id="naples"
       h1="Mobile detailing"
       em="in south Naples."
-      lede="We come to your driveway or garage in south Naples and Fiddler’s Creek, and finish the whole car in two to three hours. You do not need to be home."
+      lede="We come to your driveway or garage in south Naples and Fiddler’s Creek, and finish the whole car in two to three hours. You don’t need to be home."
       photos={PHOTOS}
       places="Fiddler’s Creek and the south end of Naples, down to Isles of Capri, Goodland and Marco Island."
       placesNote="We stop at Fiddler’s Creek. We don’t cover Lely, East Naples or north Naples."

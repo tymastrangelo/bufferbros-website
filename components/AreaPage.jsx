@@ -58,7 +58,7 @@ export default async function AreaPage({ id, h1, em, lede, photos, places, place
       <Section tone="raised" labelledby={`${id}-detail`} inner="duo">
         <div>
           <h2 id={`${id}-detail`} className="h2">{S.detail.name}</h2>
-          <p className="measure mt-5">One complete detail, inside and out, priced by the size of the vehicle.</p>
+          <p className="measure mt-5">Every car gets the same full detail, inside and out. The price goes by size.</p>
           <div className="extras">
             <dl style={{ '--rows': sizes.length }}>
               {sizes.map((s) => (
@@ -66,12 +66,12 @@ export default async function AreaPage({ id, h1, em, lede, photos, places, place
               ))}
             </dl>
           </div>
-          <p className="mt-5"><Link href="/packages" className="link">See what is included</Link></p>
+          <p className="mt-5"><Link href="/packages" className="link">See what&rsquo;s included</Link></p>
         </div>
         <div>
           <h2 className="h2">At your place</h2>
-          <p className="measure mt-5">We need an outdoor water spigot at the address. We use an outlet when there is one and bring our own power when there is not. You do not need to be home. Pay after the detail: card, Zelle, Venmo or cash.</p>
-          <p className="measure mt-5">A maintenance plan puts you on a weekly, bi-weekly or monthly schedule at a lower price per visit, and your first detail is discounted. <Link href="/packages#plans" className="link">See plans</Link></p>
+          <p className="measure mt-5">We need a water spigot outside. If there&rsquo;s an outlet we&rsquo;ll use it, and if there isn&rsquo;t we bring our own power. You don&rsquo;t need to be home. You pay after the detail with card, Zelle, Venmo or cash.</p>
+          <p className="measure mt-5">If you want it to stay clean, get on a maintenance plan. We come every week, every two weeks or every month, each visit costs less than a one-time detail, and your first one is discounted. <Link href="/packages#plans" className="link">See plans</Link></p>
           <p className="boat-note">
             <IconAnchor size={16} aria-hidden />
             <span>Boats too, at the dock, on the lift or on the trailer. <Link href="/boats" className="link">Get a boat quote</Link></span>

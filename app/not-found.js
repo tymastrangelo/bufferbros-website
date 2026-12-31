@@ -15,7 +15,7 @@ export default function NotFound() {
         <div>
           <h1 id="nf-title" className="display turn rise">Page <em>not found</em></h1>
           <span className="rule" aria-hidden />
-          <p className="lede mt-6">That address does not match a page on this site.</p>
+          <p className="lede mt-6">That page isn&rsquo;t here.</p>
           <div className="mt-8 flex flex-col sm:flex-row sm:flex-wrap gap-3">
             <Link href="/booking" className="btn btn-primary">Book a detail</Link>
             <Link href="/packages" className="btn btn-outline">See prices</Link>

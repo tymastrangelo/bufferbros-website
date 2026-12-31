@@ -19,7 +19,7 @@ export default function ThankYouPage() {
         <div>
           <h1 id="ty-title" className="h2 rise pb-3">Thank <em>you</em></h1>
           <span className="rule" aria-hidden />
-          <p className="lede mt-6">If you booked online, a confirmation is on its way to your email. If it does not arrive, or to change a booking, text {BB.phone}.</p>
+          <p className="lede mt-6">If you booked online, a confirmation is on its way to your email. If it doesn&rsquo;t show up, or you need to change something, text {BB.phone}.</p>
           <div className="mt-8 flex flex-col sm:flex-row gap-3">
             <Link href="/" className="btn btn-primary">Back to home</Link>
             <a href={BB.smsHref} className="btn btn-outline">Text us</a>

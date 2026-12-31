@@ -650,7 +650,7 @@ export default function BookingClient({ catalog: S, photo, review }) {
                     <input id="f-address" name="address" className="field" autoComplete="street-address" placeholder="Street address, city" aria-describedby="f-address-water" value={contact.address} onChange={(e) => setContact({ ...contact, address: e.target.value })} />
                     {/* Owner, Dec 2026: water is required and never brought; power can be */}
                     <p id="f-address-water" className="bk-fact">
-                      We need an outdoor spigot at the address. We bring our own power if there is no outlet.
+                      We need a spigot outside at the address. If there&rsquo;s no outlet, we bring our own power.
                       <span className="block mt-1">No spigot? <a href={BB.smsHref} className="link num">Text {BB.phone}</a> before booking.</span>
                     </p>
                   </div>

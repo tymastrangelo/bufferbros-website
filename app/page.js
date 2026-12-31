@@ -31,12 +31,12 @@ export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: { absolute: 'Mobile Car Detailing in Marco Island & Naples | Buffer Bros' },
-  description: 'Mobile car detailing on Marco Island and in south Naples, FL. We come to your driveway, garage or condo lot. One complete detail, priced by vehicle size.',
+  description: 'Mobile car detailing on Marco Island and in south Naples, FL. We come to your driveway, garage or condo lot. Every car gets the same full detail, and the price goes by size.',
   alternates: { canonical: '/' },
   openGraph: {
     ...OG,
     title: 'Mobile Car Detailing in Marco Island & Naples | Buffer Bros',
-    description: 'We come to your driveway, garage or condo lot on Marco Island and in south Naples. One complete detail, priced by vehicle size, paid after.',
+    description: 'We come to your driveway, garage or condo lot on Marco Island and in south Naples. Every car gets the same full detail, the price goes by size, and you pay after.',
     url: '/',
   },
 };
@@ -86,12 +86,12 @@ const GALLERY = [
 
 // Payment facts confirmed by Tyler, Dec 2026.
 const FAQ = [
-  ['Do you need my water or power?', 'We need an outdoor water spigot at the address. We use an outlet when you have one and bring our own power when you do not. No spigot, like in some condo garages? Text us before booking.'],
-  ['How long does a detail take?', 'About two to three hours, depending on the size of the vehicle and any extras. The booking page shows the exact time for your car before you pick a slot.'],
-  ['When do I pay?', 'After the detail, once you have looked the car over. Card, Zelle, Venmo or cash. Nothing is charged when you book.'],
-  ['Do I need to be home?', 'No. If you are home, we walk the car with you at the start and the end. If you will not be, tell us when you book and we will plan it ahead: where the car is, how we get to it and how you want to pay.'],
-  ['Can I keep it this clean?', 'Yes. A maintenance plan puts you on a weekly, bi-weekly or monthly schedule at a lower price per visit, and your first detail is discounted.'],
-  ['What if something is not right?', 'Tell us and we will make it right. If you are home, we walk the car with you at the end for exactly that reason. If not, just text us.'],
+  ['Do you need my water or power?', 'We need a water spigot outside at the address. If you have an outlet we’ll use it, and if you don’t we bring our own power. No spigot, like in some condo garages? Text us before you book.'],
+  ['How long does a detail take?', 'About two to three hours, depending on the size of the car and what you add. You’ll see the exact time for yours before you pick a slot.'],
+  ['When do I pay?', 'After the detail, once you’ve looked the car over. Card, Zelle, Venmo or cash. We don’t charge you when you book.'],
+  ['Do I need to be home?', 'No. If you’re home, we walk the car with you at the start and the end. If you won’t be, tell us when you book and we’ll work it out beforehand: where the car is, how we get to it and how you want to pay.'],
+  ['Can I keep it this clean?', 'Yeah, get on a maintenance plan. We come every week, every two weeks or every month, each visit costs less than a one-time detail, and your first one is discounted.'],
+  ['What if something isn’t right?', 'Tell us and we’ll make it right. That’s why we walk the car with you at the end if you’re home. If you’re not, just text us.'],
 ];
 
 const FAQ_LD = {
@@ -164,7 +164,7 @@ export default async function HomePage() {
           </div>
           <div>
             <h2 id="home-detail" className="h2 turn">One detail. <em>Done right.</em></h2>
-            <p className="lede mt-5">Every car gets the same work. The price changes with the size of the vehicle and nothing else.</p>
+            <p className="lede mt-5">Every car gets the same work, and the price goes by size.</p>
             <ul className="includes">
               {S.detail.includes.map((t) => (
                 <li key={t}><IconCheck size={16} weight="bold" aria-hidden />{t}</li>
@@ -180,7 +180,7 @@ export default async function HomePage() {
                   </div>
                 ))}
               </dl>
-              <p className="small mt-3">Heavy pet hair or smoke may be quoted higher.</p>
+              <p className="small mt-3">A lot of pet hair or heavy smoke can cost more.</p>
             </div>
             {/* standalone services (S.standalone): booked without a detail, one price for any vehicle */}
             {S.standalone.length > 0 && (

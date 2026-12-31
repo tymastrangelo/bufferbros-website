@@ -95,7 +95,7 @@ export default function BoatInquiry() {
         }),
       });
       const out = await res.json();
-      if (!out.ok) throw new Error(out.error || 'The request did not send. Try again or text us.');
+      if (!out.ok) throw new Error(out.error || 'That didn’t send. Try again or text us.');
       setStatus('sent');
     } catch (err) {
       setStatus('error');
@@ -108,7 +108,7 @@ export default function BoatInquiry() {
       <div role="status" className="py-8">
         <IconCheck size={32} weight="bold" aria-hidden style={{ color: 'var(--accent-lt)' }} />
         <h2 className="h3 mt-4">Request sent.</h2>
-        <p className="mt-3" style={{ color: 'var(--fg-2)' }}>We will look over the details and text you a personal quote.</p>
+        <p className="mt-3" style={{ color: 'var(--fg-2)' }}>We&rsquo;ll look it over and text you a quote.</p>
       </div>
     );
   }

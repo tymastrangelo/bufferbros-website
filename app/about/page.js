@@ -22,9 +22,9 @@ export const metadata = {
 const FACTS = [
   ['Where', 'Marco Island and Naples. We come to your driveway, garage or condo lot.'],
   ['Hours', 'Open seven days a week.'],
-  ['Price', 'One complete detail, priced by the size of the vehicle.'],
-  ['Walk-through', 'We walk the car with you before we start and again when we finish. Not home? We plan it ahead with you.'],
-  ['If something is off', 'Tell us and we make it right.'],
+  ['Price', 'Every car gets the same full detail, and the price goes by size.'],
+  ['Walk-through', 'We walk the car with you before we start and again when we finish. If you’re not home, we work it out with you beforehand.'],
+  ['If something is off', 'Tell us and we’ll make it right.'],
   ['Business', 'Buffer Bros Mobile Detailing LLC, a registered Florida LLC.'],
 ];
 
@@ -43,7 +43,7 @@ export default async function AboutPage() {
             <TextEffect as="h1" id="ab-title" className="display turn" delay={0.1}>{'Started\nin 2023'}</TextEffect>
             <span className="rule" aria-hidden />
             <TextEffect as="p" className="lede mt-6" delay={0.5} stagger={0.03}>
-              Tyler and Gabe started Buffer Bros. We have grown into a crew, and we still come to you: your driveway, garage or condo lot in Marco Island and Naples.
+              Tyler and Gabe started Buffer Bros. It&rsquo;s a crew now, and we still come to you, whether that&rsquo;s your driveway, your garage or a condo lot in Marco Island or Naples.
             </TextEffect>
           </div>
           <figure className="ab-photo">

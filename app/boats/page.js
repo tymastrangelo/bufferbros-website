@@ -53,7 +53,7 @@ export default async function BoatsPage() {
       <Section tone="raised" labelledby="rates-title" inner="split">
         <div>
           <h2 id="rates-title" className="h2 turn">Starting rates <em>per foot.</em></h2>
-          <p className="lede mt-5">Hull size, condition and dock or trailer set the price. Every boat is quoted personally.</p>
+          <p className="lede mt-5">The price depends on how big the hull is, what shape it&rsquo;s in, and whether it&rsquo;s at a dock or on a trailer. We quote every boat ourselves.</p>
         </div>
         <div>
           <table className="rates">
@@ -69,7 +69,7 @@ export default async function BoatsPage() {
             </tbody>
           </table>
           <p className="small mt-4" style={{ color: 'var(--fg-2)' }}>
-            *Maintenance wash is an estimate. It depends on the boat and the schedule, and could be more or less.
+            *The maintenance wash is an estimate. It could be more or less depending on the boat and how often we come.
           </p>
         </div>
       </Section>
@@ -100,7 +100,7 @@ export default async function BoatsPage() {
         <div className="sticky">
           <h2 id="quote-title" className="h2">Request a quote.</h2>
           <ul className="facts">
-            {['We reply within the day', 'Photos of oxidation or trouble spots help us quote closest', 'Pay after the detail. Card, Zelle, Venmo or cash'].map((t) => (
+            {['We reply within the day', 'Send photos of any oxidation or trouble spots and the quote will be closer', 'Pay after the detail. Card, Zelle, Venmo or cash'].map((t) => (
               <li key={t}><IconCheck size={16} weight="bold" aria-hidden />{t}</li>
             ))}
           </ul>

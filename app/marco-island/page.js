@@ -18,10 +18,10 @@ const PHOTOS = [
 ];
 
 const FAQ = [
-  ['Do you come to Isles of Capri and Goodland?', 'Yes, both. If you are not sure we cover your street, text us.'],
-  ['Can you detail my boat at my dock?', 'Yes. We detail boats at the dock, on the lift or on the trailer. Every boat is quoted by hull size and condition, so send the length and a few photos through the boat quote form.'],
+  ['Do you come to Isles of Capri and Goodland?', 'Yes, both. If you’re not sure we cover your street, text us.'],
+  ['Can you detail my boat at my dock?', 'Yes. We detail boats at the dock, on the lift or on the trailer. The price depends on the size and the shape it’s in, so send us the length and a few photos through the boat quote form.'],
   ['Do you come to Naples?', 'Yes, the south end: Fiddler’s Creek and south Naples. We stop at Fiddler’s Creek. We don’t cover Lely, East Naples or north Naples.'],
-  ['When do I pay?', 'After the detail, once you have looked the car over. Card, Zelle, Venmo or cash. Nothing is charged when you book.'],
+  ['When do I pay?', 'After the detail, once you’ve looked the car over. Card, Zelle, Venmo or cash. We don’t charge you when you book.'],
 ];
 
 export default function MarcoIslandPage() {
@@ -30,10 +30,10 @@ export default function MarcoIslandPage() {
       id="marco"
       h1="Mobile detailing"
       em="on Marco Island."
-      lede="We come to your driveway, garage or dock on Marco Island, Isles of Capri and Goodland, and finish the whole car in two to three hours. You do not need to be home."
+      lede="We come to your driveway, garage or dock on Marco Island, Isles of Capri and Goodland, and finish the whole car in two to three hours. You don’t need to be home."
       photos={PHOTOS}
       places="Marco Island, Isles of Capri and Goodland."
-      placesNote="Houses, condos and docks, as long as there is an outdoor water spigot at the address."
+      placesNote="Houses, condos and docks, as long as there’s a water spigot outside."
       faq={FAQ}
     />
   );

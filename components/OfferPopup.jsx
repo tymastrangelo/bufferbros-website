@@ -102,7 +102,7 @@ export default function OfferPopup({ offer, loyaltyOn, photo }) {
       setState('done');
     } catch (err) {
       setState('error');
-      setError(err.message || 'That did not go through. Try again in a moment.');
+      setError(err.message || 'That didn’t go through. Try again in a minute.');
     }
   }
 
@@ -135,7 +135,7 @@ export default function OfferPopup({ offer, loyaltyOn, photo }) {
                 <h2 id="offer-title" className="text-3xl sm:text-4xl">{offer.headline}</h2>
                 {offer.popup.body && <p className="mt-3 text-fg-2">{offer.popup.body}</p>}
                 <Link href={offer.href} onClick={() => setOpen(false)} className="btn btn-primary btn-block mt-6">{offer.popup.button}</Link>
-                <label htmlFor="offer-email" className="label mt-6">Not ready yet? We will email you the details.</label>
+                <label htmlFor="offer-email" className="label mt-6">Not ready yet? We&rsquo;ll email you the details.</label>
                 <div className="flex gap-2">
                   <input ref={input} id="offer-email" name="email" type="email" inputMode="email" autoComplete="email" className="field" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required aria-invalid={error ? true : undefined} aria-describedby={error ? 'offer-error' : undefined} />
                   <button type="submit" disabled={state === 'sending'} className="btn shrink-0">
@@ -149,8 +149,8 @@ export default function OfferPopup({ offer, loyaltyOn, photo }) {
           ) : state === 'done' ? (
             <div className="rise pt-2">
               <span className="h-12 w-12 grid place-items-center rounded-full bg-accent text-on-accent"><IconCheck size={24} weight="bold" /></span>
-              <h2 id="offer-title" className="text-3xl mt-5">You are in.</h2>
-              <p className="mt-3 text-fg-2">Your {OFFER.pct}% off is saved and applies automatically when you book. We also emailed you the code.</p>
+              <h2 id="offer-title" className="text-3xl mt-5">You&rsquo;re in.</h2>
+              <p className="mt-3 text-fg-2">Your {OFFER.pct}% off is saved and comes off when you book. We emailed you the code too.</p>
               <p className="mt-5 inline-flex items-center gap-3 border border-dashed border-line-strong px-4 py-2.5">
                 <span className="text-sm text-fg-2">Code</span>
                 <span className="text-xl font-bold wide text-fg tracking-wide">{OFFER.code}</span>
@@ -160,7 +160,7 @@ export default function OfferPopup({ offer, loyaltyOn, photo }) {
           ) : (
             <form onSubmit={submit} noValidate className="pt-2">
               <h2 id="offer-title" className="text-3xl sm:text-4xl">Get {OFFER.pct}% off your first detail</h2>
-              <p className="mt-3 text-fg-2">Join our email list and we will send your code right now. A few emails a year, mostly seasonal openings. Unsubscribe any time.</p>
+              <p className="mt-3 text-fg-2">Join our email list and we&rsquo;ll send your code right now. We send a few emails a year, mostly about seasonal openings. Unsubscribe any time.</p>
               <label htmlFor="offer-email" className="label mt-6">Email</label>
               <input ref={input} id="offer-email" name="email" type="email" inputMode="email" autoComplete="email" className="field" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required aria-invalid={error ? true : undefined} aria-describedby={error ? 'offer-error' : undefined} />
               {error && <p id="offer-error" role="alert" className="form-error mt-2 flex items-start gap-2"><IconWarning size={18} weight="bold" aria-hidden className="mt-0.5 shrink-0" />{error}</p>}

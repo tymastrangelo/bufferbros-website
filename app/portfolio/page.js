@@ -63,7 +63,7 @@ export default function PortfolioPage() {
             <TextEffect as="h1" id="pf-title" className="display" delay={0.1}>Our work</TextEffect>
             <span className="rule" aria-hidden />
             <TextEffect as="p" className="lede mt-6" delay={0.5} stagger={0.03}>
-              Client cars and boats we have detailed in Marco Island and Naples, photographed on the job.
+              Client cars and boats we&rsquo;ve done in Marco Island and Naples. We took these on the job.
             </TextEffect>
             <p className="mt-6"><a href={BB.instagram} target="_blank" rel="noopener noreferrer" className="link">More on Instagram</a></p>
           </div>

@@ -63,6 +63,11 @@ yet; conversions don't fire until they are).
 
 ## Copy and facts
 
+- **Anything a customer reads goes through the humanizer skill** (Tyler, 2026-12-31: "any time anything else is generated there ...
+  it uses this skill to write it"): pages, emails, texts, captions, ads. Load the `humanizer` skill
+  (github.com/blader/humanizer) and edit with it before the copy ships. Never let it add a fact, change a price, date or
+  offer, or touch a customer's review. If the skill isn't installed: contractions, plain words, say it once, and cut any line
+  another detailer could use word for word.
 - No em dashes in user-facing text (periods, commas, or `·` in short labels). Plain, human
   sentences; no slogan triads, no "premium". Tagline to keep: "One detail. Done right."
 - **5% off appears only in the email popup** (`WELCOME5`); no banners, stickers or booking nudges.

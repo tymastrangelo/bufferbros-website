@@ -111,7 +111,7 @@ export const metadata = {
     default: 'Mobile Car Detailing in Marco Island & Naples | Buffer Bros',
     template: '%s | Buffer Bros Mobile Detailing',
   },
-  description: 'Mobile car detailing on Marco Island, Goodland, Isles of Capri and south Naples, FL. We come to you. One complete detail, priced by vehicle size, paid after.',
+  description: 'Mobile car detailing on Marco Island, Goodland, Isles of Capri and south Naples, FL. We come to you. Every car gets the same full detail, the price goes by size, and you pay after.',
   applicationName: 'Buffer Bros',
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 } },
   icons: { icon: '/images/favicon.png', apple: '/images/apple-touch-icon.png' },
