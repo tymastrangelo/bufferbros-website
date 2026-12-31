@@ -354,7 +354,10 @@ body:has(.season-strip) { --strip-h: 2.75rem; }
   }
 
   /* ---------- scroll statement (TextReveal) ---------- */
+  /* no bottom padding over a black section (its own top padding is the gap); a full one when a band
+     with its own colour and hairline follows, like the gift section while gifts are on */
   .statement { padding-block: var(--sec) 0; }
+  .statement:has(+ .section-raised, + .section-paper) { padding-bottom: var(--sec); }
   .statement-text {
     max-width: 54rem; margin-inline: auto; text-align: center; text-wrap: balance;
     font-family: var(--serif); font-weight: 500; font-size: clamp(1.75rem, 1.1rem + 2.3vw, 3rem); line-height: 1.24; color: var(--fg);
