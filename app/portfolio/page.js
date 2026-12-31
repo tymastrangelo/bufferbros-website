@@ -74,7 +74,7 @@ export default function PortfolioPage() {
         </div>
       </section>
 
-      <section className="section" aria-labelledby="pf-ba">
+      <section className="section section-flush" aria-labelledby="pf-ba">
         <div className="container">
           <Compare pairs={pairs}>
             <h2 id="pf-ba" className="h2 turn">Same car, <em>a few hours apart.</em></h2>

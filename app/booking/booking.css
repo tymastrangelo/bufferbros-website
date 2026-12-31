@@ -197,6 +197,9 @@
 
   /* summary */
   .bk-summary { padding: 1.5rem; background: var(--surface); border: 1px solid var(--line); }
+  /* under the steps it lines up with their text */
+  @media (max-width: 1023.98px) { .bk-summary { padding: 1.25rem 0.875rem; } }
+  @media (min-width: 640px) and (max-width: 1023.98px) { .bk-summary { padding: 1.75rem 2rem 2rem; } }
   .bk-dl { display: grid; gap: 0.625rem; margin: 1.25rem 0 0; font-size: 0.9375rem; line-height: 1.4; }
   .bk-dl div { display: flex; justify-content: space-between; gap: 1.25rem; }
   .bk-dl dt { color: var(--fg-2); white-space: nowrap; }
