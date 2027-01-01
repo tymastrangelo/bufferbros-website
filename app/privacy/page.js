@@ -25,7 +25,7 @@ export default function PrivacyPage() {
         <h2>Information we collect</h2>
         <ul>
           <li>When you book online, we collect your name, mobile number, email address, and the address where the vehicle will be; your vehicle size, the service, how often you want it, any extras, the date and time you choose, and the estimated price; whether you will be home; any notes you add, such as the make and model or a gate code; and, if you choose to tell us, how you heard about us and who referred you.</li>
-          <li>When you ask for a boat quote, we collect your name, phone number, your email address if you give it, details about each boat (make and model, length, and where it is kept), your notes, and any photos you upload.</li>
+          <li>When you ask for a boat quote, we collect your name, phone number, email address, details about each boat (make and model, length, and where it is kept), your notes, and any photos you upload.</li>
           <li>When you join our email list, we collect your email address.</li>
           <li>When you save an offer card after meeting us, we collect your first name. If you add it to Apple Wallet, Apple gives us a token that lets us update the card on your phone.</li>
           <li>When you contact us or we work on your vehicle, we keep our text and email conversations with you, notes about your vehicle and service, records of what you paid and when, and photos of your vehicle taken before and after the detail.</li>
