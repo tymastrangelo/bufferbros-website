@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { BB } from '@/lib/site';
 import { getAttribution } from '@/lib/track';
+import { checkPhone, checkEmail, checkLength, phoneChars, PHONE_LETTERS } from '@/lib/contact';
 import { IconCamera, IconCheck, IconPlus, IconWarning, IconX } from '@/components/Icons';
 
 const MAX_PHOTOS = 6;
@@ -33,14 +34,28 @@ async function toBase64(file) {
 
 const EMPTY_BOAT = { makeModel: '', length: '', location: '' };
 const MAX_BOATS = 4;
+const DIDNT_SEND = `That didn’t send. Try again, or text us at ${BB.phone}.`;
 
-/* The browser's own constraints (required, type=email, number min/max), read from each control's
-   validity so the inline messages fire for exactly what the native bubble did, nothing stricter. */
+/* What's wrong with a control, or '' when it's fine. Phone, email and length use the same checks as the server. */
 function problem(el) {
-  if (el.name === 'name') return 'Add your name.';
-  if (el.name === 'phone') return 'Add a mobile number we can text.';
-  if (el.type === 'email') return 'Add an email like name@example.com, or leave it blank.';
-  return 'Enter a length from 8 to 120 feet, or leave it blank.';
+  const v = el.value.trim();
+  if (el.id === 'b-name') return /\p{L}/u.test(v) ? '' : 'Add your name.';
+  if (el.id === 'b-phone') return checkPhone(v).error || '';
+  if (el.id === 'b-email') return checkEmail(v).error || '';
+  if (el.id.startsWith('b-make-')) return v.length > 1 ? '' : 'Add the make and model.';
+  if (el.id.startsWith('b-length-')) return checkLength(v).error || '';
+  return '';
+}
+
+/* Take letters out of the phone field as they land, keeping the cursor where it was. True if any came out. */
+function dropLetters(el) {
+  const kept = phoneChars(el.value);
+  if (kept === el.value) return false;
+  const at = phoneChars(el.value.slice(0, el.selectionStart ?? el.value.length)).length;
+  const typed = /\p{L}/u.test(el.value);
+  el.value = kept;
+  el.setSelectionRange(at, at);
+  return typed;
 }
 
 function Err({ id, errors }) {
@@ -60,6 +75,20 @@ export default function BoatInquiry() {
   const [errors, setErrors] = useState({});
   const bad = (id) => (errors[id] ? { 'aria-invalid': true, 'aria-describedby': `${id}-err` } : {});
 
+  const mark = (id, msg) => setErrors(({ [id]: old, ...rest }) => (msg ? { ...rest, [id]: msg } : rest));
+
+  // While typing: letters never stay in the phone field, and a message goes away once its field is right.
+  function onInput({ target: el }) {
+    if (el.id === 'b-phone' && dropLetters(el)) return mark(el.id, problem(el) && PHONE_LETTERS);
+    if (errors[el.id] && (!problem(el) || errors[el.id] === PHONE_LETTERS)) mark(el.id, '');
+  }
+  // On leaving a field: say what's wrong with what they typed. An empty field waits for Send.
+  function onBlur({ target: el }) {
+    if (!el.id || !(el.value?.trim() || el.validity?.badInput)) return;
+    const msg = problem(el);
+    if (msg || errors[el.id] === PHONE_LETTERS) mark(el.id, msg); // the server's "couldn't find that domain" stays until it's edited
+  }
+
   const setBoat = (i, key, value) =>
     setBoats((bs) => bs.map((b, j) => (j === i ? { ...b, [key]: value } : b)));
 
@@ -78,28 +107,37 @@ export default function BoatInquiry() {
   async function submit(e) {
     e.preventDefault();
     setError('');
-    const failing = [...e.target.elements].filter((el) => el.id && el.validity && !el.validity.valid);
+    const form = e.target;
+    const failing = [...form.elements].filter((el) => el.id && problem(el));
     setErrors(Object.fromEntries(failing.map((el) => [el.id, problem(el)])));
     if (failing.length) { failing[0].focus(); return; }
     setStatus('sending');
-    const f = new FormData(e.target);
+    const f = new FormData(form);
     try {
       const res = await fetch('/api/boat-inquiry', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           name: f.get('name'), phone: f.get('phone'), email: f.get('email'),
-          boats, notes: f.get('notes'),
+          boats: boats.map((_, i) => ({ makeModel: form.elements[`b-make-${i}`].value, length: form.elements[`b-length-${i}`].value, location: form.elements[`b-loc-${i}`].value })),
+          notes: f.get('notes'), bb_hp: f.get('bb_hp'),
           photos: photos.map(({ name, data }) => ({ name, data })),
           attribution: getAttribution(),
         }),
       });
-      const out = await res.json();
-      if (!out.ok) throw new Error(out.error || 'That didn’t send. Try again or text us.');
+      const out = await res.json().catch(() => ({}));
+      const field = out.field && form.elements.namedItem(`b-${out.field}`);
+      if (field) {
+        setStatus('idle');
+        mark(field.id, out.error);
+        field.focus();
+        return;
+      }
+      if (!out.ok) throw new Error(out.error || DIDNT_SEND);
       setStatus('sent');
     } catch (err) {
       setStatus('error');
-      setError(String(err.message || err));
+      setError(err instanceof TypeError ? DIDNT_SEND : err.message); // a dropped connection is a TypeError with the browser's own words
     }
   }
 
@@ -115,21 +153,22 @@ export default function BoatInquiry() {
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5 text-left"
-          onInput={(e) => { const el = e.target; if (errors[el.id] && el.validity.valid) setErrors(({ [el.id]: _, ...rest }) => rest); }}>
+          onInput={onInput} onBlur={onBlur}>
+      <input type="text" name="bb_hp" className="boat-trap" tabIndex={-1} autoComplete="off" aria-hidden="true" data-1p-ignore data-lpignore="true" />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="label" htmlFor="b-name">Name</label>
-          <input id="b-name" name="name" className="field" required autoComplete="name" {...bad('b-name')} />
+          <input id="b-name" name="name" className="field" required maxLength={120} autoComplete="name" {...bad('b-name')} />
           <Err id="b-name" errors={errors} />
         </div>
         <div>
           <label className="label" htmlFor="b-phone">Phone</label>
-          <input id="b-phone" name="phone" type="tel" className="field" required autoComplete="tel" {...bad('b-phone')} />
+          <input id="b-phone" name="phone" type="tel" inputMode="tel" className="field" required autoComplete="tel" {...bad('b-phone')} />
           <Err id="b-phone" errors={errors} />
         </div>
         <div className="sm:col-span-2">
-          <label className="label" htmlFor="b-email">Email (optional)</label>
-          <input id="b-email" name="email" type="email" className="field" autoComplete="email" {...bad('b-email')} />
+          <label className="label" htmlFor="b-email">Email</label>
+          <input id="b-email" name="email" type="email" inputMode="email" className="field" required maxLength={200} autoComplete="email" autoCapitalize="off" spellCheck={false} {...bad('b-email')} />
           <Err id="b-email" errors={errors} />
         </div>
       </div>
@@ -139,7 +178,7 @@ export default function BoatInquiry() {
           <legend className="label">
             {boats.length > 1 ? `Boat ${i + 1}` : 'Your boat'}
             {boats.length > 1 && (
-              <button type="button" onClick={() => { setBoats((bs) => bs.filter((_, j) => j !== i)); setErrors((er) => Object.fromEntries(Object.entries(er).filter(([k]) => !k.startsWith('b-length-')))); }}
+              <button type="button" onClick={() => { setBoats((bs) => bs.filter((_, j) => j !== i)); setErrors((er) => Object.fromEntries(Object.entries(er).filter(([k]) => !/^b-(length|make)-/.test(k)))); }}
                       className="boat-remove">
                 Remove
               </button>
@@ -148,13 +187,14 @@ export default function BoatInquiry() {
           <div className="grid grid-cols-1 gap-4">
             <div>
               <label className="label" htmlFor={`b-make-${i}`}>Make and model</label>
-              <input id={`b-make-${i}`} className="field"
-                     value={b.makeModel} onChange={(e) => setBoat(i, 'makeModel', e.target.value)} />
+              <input id={`b-make-${i}`} className="field" required maxLength={120}
+                     value={b.makeModel} onChange={(e) => setBoat(i, 'makeModel', e.target.value)} {...bad(`b-make-${i}`)} />
+              <Err id={`b-make-${i}`} errors={errors} />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="label" htmlFor={`b-length-${i}`}>Length (ft)</label>
-                <input id={`b-length-${i}`} type="number" min="8" max="120" className="field"
+                <input id={`b-length-${i}`} type="number" inputMode="decimal" min="8" max="120" step="any" className="field" required
                        value={b.length} onChange={(e) => setBoat(i, 'length', e.target.value)} {...bad(`b-length-${i}`)} />
                 <Err id={`b-length-${i}`} errors={errors} />
               </div>
@@ -181,7 +221,7 @@ export default function BoatInquiry() {
       )}
       <div>
         <label className="label" htmlFor="b-notes">What it needs</label>
-        <textarea id="b-notes" name="notes" className="field" rows={3}
+        <textarea id="b-notes" name="notes" className="field" rows={3} maxLength={1500}
           placeholder="Oxidation, water spots, mildew, interior condition" />
       </div>
 
